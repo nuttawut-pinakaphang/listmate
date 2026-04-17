@@ -1,11 +1,16 @@
 import 'package:flutter/foundation.dart';
-import 'package:listmate/repositories/list_repository.dart';
+import 'package:listmate/repositories/item_repository.dart';
+import 'package:listmate/repositories/promotion_repository.dart';
 
 class AddNormalProductViewModel extends ChangeNotifier {
-  AddNormalProductViewModel({ListRepository? repository})
-    : _repository = repository ?? ListRepository();
+  AddNormalProductViewModel({
+    ItemRepository? itemRepository,
+    PromotionRepository? promotionRepository,
+  }) : _itemRepository = itemRepository ?? ItemRepository(),
+       _promotionRepository = promotionRepository ?? PromotionRepository();
 
-  final ListRepository _repository;
+  final ItemRepository _itemRepository;
+  final PromotionRepository _promotionRepository;
   bool isHistoryMode = false;
   bool isInputUnlocked = false;
   bool manualVoiceOverride = false;
@@ -60,9 +65,9 @@ class AddNormalProductViewModel extends ChangeNotifier {
     required int? titleId,
   }) async {
     if (isHistoryMode) {
-      return _repository.getItemByBarcodeAndHistoryId(barcode, historyId!);
+      return _itemRepository.getItemByBarcodeAndHistoryId(barcode, historyId!);
     }
-    return _repository.getItemByBarcodeAndTitleId(barcode, titleId!);
+    return _itemRepository.getItemByBarcodeAndTitleId(barcode, titleId!);
   }
 
   bool isSameEditingItem({
@@ -82,13 +87,13 @@ class AddNormalProductViewModel extends ChangeNotifier {
     required int? excludeItemId,
   }) async {
     if (isHistoryMode) {
-      return _repository.itemExistsWithNameInHistory(
+      return _itemRepository.itemExistsWithNameInHistory(
         itemName,
         historyId!,
         excludeItemId: excludeItemId,
       );
     }
-    return _repository.itemExistsWithNameInTitle(
+    return _itemRepository.itemExistsWithNameInTitle(
       itemName,
       titleId!,
       excludeItemId: excludeItemId,
@@ -101,8 +106,8 @@ class AddNormalProductViewModel extends ChangeNotifier {
   }) async {
     final names =
         isHistoryMode
-            ? await _repository.getAllItemNamesInHistory(id)
-            : await _repository.getAllItemNamesInTitle(id);
+            ? await _itemRepository.getAllItemNamesInHistory(id)
+            : await _itemRepository.getAllItemNamesInTitle(id);
     return names.toSet();
   }
 
@@ -131,14 +136,14 @@ class AddNormalProductViewModel extends ChangeNotifier {
     final String? oldPromoGroupId = originalItem['promo_group_id'] as String?;
     if (oldPromoGroupId == null) return;
 
-    final oldPromoGroupItems = await _repository.getItemsByPromoGroup(
+    final oldPromoGroupItems = await _itemRepository.getItemsByPromoGroup(
       oldPromoGroupId,
       listId: isHistoryMode ? null : originalItem['title_Id'],
       historyId: isHistoryMode ? originalItem['history_id'] : null,
       excludeItemId: originalItem['item_id'],
     );
     for (final oldItem in oldPromoGroupItems) {
-      await _repository.deleteItem(oldItem['item_id']);
+      await _itemRepository.deleteItem(oldItem['item_id']);
     }
   }
 
@@ -146,7 +151,7 @@ class AddNormalProductViewModel extends ChangeNotifier {
     required String baseName,
     required int listId,
   }) {
-    return _repository.getNextAvailablePromoGroupName(baseName, listId);
+    return _promotionRepository.getNextAvailablePromoGroupName(baseName, listId);
   }
 
   Map<String, dynamic> mapItemToPromoGroup({
@@ -173,7 +178,7 @@ class AddNormalProductViewModel extends ChangeNotifier {
     required int? historyId,
   }) async {
     if (isEditing && originalItem != null) {
-      await _repository.updateItem(originalItem['item_id'], mainItemData);
+      await _itemRepository.updateItem(originalItem['item_id'], mainItemData);
       await clearOldPromoGroupItems(
         originalItem: originalItem,
         isHistoryMode: isHistoryMode,
@@ -186,7 +191,7 @@ class AddNormalProductViewModel extends ChangeNotifier {
       'title_Id': titleId,
       'history_id': historyId,
     };
-    await _repository.insertItem(completeItemData);
+    await _itemRepository.insertItem(completeItemData);
   }
 
   Future<void> moveItemToPromotionGroup({
@@ -197,7 +202,7 @@ class AddNormalProductViewModel extends ChangeNotifier {
     required String newGroupType,
     required Map<String, dynamic> sourceItem,
   }) async {
-    await _repository.createOrUpdatePromotionGroup(
+    await _promotionRepository.createOrUpdatePromotionGroup(
       groupId: newGroupId,
       listId: listId,
       name: newGroupName,
@@ -209,6 +214,6 @@ class AddNormalProductViewModel extends ChangeNotifier {
       groupName: newGroupName,
       groupType: newGroupType,
     );
-    await _repository.updateItem(itemId, updatedItemData);
+    await _itemRepository.updateItem(itemId, updatedItemData);
   }
 }

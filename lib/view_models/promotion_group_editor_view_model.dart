@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:listmate/repositories/list_repository.dart';
+import 'package:listmate/repositories/item_repository.dart';
+import 'package:listmate/repositories/promotion_repository.dart';
 
 class SavePromotionGroupResult {
   final bool success;
@@ -16,10 +17,14 @@ class SavePromotionGroupResult {
 }
 
 class PromotionGroupEditorViewModel extends ChangeNotifier {
-  PromotionGroupEditorViewModel({ListRepository? repository})
-    : _repository = repository ?? ListRepository();
+  PromotionGroupEditorViewModel({
+    ItemRepository? itemRepository,
+    PromotionRepository? promotionRepository,
+  }) : _itemRepository = itemRepository ?? ItemRepository(),
+       _promotionRepository = promotionRepository ?? PromotionRepository();
 
-  final ListRepository _repository;
+  final ItemRepository _itemRepository;
+  final PromotionRepository _promotionRepository;
   List<Map<String, dynamic>> itemsInGroup = [];
   bool isGroupNameEmpty = true;
   bool hasChanges = false;
@@ -82,12 +87,12 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
     List<Map<String, dynamic>> itemsFromDb;
     if (isHistoryMode) {
-      itemsFromDb = await _repository.getItemsByPromoGroup(
+      itemsFromDb = await _itemRepository.getItemsByPromoGroup(
         promoGroupId,
         historyId: historyId,
       );
     } else {
-      itemsFromDb = await _repository.getItemsByPromoGroup(
+      itemsFromDb = await _itemRepository.getItemsByPromoGroup(
         promoGroupId,
         listId: listId,
       );
@@ -129,14 +134,14 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     dynamic currentItemId,
   }) async {
     if (isHistoryMode) {
-      return _repository.itemExistsWithNameInHistory(
+      return _itemRepository.itemExistsWithNameInHistory(
         itemName,
         historyId!,
         excludeItemId: (currentItemId is int) ? currentItemId : null,
         excludeGroupId: promoGroupId,
       );
     }
-    return _repository.itemExistsWithNameInTitle(
+    return _itemRepository.itemExistsWithNameInTitle(
       itemName,
       listId,
       excludeItemId: (currentItemId is int) ? currentItemId : null,
@@ -150,9 +155,9 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required int? historyId,
   }) async {
     if (isHistoryMode) {
-      return _repository.itemExistsWithBarcodeInHistory(barcode, historyId!);
+      return _itemRepository.itemExistsWithBarcodeInHistory(barcode, historyId!);
     }
-    return _repository.itemExistsWithBarcodeInTitle(barcode, listId);
+    return _itemRepository.itemExistsWithBarcodeInTitle(barcode, listId);
   }
 
   Future<Map<String, dynamic>?> findItemByBarcode({
@@ -161,9 +166,9 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required int? historyId,
   }) {
     if (isHistoryMode) {
-      return _repository.getItemByBarcodeAndHistoryId(barcode, historyId!);
+      return _itemRepository.getItemByBarcodeAndHistoryId(barcode, historyId!);
     }
-    return _repository.getItemByBarcodeAndTitleId(barcode, listId);
+    return _itemRepository.getItemByBarcodeAndTitleId(barcode, listId);
   }
 
   void upsertItem({
@@ -220,13 +225,13 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
     bool isDuplicate;
     if (isHistoryMode) {
-      isDuplicate = await _repository.checkDuplicatePromoGroupNameInHistory(
+      isDuplicate = await _promotionRepository.checkDuplicatePromoGroupNameInHistory(
         groupName,
         historyId!,
         promoGroupId,
       );
     } else {
-      isDuplicate = await _repository.checkDuplicatePromoGroupName(
+      isDuplicate = await _promotionRepository.checkDuplicatePromoGroupName(
         groupName,
         listId,
         promoGroupId,
@@ -240,7 +245,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       );
     }
 
-    await _repository.createOrUpdatePromotionGroup(
+    await _promotionRepository.createOrUpdatePromotionGroup(
       groupId: promoGroupId,
       listId: listId,
       name: groupName,
@@ -252,7 +257,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       itemsInGroup[i]['promo_type'] = selectedPromoType;
     }
 
-    await _repository.savePromoItems(
+    await _promotionRepository.savePromoItems(
       itemsInGroup,
       promoGroupId,
       groupName,

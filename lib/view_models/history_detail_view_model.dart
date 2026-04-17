@@ -1,13 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:listmate/models/discount_model.dart';
-import 'package:listmate/repositories/list_repository.dart';
+import 'package:listmate/repositories/history_repository.dart';
+import 'package:listmate/repositories/item_repository.dart';
+import 'package:listmate/repositories/promotion_repository.dart';
 import 'package:listmate/widget/calculator.dart';
 
 class HistoryDetailViewModel extends ChangeNotifier {
-  HistoryDetailViewModel({ListRepository? repository})
-    : _repository = repository ?? ListRepository();
+  HistoryDetailViewModel({
+    ItemRepository? itemRepository,
+    PromotionRepository? promotionRepository,
+    HistoryRepository? historyRepository,
+  }) : _itemRepository = itemRepository ?? ItemRepository(),
+       _promotionRepository = promotionRepository ?? PromotionRepository(),
+       _historyRepository = historyRepository ?? HistoryRepository();
 
-  final ListRepository _repository;
+  final ItemRepository _itemRepository;
+  final PromotionRepository _promotionRepository;
+  final HistoryRepository _historyRepository;
 
   List<Discount> discounts = [];
   List<Map<String, dynamic>> items = [];
@@ -25,9 +34,11 @@ class HistoryDetailViewModel extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
     final results = await Future.wait([
-      _repository.getItemsForHistory(historyId),
-      _repository.getDiscountsForHistory(historyId),
-      titleId != null ? _repository.getPromotionGroups(titleId) : Future.value([]),
+      _itemRepository.getItemsForHistory(historyId),
+      _historyRepository.getDiscountsForHistory(historyId),
+      titleId != null
+          ? _promotionRepository.getPromotionGroups(titleId)
+          : Future.value([]),
     ]);
     items = results[0] as List<Map<String, dynamic>>;
     discounts = results[1] as List<Discount>;
@@ -76,7 +87,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
     required int historyId,
     required int? titleId,
   }) async {
-    await _repository.deleteItem(itemId);
+    await _itemRepository.deleteItem(itemId);
     await refresh(historyId: historyId, titleId: titleId);
   }
 
@@ -86,7 +97,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
     required int historyId,
     required int? titleId,
   }) async {
-    await _repository.updateItemCheckoutStatus(itemId, !isCheckedOut);
+    await _itemRepository.updateItemCheckoutStatus(itemId, !isCheckedOut);
     await refresh(historyId: historyId, titleId: titleId);
   }
 
@@ -109,7 +120,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
           );
         }).toList();
 
-    await _repository.updateHistoryAndDiscounts(
+    await _historyRepository.updateHistoryAndDiscounts(
       historyId: historyId,
       totalBefore: newTotalBefore,
       totalDiscount: newTotalDiscount,
@@ -123,7 +134,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
     required int excludeItemId,
   }) async {
     if (promoGroupId == null) return [];
-    return _repository.getItemsByPromoGroup(
+    return _itemRepository.getItemsByPromoGroup(
       promoGroupId,
       historyId: historyId,
       excludeItemId: excludeItemId,

@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
-import 'package:listmate/repositories/list_repository.dart';
+import 'package:listmate/repositories/promotion_repository.dart';
 
 class PromotionListViewModel extends ChangeNotifier {
-  PromotionListViewModel({ListRepository? repository})
-    : _repository = repository ?? ListRepository();
+  PromotionListViewModel({PromotionRepository? promotionRepository})
+    : _promotionRepository = promotionRepository ?? PromotionRepository();
 
-  final ListRepository _repository;
+  final PromotionRepository _promotionRepository;
 
   List<Map<String, dynamic>> _promotionGroups = [];
   bool _isLoading = true;
@@ -19,7 +19,7 @@ class PromotionListViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    _promotionGroups = await _repository.getPromotionGroups(listId);
+    _promotionGroups = await _promotionRepository.getPromotionGroups(listId);
     _isLoading = false;
     notifyListeners();
   }
@@ -28,7 +28,7 @@ class PromotionListViewModel extends ChangeNotifier {
     required int listId,
     required String groupId,
   }) async {
-    await _repository.deletePromotionGroup(groupId);
+    await _promotionRepository.deletePromotionGroup(groupId);
     _hasChanges = true;
     await loadGroups(listId);
   }

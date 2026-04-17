@@ -1,14 +1,27 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:listmate/models/discount_model.dart';
-import 'package:listmate/repositories/list_repository.dart';
+import 'package:listmate/repositories/history_repository.dart';
+import 'package:listmate/repositories/item_repository.dart';
+import 'package:listmate/repositories/promotion_repository.dart';
+import 'package:listmate/repositories/title_repository.dart';
 import 'package:listmate/widget/calculator.dart';
 
 class MainViewModel extends ChangeNotifier {
-  MainViewModel({ListRepository? repository})
-    : _repository = repository ?? ListRepository();
+  MainViewModel({
+    TitleRepository? titleRepository,
+    ItemRepository? itemRepository,
+    PromotionRepository? promotionRepository,
+    HistoryRepository? historyRepository,
+  }) : _titleRepository = titleRepository ?? TitleRepository(),
+       _itemRepository = itemRepository ?? ItemRepository(),
+       _promotionRepository = promotionRepository ?? PromotionRepository(),
+       _historyRepository = historyRepository ?? HistoryRepository();
 
-  final ListRepository _repository;
+  final TitleRepository _titleRepository;
+  final ItemRepository _itemRepository;
+  final PromotionRepository _promotionRepository;
+  final HistoryRepository _historyRepository;
 
   bool canSaveList(int? currentListId) => currentListId != null;
 
@@ -86,15 +99,15 @@ class MainViewModel extends ChangeNotifier {
     required String titleText,
   }) async {
     if (currentListId != null) return currentListId;
-    return _repository.createNewTitle(titleText.trim());
+    return _titleRepository.createNewTitle(titleText.trim());
   }
 
   Future<Map<String, dynamic>> loadListData({
     required int listId,
   }) async {
     final results = await Future.wait([
-      _repository.getAllDataByTitleId(listId),
-      _repository.getPromotionGroups(listId),
+      _itemRepository.getAllDataByTitleId(listId),
+      _promotionRepository.getPromotionGroups(listId),
     ]);
 
     return {
@@ -108,18 +121,18 @@ class MainViewModel extends ChangeNotifier {
     required Future<String?> Function(String currentTitle) onDuplicateTitle,
   }) async {
     final title = currentTitle.trim();
-    final titleExists = await _repository.historyTitleExists(title);
+    final titleExists = await _titleRepository.historyTitleExists(title);
     if (!titleExists) return title;
 
     final newTitle = await onDuplicateTitle(title);
     if (newTitle == null) return null;
 
-    await _repository.updateTitleText(title, newTitle);
+    await _titleRepository.updateTitleText(title, newTitle);
     return newTitle;
   }
 
   Future<String> findNextAvailableTitle(String title) {
-    return _repository.findNextAvailableTitle(title);
+    return _titleRepository.findNextAvailableTitle(title);
   }
 
   Future<void> persistHistorySnapshot({
@@ -129,9 +142,9 @@ class MainViewModel extends ChangeNotifier {
     required double totalDiscount,
     required List<Map<String, dynamic>> promoItemDetails,
   }) async {
-    await _repository.updateTitleTextById(titleId, titleText);
+    await _titleRepository.updateTitleTextById(titleId, titleText);
     final discountList = buildDiscountList(promoItemDetails);
-    await _repository.saveCurrentListToHistory(
+    await _historyRepository.saveCurrentListToHistory(
       titleId: titleId,
       titleText: titleText,
       totalBefore: totalBefore,
@@ -144,7 +157,7 @@ class MainViewModel extends ChangeNotifier {
     required int? currentListId,
   }) async {
     if (currentListId != null) {
-      await _repository.deleteListById(currentListId);
+      await _titleRepository.deleteListById(currentListId);
     }
   }
 
@@ -152,13 +165,13 @@ class MainViewModel extends ChangeNotifier {
     required int itemId,
     required bool isCheckedOut,
   }) {
-    return _repository.updateItemCheckoutStatus(itemId, !isCheckedOut);
+    return _itemRepository.updateItemCheckoutStatus(itemId, !isCheckedOut);
   }
 
   Future<void> deleteItem({
     required int itemId,
   }) {
-    return _repository.deleteItem(itemId);
+    return _itemRepository.deleteItem(itemId);
   }
 
   Future<List<Map<String, dynamic>>> getPromoGroupItems({
@@ -166,7 +179,7 @@ class MainViewModel extends ChangeNotifier {
     required int excludeItemId,
   }) async {
     if (promoGroupId == null) return [];
-    return _repository.getItemsByPromoGroup(
+    return _itemRepository.getItemsByPromoGroup(
       promoGroupId,
       excludeItemId: excludeItemId,
     );

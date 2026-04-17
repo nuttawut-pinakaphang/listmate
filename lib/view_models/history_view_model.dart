@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:collection/collection.dart';
-import 'package:listmate/repositories/list_repository.dart';
+import 'package:listmate/repositories/history_repository.dart';
 
 class HistoryViewModel extends ChangeNotifier {
-  HistoryViewModel({ListRepository? repository})
-    : _repository = repository ?? ListRepository();
+  HistoryViewModel({HistoryRepository? historyRepository})
+    : _historyRepository = historyRepository ?? HistoryRepository();
 
-  final ListRepository _repository;
+  final HistoryRepository _historyRepository;
 
   List<Map<String, dynamic>> _historyList = [];
   String _searchQuery = '';
@@ -35,13 +35,13 @@ class HistoryViewModel extends ChangeNotifier {
       notifyListeners();
     }
 
-    _historyList = await _repository.getAllHistoryRecords();
+    _historyList = await _historyRepository.getAllHistoryRecords();
     _isLoading = false;
     notifyListeners();
   }
 
   Future<void> deleteHistory(int historyId) async {
-    await _repository.deleteHistory(historyId);
+    await _historyRepository.deleteHistory(historyId);
     await loadHistory();
   }
 
