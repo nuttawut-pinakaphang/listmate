@@ -5,12 +5,12 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/models/scan_mode.dart';
 
-class QuickScanSubtractPage extends StatefulWidget {
+class QuickScanAddPage extends StatefulWidget {
   final int listId;
   final String listName;
   final int? historyId;
 
-  const QuickScanSubtractPage({
+  const QuickScanAddPage({
     super.key,
     required this.listId,
     required this.listName,
@@ -18,10 +18,10 @@ class QuickScanSubtractPage extends StatefulWidget {
   });
 
   @override
-  State<QuickScanSubtractPage> createState() => _QuickScanSubtractPageState();
+  State<QuickScanAddPage> createState() => _QuickScanAddPageState();
 }
 
-class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
+class _QuickScanAddPageState extends State<QuickScanAddPage>
     with SingleTickerProviderStateMixin {
   final BarcodeService _barcodeService = BarcodeService();
   final MobileScannerController _scannerController = MobileScannerController();
@@ -31,6 +31,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
   String _lastScannedItem = "";
   String _lastScanResult = "";
   bool _lastScanSuccess = true;
+
   bool _showScanOverlay = false;
   String _overlayMessage = "";
   bool _overlayIsSuccess = true;
@@ -84,7 +85,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
 
     final result = await _barcodeService.processQuickScanQuantity(
       barcode,
-      ScanMode.subtract,
+      ScanMode.add,
       widget.listId,
       widget.historyId,
     );
@@ -92,13 +93,14 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
     if (result['status'] == 'updated') {
       setState(() {
         _lastScannedItem = "${result['name']}";
-        _lastScanResult = "-1 (รวม: ${result['newQuantity']})";
+        _lastScanResult = "+1 (รวม: ${result['newQuantity']})";
         _lastScanSuccess = true;
-        _overlayMessage = "ลบ \"${result['name']}\" 1 จำนวน";
+
+        _overlayMessage = "เพิ่ม \"${result['name']}\" 1 จำนวน";
         _overlayIsSuccess = true;
         _showScanOverlay = true;
       });
-    }else if (result['status'] == 'not_found') {
+    } else if (result['status'] == 'not_found') {
       setState(() {
         _lastScannedItem = "ไม่พบ: $barcode";
         _lastScanResult = "ไม่พบสินค้าในรายการ";
@@ -109,18 +111,18 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
         _showScanOverlay = true;
       });
     } else {
-      final String message = result['message'] ?? 'ไม่พบสินค้าในรายการ';
       setState(() {
-        _lastScannedItem = "ไม่สำเร็จ";
-        _lastScanResult = message;
+        _lastScannedItem = "เกิดข้อผิดพลาด";
+        _lastScanResult = result['message'] ?? 'Unknown error';
         _lastScanSuccess = false;
-        _overlayMessage = message;
+
+        _overlayMessage = "เกิดข้อผิดพลาด: ${result['message']}";
         _overlayIsSuccess = false;
         _showScanOverlay = true;
       });
     }
 
-    _overlayTimer = Timer(const Duration(seconds: 5), () {//หน่วงเวลาปิดแจ้งเตือน หากไม่กดแตะหน้าจอ
+    _overlayTimer = Timer(const Duration(seconds: 5), () {
       _resumeScanningFromTap();
     });
   }
@@ -150,7 +152,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('สแกนลบสินค้า', style: GoogleFonts.kanit()),
+        title: Text('สแกนเพิ่มสินค้า', style: GoogleFonts.kanit()),
         backgroundColor: const Color(0xFF65558F),
         foregroundColor: Colors.white,
       ),
@@ -203,7 +205,6 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
                 ),
               ),
             ),
-
             if (_showScanOverlay) _buildScanOverlayNotification(),
           ],
         ),
@@ -232,9 +233,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
               ),
               const SizedBox(height: 12),
               Text(
-                _overlayIsSuccess
-                    ? 'ลบจำนวนสินค้า'
-                    : 'ไม่สำเร็จ', 
+                _overlayIsSuccess ? 'เพิ่มจำนวนสินค้า' : 'ไม่สำเร็จ',
                 style: GoogleFonts.kanit(
                   color: Colors.white,
                   fontSize: 18,
@@ -243,7 +242,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
               ),
               const SizedBox(height: 8),
               Text(
-                _overlayMessage, // <-- "ลบ 'ยาดม' 1 จำนวน"
+                _overlayMessage,
                 style: GoogleFonts.kanit(color: Colors.white, fontSize: 16),
                 textAlign: TextAlign.center,
               ),

@@ -1,0 +1,174 @@
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
+import 'package:listmate/models/discount_model.dart';
+import 'package:listmate/repositories/list_repository.dart';
+import 'package:listmate/widget/calculator.dart';
+
+class MainViewModel extends ChangeNotifier {
+  MainViewModel({ListRepository? repository})
+    : _repository = repository ?? ListRepository();
+
+  final ListRepository _repository;
+
+  bool canSaveList(int? currentListId) => currentListId != null;
+
+  String generateDefaultListTitle() {
+    final now = DateTime.now();
+    final thaiDate = DateFormat("d/M/yyyy - HH:mm", "th_TH").format(now);
+    return "วันที่ $thaiDate";
+  }
+
+  Map<String, dynamic> calculateSummary({
+    required List<Map<String, dynamic>> items,
+    required List<int> quantities,
+    required List<Map<String, dynamic>> promotionGroups,
+  }) {
+    final List<Map<String, dynamic>> currentItemsWithQuantities = [];
+    for (int i = 0; i < items.length; i++) {
+      final item = items[i];
+      final quantity = quantities[i];
+      if (quantity > 0) {
+        final currentItem = Map<String, dynamic>.from(item);
+        currentItem['quantity'] = quantity;
+        currentItemsWithQuantities.add(currentItem);
+      }
+    }
+
+    if (currentItemsWithQuantities.isEmpty) {
+      return {
+        'totalBefore': 0.0,
+        'totalDiscount': 0.0,
+        'netTotal': 0.0,
+        'promoItemDetails': <Map<String, dynamic>>[],
+      };
+    }
+
+    final result = calculateTotals(currentItemsWithQuantities, promotionGroups);
+    final promoItemDetails =
+        (result['promoDetails'] as List)
+            .map(
+              (d) => {
+                'name': d['name'] ?? 'ส่วนลดโปรโมชัน',
+                'discount': d['discount'],
+              },
+            )
+            .toList();
+
+    return {
+      'totalBefore': result['total'] as double,
+      'totalDiscount': result['discount'] as double,
+      'netTotal': result['netTotal'] as double,
+      'promoItemDetails': promoItemDetails,
+    };
+  }
+
+  List<Discount> buildDiscountList(List<Map<String, dynamic>> promoItemDetails) {
+    return promoItemDetails
+        .map(
+          (d) => Discount(
+            description: d['name'],
+            amount: (d['discount'] as num).toDouble(),
+          ),
+        )
+        .toList();
+  }
+
+  Map<String, dynamic> clearedListState() {
+    return {
+      'items': <Map<String, dynamic>>[],
+      'isLoading': false,
+      'promoItemDetails': <Map<String, dynamic>>[],
+    };
+  }
+
+  Future<int> ensureListExists({
+    required int? currentListId,
+    required String titleText,
+  }) async {
+    if (currentListId != null) return currentListId;
+    return _repository.createNewTitle(titleText.trim());
+  }
+
+  Future<Map<String, dynamic>> loadListData({
+    required int listId,
+  }) async {
+    final results = await Future.wait([
+      _repository.getAllDataByTitleId(listId),
+      _repository.getPromotionGroups(listId),
+    ]);
+
+    return {
+      'items': results[0] as List<Map<String, dynamic>>,
+      'groups': results[1] as List<Map<String, dynamic>>,
+    };
+  }
+
+  Future<String?> resolveFinalTitle({
+    required String currentTitle,
+    required Future<String?> Function(String currentTitle) onDuplicateTitle,
+  }) async {
+    final title = currentTitle.trim();
+    final titleExists = await _repository.historyTitleExists(title);
+    if (!titleExists) return title;
+
+    final newTitle = await onDuplicateTitle(title);
+    if (newTitle == null) return null;
+
+    await _repository.updateTitleText(title, newTitle);
+    return newTitle;
+  }
+
+  Future<String> findNextAvailableTitle(String title) {
+    return _repository.findNextAvailableTitle(title);
+  }
+
+  Future<void> persistHistorySnapshot({
+    required int titleId,
+    required String titleText,
+    required double totalBefore,
+    required double totalDiscount,
+    required List<Map<String, dynamic>> promoItemDetails,
+  }) async {
+    await _repository.updateTitleTextById(titleId, titleText);
+    final discountList = buildDiscountList(promoItemDetails);
+    await _repository.saveCurrentListToHistory(
+      titleId: titleId,
+      titleText: titleText,
+      totalBefore: totalBefore,
+      totalDiscount: totalDiscount,
+      discounts: discountList,
+    );
+  }
+
+  Future<void> deleteTemporaryListIfNeeded({
+    required int? currentListId,
+  }) async {
+    if (currentListId != null) {
+      await _repository.deleteListById(currentListId);
+    }
+  }
+
+  Future<void> toggleCheckout({
+    required int itemId,
+    required bool isCheckedOut,
+  }) {
+    return _repository.updateItemCheckoutStatus(itemId, !isCheckedOut);
+  }
+
+  Future<void> deleteItem({
+    required int itemId,
+  }) {
+    return _repository.deleteItem(itemId);
+  }
+
+  Future<List<Map<String, dynamic>>> getPromoGroupItems({
+    required String? promoGroupId,
+    required int excludeItemId,
+  }) async {
+    if (promoGroupId == null) return [];
+    return _repository.getItemsByPromoGroup(
+      promoGroupId,
+      excludeItemId: excludeItemId,
+    );
+  }
+}

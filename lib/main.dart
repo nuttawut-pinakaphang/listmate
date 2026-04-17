@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:listmate/screen/mainpage.dart';
+import 'package:listmate/views/mainpage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:listmate/screen/UserGuide.dart';
-import 'package:listmate/screen/HistoryPage.dart';
+import 'package:listmate/views/UserGuide.dart';
+import 'package:listmate/views/HistoryPage.dart';
 
 //ส่วนที่เพิ่มเข้ามาใหม่
 import 'dart:io' show Platform;

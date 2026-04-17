@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/widget/voice.dart';
-import 'package:listmate/services/database_helper.dart';
+import 'package:listmate/view_models/promotion_group_editor_view_model.dart';
 import 'dart:developer';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'dart:math';
@@ -35,40 +35,37 @@ class PromotionGroupEditorPage extends StatefulWidget {
 }
 
 class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
-  final DBHelper _dbHelper = DBHelper();
+  final PromotionGroupEditorViewModel _viewModel = PromotionGroupEditorViewModel();
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _groupNameController;
-  List<Map<String, dynamic>> _itemsInGroup = [];
-  bool _isGroupNameEmpty = true;
-  bool _hasChanges = false;
-  bool _isInputUnlocked = false;
-
-  late String _promoGroupId;
-  String? _selectedPromoType;
-  final List<String> _promoTypes = ['1 แถม 1', 'อื่นๆ'];//เพิ่มประเภทโปรโมชัน
-  int? _autoEditItemId;
-
-  bool _isHistoryMode = false;
-  bool _isLoading = false;
+  List<Map<String, dynamic>> get _itemsInGroup => _viewModel.itemsInGroup;
+  bool get _isGroupNameEmpty => _viewModel.isGroupNameEmpty;
+  bool get _hasChanges => _viewModel.hasChanges;
+  set _hasChanges(bool value) => _viewModel.hasChanges = value;
+  bool get _isInputUnlocked => _viewModel.isInputUnlocked;
+  String get _promoGroupId => _viewModel.promoGroupId;
+  String? get _selectedPromoType => _viewModel.selectedPromoType;
+  List<String> get _promoTypes => _viewModel.promoTypes;
+  bool get _isHistoryMode => _viewModel.isHistoryMode;
+  bool get _isLoading => _viewModel.isLoading;
 
   @override
   void initState() {
     super.initState();
-    _isHistoryMode = widget.historyId != null;
-    _autoEditItemId = widget.itemIdToAutoEdit;
+    _viewModel.initialize(
+      isEditing: widget.isEditing,
+      editGroupId: widget.editGroupId,
+      editGroupType: widget.editGroupType,
+      historyId: widget.historyId,
+      itemIdToAutoEdit: widget.itemIdToAutoEdit,
+    );
     _groupNameController = TextEditingController();
     _groupNameController.addListener(_validateGroupName);
-    _itemsInGroup = [];
 
     if (widget.isEditing && widget.editGroupId != null) {
-      _promoGroupId = widget.editGroupId!;
       _groupNameController.text = widget.editGroupName ?? '';
-      _selectedPromoType = widget.editGroupType;
       _loadItemsFromDB();
-    } else {
-      _promoGroupId = DateTime.now().millisecondsSinceEpoch.toString();
-      _selectedPromoType = null;
     }
 
     _validateGroupName();
@@ -82,78 +79,41 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   void _validateGroupName() {
-    final bool isEmpty = _groupNameController.text.trim().isEmpty;
-    if (_isGroupNameEmpty != isEmpty) {
-      setState(() {
-        _isGroupNameEmpty = isEmpty;
-      });
-    }
-    if (mounted) {
-      setState(() {
-        _hasChanges = true;
-      });
-    }
-    _updateInputLockState();
+    setState(() {
+      _viewModel.updateGroupNameState(_groupNameController.text);
+    });
   }
 
   Future<void> _loadItemsFromDB() async {
-    setState(() => _isLoading = true); 
-
-    List<Map<String, dynamic>> itemsFromDb;
-    if (_isHistoryMode) {
-      itemsFromDb = await _dbHelper.getItemsByPromoGroup(
-        _promoGroupId,
-        historyId: widget.historyId,
-      );
-    } else {
-      itemsFromDb = await _dbHelper.getItemsByPromoGroup(
-        _promoGroupId,
-        listId: widget.listId,
-      );
-    }
+    setState(() => _viewModel.isLoading = true);
+    await _viewModel.loadItemsFromDb(
+      listId: widget.listId,
+      historyId: widget.historyId,
+    );
 
     if (mounted) {
-      setState(() {
-        _itemsInGroup =
-            itemsFromDb.map((item) {
-              return Map<String, dynamic>.from(item);
-            }).toList();
+      setState(() {});
 
-        _isLoading = false; 
-      });
-
-      if (_autoEditItemId != null) {
-        final itemToEdit = _itemsInGroup.firstWhere(
-          (item) => item['item_id'] == _autoEditItemId,
-          orElse: () => <String, dynamic>{},
-        );
-        _autoEditItemId = null;
-        if (itemToEdit.isNotEmpty) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              _showAddItemDialog(itemToEdit: itemToEdit);
-            }
-          });
-        }
+      final itemToEdit = _viewModel.consumeAutoEditItem();
+      if (itemToEdit != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _showAddItemDialog(itemToEdit: itemToEdit);
+          }
+        });
       }
     }
   }
 
   void _updateInputLockState() {
-    //พิมพ์ชื่อกลุ่มสินค้า+กดเลือกประเ๓ทโปรโมชัน = เพิ่มสินค้าโปรโมชันได้
-    final bool newLockState = !_isGroupNameEmpty && _selectedPromoType != null;
-
-    if (_isInputUnlocked != newLockState) {
-      setState(() {
-        _isInputUnlocked = newLockState;
-      });
-    }
+    setState(() => _viewModel.updateInputLockState());
   }
 
   @override
   void dispose() {
     _groupNameController.removeListener(_validateGroupName);
     _groupNameController.dispose();
+    _viewModel.dispose();
     super.dispose();
   }
 
@@ -236,8 +196,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
     if (didConfirm == true) {
       setState(() {
-        _itemsInGroup.removeWhere((item) => item['item_id'] == itemId);
-        _hasChanges = true;
+        _viewModel.removeItemById(itemId);
       });
     }
   }
@@ -249,18 +208,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     );
     if (!mounted || result == null || result.isEmpty || result == '-1') return;
 
-    bool exists;
-    if (_isHistoryMode) {
-      exists = await _dbHelper.itemExistsWithBarcodeInHistory(
-        result,
-        widget.historyId!,
-      );
-    } else {
-      exists = await _dbHelper.itemExistsWithBarcodeInTitle(
-        result,
-        widget.listId,
-      );
-    }
+    final exists = await _viewModel.barcodeExists(
+      barcode: result,
+      listId: widget.listId,
+      historyId: widget.historyId,
+    );
 
     if (!mounted) return;
     if (exists) {
@@ -448,20 +400,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     await _scanBarcodeDialog(dialogContext);
                                 if (barcode == null || !mounted) return;
 
-                                Map<String, dynamic>? itemInDb;
-                                if (_isHistoryMode) {
-                                  itemInDb = await _dbHelper
-                                      .getItemByBarcodeAndHistoryId(
-                                        barcode,
-                                        widget.historyId!,
-                                      );
-                                } else {
-                                  itemInDb = await _dbHelper
-                                      .getItemByBarcodeAndTitleId(
-                                        barcode,
-                                        widget.listId,
-                                      );
-                                }
+                                final itemInDb = await _viewModel.findItemByBarcode(
+                                  barcode: barcode,
+                                  listId: widget.listId,
+                                  historyId: widget.historyId,
+                                );
                                 final bool exists = itemInDb != null;
 
                                 final bool isSameItemAsEditing =
@@ -677,13 +620,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                     if (_dialogFormKey.currentState!.validate()) {
                       final newItemName = _nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
-                      bool isDuplicateInUIList = _itemsInGroup.any((item) {
-                        if (isEditingItem && currentItemId != null) {
-                          return item['item_id'] != currentItemId &&
-                              item['name'] == newItemName;
-                        }
-                        return item['name'] == newItemName;
-                      });
+                      bool isDuplicateInUIList = _viewModel.isDuplicateInGroup(
+                        newItemName,
+                        editingItemId: isEditingItem ? currentItemId : null,
+                      );
 
                       if (isDuplicateInUIList) {
                         _showErrorDialog(
@@ -694,26 +634,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         return;
                       }
 
-                      bool isDuplicateInDB;
-                      if (_isHistoryMode) {
-                        isDuplicateInDB = await _dbHelper
-                            .itemExistsWithNameInHistory(
-                              newItemName,
-                              widget.historyId!,
-                              excludeItemId:
-                                  (currentItemId is int) ? currentItemId : null,
-                              excludeGroupId: _promoGroupId,
-                            );
-                      } else {
-                        isDuplicateInDB = await _dbHelper
-                            .itemExistsWithNameInTitle(
-                              newItemName,
-                              widget.listId,
-                              excludeItemId:
-                                  (currentItemId is int) ? currentItemId : null,
-                              excludeGroupId: _promoGroupId,
-                            );
-                      }
+                      final bool isDuplicateInDB = await _viewModel
+                          .itemNameExistsInDb(
+                            itemName: newItemName,
+                            listId: widget.listId,
+                            historyId: widget.historyId,
+                            currentItemId: currentItemId,
+                          );
 
                       if (isDuplicateInDB) {
                         if (!mounted) return;
@@ -749,31 +676,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
     if (resultData != null) {//แมปสินค้า
       setState(() {
-        if (isEditingItem) {
-          int index = _itemsInGroup.indexWhere(
-            (item) => item['item_id'] == resultData['item_id'],
-          );
-          if (index != -1) {
-            Map<String, dynamic> updatedItem = Map.from(_itemsInGroup[index]);
-            updatedItem['name'] = resultData['name'];
-            updatedItem['barcode'] = resultData['barcode'];
-            updatedItem['price'] = resultData['price'];
-            updatedItem['quantity'] = resultData['quantity'];
-
-            _itemsInGroup[index] = updatedItem;
-          }
-        } else {
-          _itemsInGroup.add({
-            ...resultData,
-            'title_Id': widget.listId,
-            'history_id': widget.historyId,
-            'promotion': 1,
-            'promo_group_id': _promoGroupId,
-            'promo_group_name': _groupNameController.text.trim(),
-            'promo_type': _selectedPromoType,
-          });
-        }
-        _hasChanges = true; //เปลี่ยนแปลง
+        _viewModel.upsertItem(
+          resultData: resultData,
+          isEditingItem: isEditingItem,
+          listId: widget.listId,
+          historyId: widget.historyId,
+          promoGroupName: _groupNameController.text.trim(),
+        );
       });
     }
   }
@@ -1029,13 +938,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       final newItemName = _nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
                       final bool _isHistoryMode = widget.historyId != null;
-                      bool isDuplicateInUIList = _itemsInGroup.any((item) {
-                        if (isEditingItem && currentItemId != null) {
-                          return item['item_id'] != currentItemId &&
-                              item['name'] == newItemName;
-                        }
-                        return item['name'] == newItemName;
-                      });
+                      bool isDuplicateInUIList = _viewModel.isDuplicateInGroup(
+                        newItemName,
+                        editingItemId: isEditingItem ? currentItemId : null,
+                      );
 
                       if (isDuplicateInUIList) {
                         _showErrorDialog(//ชื่อสินค้าซํ้า
@@ -1046,26 +952,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         return;
                       }
 
-                      bool isDuplicateInDB;
-                      if (_isHistoryMode) {
-                        isDuplicateInDB = await _dbHelper
-                            .itemExistsWithNameInHistory(
-                              newItemName,
-                              widget.historyId!,
-                              excludeItemId:
-                                  (currentItemId is int) ? currentItemId : null,
-                              excludeGroupId: _promoGroupId,
-                            );
-                      } else {
-                        isDuplicateInDB = await _dbHelper
-                            .itemExistsWithNameInTitle(
-                              newItemName,
-                              widget.listId,
-                              excludeItemId:
-                                  (currentItemId is int) ? currentItemId : null,
-                              excludeGroupId: _promoGroupId,
-                            );
-                      }
+                      final bool isDuplicateInDB = await _viewModel
+                          .itemNameExistsInDb(
+                            itemName: newItemName,
+                            listId: widget.listId,
+                            historyId: widget.historyId,
+                            currentItemId: currentItemId,
+                          );
 
                       if (isDuplicateInDB) {
                         if (!mounted) return;
@@ -1101,31 +994,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
     if (resultData != null) {
       setState(() {
-        if (isEditingItem) {
-          int index = _itemsInGroup.indexWhere(
-            (item) => item['item_id'] == resultData['item_id'],
-          );
-          if (index != -1) {
-            Map<String, dynamic> updatedItem = Map.from(_itemsInGroup[index]);
-            updatedItem['name'] = resultData['name'];
-            updatedItem['barcode'] = resultData['barcode'];
-            updatedItem['price'] = resultData['price'];
-            updatedItem['quantity'] = resultData['quantity'];
-
-            _itemsInGroup[index] = updatedItem;
-          }
-        } else {
-          _itemsInGroup.add({
-            ...resultData,
-            'title_Id': widget.listId,
-            'history_id': widget.historyId,
-            'promotion': 1,
-            'promo_group_id': _promoGroupId,
-            'promo_group_name': _groupNameController.text.trim(),
-            'promo_type': _selectedPromoType,
-          });
-        }
-        _hasChanges = true;
+        _viewModel.upsertItem(
+          resultData: resultData,
+          isEditingItem: isEditingItem,
+          listId: widget.listId,
+          historyId: widget.historyId,
+          promoGroupName: _groupNameController.text.trim(),
+        );
       });
     }
   }
@@ -1134,86 +1009,24 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (!_formKey.currentState!.validate()) {
       return false;
     }
-    if (_selectedPromoType == null) {
-      if (mounted) {
-        _showErrorDialog(context, 'ข้อมูลไม่ครบ', 'กรุณาเลือกประเภทโปรโมชัน');
-      }
-      return false;
-    }
-    if (_itemsInGroup.isEmpty) {
-      if (mounted) {
-        _showErrorDialog(
-          context,
-          'ข้อมูลไม่ครบ',
-          'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้',
-        );
-      }
-      return false;
-    }
-
     final groupName = _groupNameController.text.trim();
-
     try {
-      bool isDuplicate;
-      if (_isHistoryMode) {
-        isDuplicate = await _dbHelper.checkDuplicatePromoGroupNameInHistory(
-          groupName,
-          widget.historyId!,
-          _promoGroupId,
-        );
-      } else {
-        isDuplicate = await _dbHelper.checkDuplicatePromoGroupName(
-          groupName,
-          widget.listId,
-          _promoGroupId,
-        );
-      }
-
-      if (isDuplicate) {
-        if (!mounted) return false;
-        _showErrorDialog(
-          context,
-          'ชื่อกลุ่มสินค้าซ้ำ',
-          'มีกลุ่มสินค้า "$groupName" อยู่ในรายการนี้แล้ว',
-        );
+      final result = await _viewModel.saveChanges(
+        groupName: groupName,
+        listId: widget.listId,
+        historyId: widget.historyId,
+      );
+      if (!result.success) {
+        if (mounted) {
+          _showErrorDialog(
+            context,
+            result.errorTitle ?? 'เกิดข้อผิดพลาด',
+            result.errorMessage ?? 'ไม่สามารถบันทึกข้อมูลได้',
+          );
+        }
         return false;
       }
-    } catch (e) {
-      if (!mounted) return false;
-      print("Error checking duplicate: ${e.toString()}");
-      _showErrorDialog(
-        context,
-        'เกิดข้อผิดพลาด',
-        'ไม่สามารถตรวจสอบชื่อกลุ่มสินค้าซ้ำได้: ${e.toString()}',
-      );
-      return false;
-    }
-
-    try {
-      await _dbHelper.createOrUpdatePromotionGroup(
-        groupId: _promoGroupId,
-        listId: widget.listId,
-        name: groupName,
-        type: _selectedPromoType!,
-      );
-
-      for (var i = 0; i < _itemsInGroup.length; i++) {
-        _itemsInGroup[i]['promo_group_name'] = groupName;
-        _itemsInGroup[i]['promo_type'] = _selectedPromoType;
-      }
-
-      await _dbHelper.savePromoItems(
-        _itemsInGroup,
-        _promoGroupId,
-        groupName, // ส่งชื่อกลุ่มที่อัปเดตแล้ว
-        _selectedPromoType!, // ส่งประเภทที่อัปเดตแล้ว
-        widget.listId,
-        widget.historyId,
-      );
-
-      setState(() {
-        _hasChanges = false;
-      });
+      setState(() {});
 
       if (mounted) {
         /*ScaffoldMessenger.of(context).showSnackBar(
@@ -1379,10 +1192,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       onChanged: (String? newValue) {
                         if (newValue != null) {
                           setState(() {
-                            _selectedPromoType = newValue;
-                            _hasChanges = true; //การเปลี่ยนแปลง
+                            _viewModel.setPromoType(newValue);
                           });
-                          _updateInputLockState();
                         }
                       },
                       validator: (value) {

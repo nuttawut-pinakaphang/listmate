@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:listmate/services/database_helper.dart';
-import 'package:listmate/screen/promotion_group_editor_page.dart';
+import 'package:listmate/view_models/promotion_list_view_model.dart';
+import 'package:listmate/views/promotion_group_editor_page.dart';
 
 class PromotionListPage extends StatefulWidget {
   final int listId;
@@ -20,26 +20,22 @@ class PromotionListPage extends StatefulWidget {
 }
 
 class _PromotionListPageState extends State<PromotionListPage> {
-  final DBHelper _dbHelper = DBHelper();
-  List<Map<String, dynamic>> _promotionGroups = [];
-  bool _isLoading = true;
-  bool _hasChanges = false;
+  final PromotionListViewModel _viewModel = PromotionListViewModel();
 
   @override
   void initState() {
     super.initState();
-    _loadGroups();
+    _viewModel.loadGroups(widget.listId);
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
   }
 
   Future<void> _loadGroups() async {
-    setState(() => _isLoading = true);
-    final groups = await _dbHelper.getPromotionGroups(widget.listId);
-    if (mounted) {
-      setState(() {
-        _promotionGroups = groups;
-        _isLoading = false;
-      });
-    }
+    await _viewModel.loadGroups(widget.listId);
   }
 
   Future<void> _navigateToEditor(Map<String, dynamic>? groupData) async {
@@ -62,8 +58,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
     );
 
     if (result == true) {
-      _loadGroups();
-      _hasChanges = true;
+      await _viewModel.reloadAfterEditor(widget.listId);
     }
   }
 
@@ -92,9 +87,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
     );
 
     if (confirm == true) {
-      await _dbHelper.deletePromotionGroup(groupId);
-      _loadGroups();
-      _hasChanges = true;
+      await _viewModel.deleteGroup(listId: widget.listId, groupId: groupId);
     }
   }
 
@@ -102,10 +95,12 @@ class _PromotionListPageState extends State<PromotionListPage> {
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        Navigator.pop(context, _hasChanges);
+        Navigator.pop(context, _viewModel.hasChanges);
         return false;
       },
-      child: Scaffold(
+      child: AnimatedBuilder(
+        animation: _viewModel,
+        builder: (context, _) => Scaffold(
         appBar: AppBar(
           title: Text(
             'Promotion',
@@ -115,9 +110,9 @@ class _PromotionListPageState extends State<PromotionListPage> {
           foregroundColor: Colors.white,
         ),
         body:
-            _isLoading
+            _viewModel.isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : _promotionGroups.isEmpty
+                : _viewModel.promotionGroups.isEmpty
                 ? Center(
                   child: Text(
                     'ไม่มีกลุ่มสินค้าโปรโมชัน\nกด [+] เพื่อเพิ่มกลุ่มสินค้าใหม่',
@@ -127,9 +122,9 @@ class _PromotionListPageState extends State<PromotionListPage> {
                 )
                 : ListView.builder(
                   padding: const EdgeInsets.all(8.0),
-                  itemCount: _promotionGroups.length,
+                  itemCount: _viewModel.promotionGroups.length,
                   itemBuilder: (context, index) {
-                    final group = _promotionGroups[index];
+                    final group = _viewModel.promotionGroups[index];
                     final String groupName = group['name'] ?? 'ไม่มีชื่อกลุ่ม';
                     final String groupType = group['type'] ?? 'N/A';
 
@@ -184,6 +179,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
             onPressed: () => _navigateToEditor(null),
           ),
         ),
+      ),
       ),
     );
   }

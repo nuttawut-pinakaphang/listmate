@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:listmate/screen/promotion_group_editor_page.dart';
+import 'package:listmate/views/promotion_group_editor_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/widget/voice.dart';
-import 'package:listmate/services/database_helper.dart';
+import 'package:listmate/view_models/add_normal_product_view_model.dart';
 import 'dart:developer';
 import 'package:uuid/uuid.dart';
 
@@ -34,7 +34,7 @@ class AddNormalProductPage extends StatefulWidget {
 
 class _AddNormalProductPageState extends State<AddNormalProductPage> {
   final _formKey = GlobalKey<FormState>();
-  final DBHelper _dbHelper = DBHelper();
+  final AddNormalProductViewModel _viewModel = AddNormalProductViewModel();
 
   final Uuid _uuid = Uuid();
   bool _isMovingToPromo = false;
@@ -46,22 +46,17 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
 
   final SpeechWrapper _speechMain = SpeechWrapper();
   bool _isListening = false;
-  bool _manualVoiceOverride = false;
-  bool _isInputUnlocked = false; //ควบคุมการล็อคก่อนจัดการบาร์โค้ด
-
-  // START: ADDED - ตัวแปรใหม่เพื่อเช็คโหมด
-  bool _isHistoryMode = false;
-  // END: ADDED
+  bool get _isInputUnlocked => _viewModel.isInputUnlocked;
+  bool get _isHistoryMode => _viewModel.isHistoryMode;
 
   @override
   void initState() {
     super.initState();
-
-    // START: ADDED - ตรวจสอบว่ากำลังทำงานใน "โหมดประวัติ" หรือไม่
-    _isHistoryMode = widget.historyId != null;
-    // END: ADDED
-
-    _isInputUnlocked = widget.isEditing || (widget.initialData != null);
+    _viewModel.initialize(
+      hasHistoryId: widget.historyId != null,
+      isEditing: widget.isEditing,
+      hasInitialData: widget.initialData != null,
+    );
     _barcodeController = TextEditingController();
     _nameController = TextEditingController();
     _priceController = TextEditingController();
@@ -105,19 +100,17 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
     _priceController.dispose();
     _quantityController.dispose();
     _speechMain.stopListening(onListeningStatusChange: () {});
+    _viewModel.dispose();
     super.dispose();
   }
 
   void _updateInputLockState() {
     final hasBarcode = _barcodeController.text.trim().isNotEmpty;
-    if (hasBarcode) {
-      _manualVoiceOverride = false;
-    }
-    final bool shouldBeUnlocked =
-        widget.isEditing || hasBarcode || _manualVoiceOverride;
-    if (shouldBeUnlocked != _isInputUnlocked) {
+    final before = _viewModel.isInputUnlocked;
+    _viewModel.updateInputLockState(hasBarcode: hasBarcode, isEditing: widget.isEditing);
+    if (before != _viewModel.isInputUnlocked) {
       setState(() {
-        _isInputUnlocked = shouldBeUnlocked;
+        // trigger UI update
       });
     }
   }
@@ -140,25 +133,20 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
       return;
     }
 
-    Map<String, dynamic>? itemInDb;
     final int? currentItemId =
         widget.isEditing ? widget.editItem!['item_id'] : null;
-
-    if (_isHistoryMode) {
-      itemInDb = await _dbHelper.getItemByBarcodeAndHistoryId(
-        result,
-        widget.historyId!,
-      );
-    } else {
-      itemInDb = await _dbHelper.getItemByBarcodeAndTitleId(
-        result,
-        widget.titleId!,
-      );
-    }
-
+    final itemInDb = await _viewModel.findItemByBarcode(
+      barcode: result,
+      isHistoryMode: _isHistoryMode,
+      historyId: widget.historyId,
+      titleId: widget.titleId,
+    );
     final bool exists = itemInDb != null;
-    final bool isSameItemAsEditing =
-        (widget.isEditing && exists && itemInDb!['item_id'] == currentItemId);
+    final bool isSameItemAsEditing = _viewModel.isSameEditingItem(
+      isEditing: widget.isEditing,
+      itemInDb: itemInDb,
+      currentItemId: currentItemId,
+    );
 
     if (!mounted) return;
 
@@ -354,46 +342,13 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
     );
   }
 
-  Future<String> _getSuffixedName(String baseName) async {
-    final int? listId =
-        widget.isEditing
-            ? (widget.editItem!['title_Id'] ?? widget.historyId)
-            : (widget.titleId ?? widget.historyId);
-    final bool isHistory =
-        widget.isEditing
-            ? (widget.editItem!['history_id'] != null)
-            : (widget.historyId != null);
-
-    if (listId == null) return baseName;
-
-    List<String> allNames = [];
-    if (isHistory) {
-      allNames = await _dbHelper.getAllItemNamesInHistory(listId);
-    } else {
-      allNames = await _dbHelper.getAllItemNamesInTitle(listId);
-    }
-
-    final nameSet = allNames.toSet();
-
-    int suffix = 2;
-    String nextName = '$baseName($suffix)';
-
-    while (nameSet.contains(nextName)) {
-      suffix++;
-      nextName = '$baseName($suffix)';
-    }
-
-    return nextName;
-  }
-
   void _clearAllFields() {
     _barcodeController.removeListener(_updateInputLockState);
     _barcodeController.clear();
     _nameController.clear();
     _priceController.clear();
     _quantityController.text = '1';
-    _manualVoiceOverride = false;
-    _isInputUnlocked = widget.isEditing;
+    _viewModel.resetForClear(isEditing: widget.isEditing);
 
     setState(() {
       _formKey.currentState?.reset();
@@ -418,21 +373,13 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
       final int? currentItemId =
           widget.isEditing ? widget.editItem!['item_id'] : null;
 
-      //ตรวจสอบชื่อซ้ำ
-      bool nameExists = false;
-      if (_isHistoryMode) {
-        nameExists = await _dbHelper.itemExistsWithNameInHistory(
-          currentName,
-          widget.historyId!,
-          excludeItemId: currentItemId,
-        );
-      } else {
-        nameExists = await _dbHelper.itemExistsWithNameInTitle(
-          currentName,
-          widget.titleId!,
-          excludeItemId: currentItemId,
-        );
-      }
+      final bool nameExists = await _viewModel.itemNameExists(
+        isHistoryMode: _isHistoryMode,
+        itemName: currentName,
+        historyId: widget.historyId,
+        titleId: widget.titleId,
+        excludeItemId: currentItemId,
+      );
 
       String nameToSave = currentName;
       if (nameExists && mounted) {
@@ -440,34 +387,21 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
         if (choice == null) {
           return;
         } else if (choice == 2) {
-          //เพิ่มต่อท้ายตัวเลข
           final int id = _isHistoryMode ? widget.historyId! : widget.titleId!;
-          List<String> allNames =
-              _isHistoryMode
-                  ? await _dbHelper.getAllItemNamesInHistory(id)
-                  : await _dbHelper.getAllItemNamesInTitle(id);
-
-          final nameSet = allNames.toSet();
-          int suffix = 2;
-          String nextName = '$currentName($suffix)';
-          while (nameSet.contains(nextName)) {
-            suffix++;
-            nextName = '$currentName($suffix)';
-          }
-          nameToSave = nextName;
+          final nameSet = await _viewModel.loadAllItemNames(
+            isHistoryMode: _isHistoryMode,
+            id: id,
+          );
+          nameToSave = _viewModel.nextSuffixedName(currentName, nameSet);
         }
       }
 
-      final Map<String, dynamic> mainItemData = {
-        'barcode': _barcodeController.text.trim(),
-        'name': nameToSave,
-        'price': double.tryParse(_priceController.text.trim()) ?? 0.0,
-        'quantity': int.tryParse(_quantityController.text.trim()) ?? 1,
-        'promotion': 0, // สินค้าปกติ
-        'promo_group_id': null,
-        'promo_group_name': null,
-        'promo_type': null,
-      };
+      final Map<String, dynamic> mainItemData = _viewModel.buildMainItemData(
+        barcode: _barcodeController.text,
+        name: nameToSave,
+        priceText: _priceController.text,
+        quantityText: _quantityController.text,
+      );
 
       if (widget.isEditing) {
         //โหมดแก้ไข
@@ -478,35 +412,22 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
 
         log('🖨️ ข้อมูลที่บันทึก (โหมดแก้ไข)');
         log('Item: $mainItemData');
-
-        await _dbHelper.updateItem(originalItem['item_id'], mainItemData);
-
-        final String? oldPromoGroupId =
-            originalItem['promo_group_id'] as String?;
-        if (oldPromoGroupId != null) {
-          final List<Map<String, dynamic>> oldPromoGroupItems = await _dbHelper
-              .getItemsByPromoGroup(
-                oldPromoGroupId,
-                listId: _isHistoryMode ? null : originalItem['title_Id'],
-                historyId: _isHistoryMode ? originalItem['history_id'] : null,
-                excludeItemId: originalItem['item_id'],
-              );
-          for (final oldItem in oldPromoGroupItems) {
-            log('Deleting old promo item: ${oldItem['item_id']}');
-            await _dbHelper.deleteItem(oldItem['item_id']);
-          }
-        }
       } else {
-        //โหมดเพิ่มสินค้าใหม่
-        final completeItemData = {
+        log('🖨️ข้อมูลที่บันทึก (โหมดเพิ่มใหม่)');
+        log('Saving Item: ${{
           ...mainItemData,
           'title_Id': widget.titleId,
           'history_id': widget.historyId,
-        };
-        log('🖨️ข้อมูลที่บันทึก (โหมดเพิ่มใหม่)');
-        log('Saving Item: $completeItemData');
-        await _dbHelper.insertItem(completeItemData);
+        }}');
       }
+      await _viewModel.saveItem(
+        isEditing: widget.isEditing,
+        mainItemData: mainItemData,
+        originalItem: widget.editItem,
+        isHistoryMode: _isHistoryMode,
+        titleId: widget.titleId,
+        historyId: widget.historyId,
+      );
 
       if (mounted) {
         Navigator.pop(context, true);
@@ -532,28 +453,21 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
     final String listName = widget.titleText ?? "ประวัติ";
     final String newGroupId = _uuid.v4();
     final String baseGroupName = "กลุ่มโปรโมชันใหม่";
-    final String newGroupName = await _dbHelper.getNextAvailablePromoGroupName(
-      baseGroupName,
-      listId,
+    final String newGroupName = await _viewModel.nextPromoGroupName(
+      baseName: baseGroupName,
+      listId: listId,
     );
     final String newGroupType = "1 แถม 1";
 
     try {
-      await _dbHelper.createOrUpdatePromotionGroup(
-        groupId: newGroupId,
+      await _viewModel.moveItemToPromotionGroup(
+        itemId: itemId,
         listId: listId,
-        name: newGroupName,
-        type: newGroupType,
+        newGroupId: newGroupId,
+        newGroupName: newGroupName,
+        newGroupType: newGroupType,
+        sourceItem: item,
       );
-
-      final Map<String, dynamic> updatedItemData = Map.from(item);
-      updatedItemData['promotion'] = 1;
-      updatedItemData['promo_group_id'] = newGroupId;
-      updatedItemData['promo_group_name'] = newGroupName;
-      updatedItemData['promo_type'] = newGroupType;
-      updatedItemData.remove('title');
-
-      await _dbHelper.updateItem(itemId, updatedItemData);
 
       if (!mounted) return;
       final result = await Navigator.push(
@@ -724,7 +638,7 @@ class _AddNormalProductPageState extends State<AddNormalProductPage> {
                 ),
               ),
               onPressed: () {
-                _manualVoiceOverride = true;
+                _viewModel.enableManualVoiceOverride(isEditing: widget.isEditing);
                 setState(() {
                   _updateInputLockState();
                 });

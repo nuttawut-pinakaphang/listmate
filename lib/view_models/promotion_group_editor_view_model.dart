@@ -1,0 +1,268 @@
+import 'package:flutter/foundation.dart';
+import 'package:listmate/repositories/list_repository.dart';
+
+class SavePromotionGroupResult {
+  final bool success;
+  final String? errorTitle;
+  final String? errorMessage;
+
+  const SavePromotionGroupResult.success()
+    : success = true,
+      errorTitle = null,
+      errorMessage = null;
+
+  const SavePromotionGroupResult.error(this.errorTitle, this.errorMessage)
+    : success = false;
+}
+
+class PromotionGroupEditorViewModel extends ChangeNotifier {
+  PromotionGroupEditorViewModel({ListRepository? repository})
+    : _repository = repository ?? ListRepository();
+
+  final ListRepository _repository;
+  List<Map<String, dynamic>> itemsInGroup = [];
+  bool isGroupNameEmpty = true;
+  bool hasChanges = false;
+  bool isInputUnlocked = false;
+  bool isHistoryMode = false;
+  bool isLoading = false;
+
+  late String promoGroupId;
+  String? selectedPromoType;
+  int? autoEditItemId;
+
+  final List<String> promoTypes = const ['1 แถม 1', 'อื่นๆ'];
+
+  void initialize({
+    required bool isEditing,
+    required String? editGroupId,
+    required String? editGroupType,
+    required int? historyId,
+    required int? itemIdToAutoEdit,
+  }) {
+    isHistoryMode = historyId != null;
+    autoEditItemId = itemIdToAutoEdit;
+    itemsInGroup = [];
+
+    if (isEditing && editGroupId != null) {
+      promoGroupId = editGroupId;
+      selectedPromoType = editGroupType;
+    } else {
+      promoGroupId = DateTime.now().millisecondsSinceEpoch.toString();
+      selectedPromoType = null;
+    }
+    updateInputLockState();
+    notifyListeners();
+  }
+
+  void updateGroupNameState(String groupName) {
+    final bool empty = groupName.trim().isEmpty;
+    isGroupNameEmpty = empty;
+    hasChanges = true;
+    updateInputLockState();
+    notifyListeners();
+  }
+
+  void updateInputLockState() {
+    isInputUnlocked = !isGroupNameEmpty && selectedPromoType != null;
+  }
+
+  void setPromoType(String? value) {
+    selectedPromoType = value;
+    hasChanges = true;
+    updateInputLockState();
+    notifyListeners();
+  }
+
+  Future<void> loadItemsFromDb({
+    required int listId,
+    required int? historyId,
+  }) async {
+    isLoading = true;
+    notifyListeners();
+    List<Map<String, dynamic>> itemsFromDb;
+    if (isHistoryMode) {
+      itemsFromDb = await _repository.getItemsByPromoGroup(
+        promoGroupId,
+        historyId: historyId,
+      );
+    } else {
+      itemsFromDb = await _repository.getItemsByPromoGroup(
+        promoGroupId,
+        listId: listId,
+      );
+    }
+    itemsInGroup = itemsFromDb.map((item) => Map<String, dynamic>.from(item)).toList();
+    isLoading = false;
+    notifyListeners();
+  }
+
+  Map<String, dynamic>? consumeAutoEditItem() {
+    if (autoEditItemId == null) return null;
+    final item = itemsInGroup.firstWhere(
+      (it) => it['item_id'] == autoEditItemId,
+      orElse: () => <String, dynamic>{},
+    );
+    autoEditItemId = null;
+    return item.isEmpty ? null : item;
+  }
+
+  void removeItemById(dynamic itemId) {
+    itemsInGroup.removeWhere((item) => item['item_id'] == itemId);
+    hasChanges = true;
+    notifyListeners();
+  }
+
+  bool isDuplicateInGroup(String itemName, {dynamic editingItemId}) {
+    return itemsInGroup.any((item) {
+      if (editingItemId != null) {
+        return item['item_id'] != editingItemId && item['name'] == itemName;
+      }
+      return item['name'] == itemName;
+    });
+  }
+
+  Future<bool> itemNameExistsInDb({
+    required String itemName,
+    required int listId,
+    required int? historyId,
+    dynamic currentItemId,
+  }) async {
+    if (isHistoryMode) {
+      return _repository.itemExistsWithNameInHistory(
+        itemName,
+        historyId!,
+        excludeItemId: (currentItemId is int) ? currentItemId : null,
+        excludeGroupId: promoGroupId,
+      );
+    }
+    return _repository.itemExistsWithNameInTitle(
+      itemName,
+      listId,
+      excludeItemId: (currentItemId is int) ? currentItemId : null,
+      excludeGroupId: promoGroupId,
+    );
+  }
+
+  Future<bool> barcodeExists({
+    required String barcode,
+    required int listId,
+    required int? historyId,
+  }) async {
+    if (isHistoryMode) {
+      return _repository.itemExistsWithBarcodeInHistory(barcode, historyId!);
+    }
+    return _repository.itemExistsWithBarcodeInTitle(barcode, listId);
+  }
+
+  Future<Map<String, dynamic>?> findItemByBarcode({
+    required String barcode,
+    required int listId,
+    required int? historyId,
+  }) {
+    if (isHistoryMode) {
+      return _repository.getItemByBarcodeAndHistoryId(barcode, historyId!);
+    }
+    return _repository.getItemByBarcodeAndTitleId(barcode, listId);
+  }
+
+  void upsertItem({
+    required Map<String, dynamic> resultData,
+    required bool isEditingItem,
+    required int listId,
+    required int? historyId,
+    required String promoGroupName,
+  }) {
+    if (isEditingItem) {
+      final index = itemsInGroup.indexWhere(
+        (item) => item['item_id'] == resultData['item_id'],
+      );
+      if (index != -1) {
+        final updatedItem = Map<String, dynamic>.from(itemsInGroup[index]);
+        updatedItem['name'] = resultData['name'];
+        updatedItem['barcode'] = resultData['barcode'];
+        updatedItem['price'] = resultData['price'];
+        updatedItem['quantity'] = resultData['quantity'];
+        itemsInGroup[index] = updatedItem;
+      }
+    } else {
+      itemsInGroup.add({
+        ...resultData,
+        'title_Id': listId,
+        'history_id': historyId,
+        'promotion': 1,
+        'promo_group_id': promoGroupId,
+        'promo_group_name': promoGroupName,
+        'promo_type': selectedPromoType,
+      });
+    }
+    hasChanges = true;
+    notifyListeners();
+  }
+
+  Future<SavePromotionGroupResult> saveChanges({
+    required String groupName,
+    required int listId,
+    required int? historyId,
+  }) async {
+    if (selectedPromoType == null) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'กรุณาเลือกประเภทโปรโมชัน',
+      );
+    }
+    if (itemsInGroup.isEmpty) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้',
+      );
+    }
+
+    bool isDuplicate;
+    if (isHistoryMode) {
+      isDuplicate = await _repository.checkDuplicatePromoGroupNameInHistory(
+        groupName,
+        historyId!,
+        promoGroupId,
+      );
+    } else {
+      isDuplicate = await _repository.checkDuplicatePromoGroupName(
+        groupName,
+        listId,
+        promoGroupId,
+      );
+    }
+
+    if (isDuplicate) {
+      return SavePromotionGroupResult.error(
+        'ชื่อกลุ่มสินค้าซ้ำ',
+        'มีกลุ่มสินค้า "$groupName" อยู่ในรายการนี้แล้ว',
+      );
+    }
+
+    await _repository.createOrUpdatePromotionGroup(
+      groupId: promoGroupId,
+      listId: listId,
+      name: groupName,
+      type: selectedPromoType!,
+    );
+
+    for (var i = 0; i < itemsInGroup.length; i++) {
+      itemsInGroup[i]['promo_group_name'] = groupName;
+      itemsInGroup[i]['promo_type'] = selectedPromoType;
+    }
+
+    await _repository.savePromoItems(
+      itemsInGroup,
+      promoGroupId,
+      groupName,
+      selectedPromoType!,
+      listId,
+      historyId,
+    );
+
+    hasChanges = false;
+    notifyListeners();
+    return const SavePromotionGroupResult.success();
+  }
+}

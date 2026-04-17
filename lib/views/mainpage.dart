@@ -1,13 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:listmate/screen/promotion_group_editor_page.dart';
+import 'package:listmate/views/promotion_group_editor_page.dart';
 import 'package:listmate/widget/PlaceSelectionDialog.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:listmate/screen/add_items0.dart';
-import 'package:intl/intl.dart';
-import 'package:listmate/services/database_helper.dart';
-import 'package:listmate/widget/calculator.dart';
+import 'package:listmate/views/add_items0.dart';
 import 'package:listmate/widget/pro_summary.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
@@ -15,13 +12,14 @@ import 'package:listmate/services/google_places_service.dart';
 import 'package:listmate/models/place.dart';
 import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/services/barcode_service.dart';
-import 'package:listmate/models/discount_model.dart';
+import 'package:listmate/view_models/main_view_model.dart';
+import 'package:listmate/config/app_config.dart';
 import 'package:listmate/widget/duplicate_title_handler.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:listmate/services/quick_scan_add_page.dart';
-import 'package:listmate/services/quick_scan_subtract_page.dart';
-import 'package:listmate/screen/promotion_list_page.dart';
+import 'package:listmate/views/quick_scan_add_page.dart';
+import 'package:listmate/views/quick_scan_subtract_page.dart';
+import 'package:listmate/views/promotion_list_page.dart';
 
 class MainPage extends StatefulWidget {
   final TabController tabController;
@@ -33,11 +31,10 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage>
     with AutomaticKeepAliveClientMixin {
+  final MainViewModel _viewModel = MainViewModel();
   final GooglePlacesService _placesService = GooglePlacesService();
-  final String _googleApiKey = "AIzaSyCQf9HxXms4xeaYAN1YXMkQMFr5K7MR6ag";//ต้องเพิ่มใหม่
 
   final TextEditingController _listNameController = TextEditingController();
-  final DBHelper _dbHelper = DBHelper();
   final List<TextEditingController> _quantityControllers = [];
   List<Map<String, dynamic>> _items = [];
   List<Map<String, dynamic>> _promoItemDetails = [];
@@ -74,9 +71,9 @@ class _MainPageState extends State<MainPage>
 
   @override
   void dispose() {
-    if (_currentListId != null) {
-      _dbHelper.deleteListById(_currentListId!);
-    }
+    _viewModel.deleteTemporaryListIfNeeded(
+      currentListId: _currentListId,
+    );
     _listNameController.removeListener(_onTitleChanged);
     _listNameController.dispose();
     _timer?.cancel();
@@ -84,19 +81,18 @@ class _MainPageState extends State<MainPage>
     for (var controller in _quantityControllers) {
       controller.dispose();
     }
+    _viewModel.dispose();
     super.dispose();
   }
 
   void _setDefaultListTitle({bool force = false}) {
-    //ชื่อรายการสินค้า วันเวลาออโต้
-    final now = DateTime.now();
-    final thaiDate = DateFormat("d/M/yyyy - HH:mm", "th_TH").format(now);
+    final defaultTitle = _viewModel.generateDefaultListTitle();
 
     if (force) {
       _isTitleManuallyEdited = false;
-      _listNameController.text = "วันที่ $thaiDate";
+      _listNameController.text = defaultTitle;
     } else if (_listNameController.text.isEmpty || !_isTitleManuallyEdited) {
-      _listNameController.text = "วันที่ $thaiDate";
+      _listNameController.text = defaultTitle;
     }
   }
 
@@ -106,56 +102,28 @@ class _MainPageState extends State<MainPage>
   }
 
   void _updateTotals() {
-    final List<Map<String, dynamic>> currentItemsWithQuantities = [];
-    for (int i = 0; i < _items.length; i++) {
-      final item = _items[i];
-      final quantity = int.tryParse(_quantityControllers[i].text) ?? 0;
-      if (quantity > 0) {
-        final currentItem = Map<String, dynamic>.from(item);
-        currentItem['quantity'] = quantity;
-        currentItemsWithQuantities.add(currentItem);
-      }
-    }
-
-    if (currentItemsWithQuantities.isEmpty) {
-      if (mounted) {
-        setState(() {
-          _totalBefore = 0;
-          _totalDiscount = 0;
-          _total = 0;
-          _promoItemDetails = [];
-        });
-      }
-      return;
-    }
-
-    final result = calculateTotals(
-      currentItemsWithQuantities,
-      _promotionGroups,
+    final summary = _viewModel.calculateSummary(
+      items: _items,
+      quantities:
+          _quantityControllers
+              .map((c) => int.tryParse(c.text) ?? 0)
+              .toList(),
+      promotionGroups: _promotionGroups,
     );
-
     if (!mounted) return;
     setState(() {
-      _totalBefore = result['total'] as double;
-      _totalDiscount = result['discount'] as double;
-      _total = result['netTotal'] as double;
-      _promoItemDetails =
-          (result['promoDetails'] as List)
-              .map(
-                (d) => {
-                  'name': d['name'] ?? 'ส่วนลดโปรโมชัน',
-                  'discount': d['discount'],
-                },
-              )
-              .toList();
+      _totalBefore = summary['totalBefore'] as double;
+      _totalDiscount = summary['totalDiscount'] as double;
+      _total = summary['netTotal'] as double;
+      _promoItemDetails = summary['promoItemDetails'] as List<Map<String, dynamic>>;
     });
   }
 
   Future<void> _ensureListExists() async {
-    if (_currentListId == null) {
-      final titleText = _listNameController.text.trim();
-      _currentListId = await _dbHelper.createNewTitle(titleText);
-    }
+    _currentListId = await _viewModel.ensureListExists(
+      currentListId: _currentListId,
+      titleText: _listNameController.text,
+    );
   }
 
   Future<void> _onScanBarcodePressed() async {
@@ -243,21 +211,13 @@ class _MainPageState extends State<MainPage>
       controller.dispose();
     }
     _quantityControllers.clear();
-    final itemsDataFuture = _dbHelper.getAllDataByTitleId(_currentListId!);
-    final groupsDataFuture = _dbHelper.getPromotionGroups(_currentListId!);
-
-    final List<dynamic> results = await Future.wait([
-      itemsDataFuture,
-      groupsDataFuture,
-    ]);
-
-    // ignore: unused_local_variable
-    final List<Map<String, dynamic>> itemsData =
-        results[0] as List<Map<String, dynamic>>;
+    final dataBundle = await _viewModel.loadListData(
+      listId: _currentListId!,
+    );
+    final List<Map<String, dynamic>> data =
+        dataBundle['items'] as List<Map<String, dynamic>>;
     final List<Map<String, dynamic>> groupsData =
-        results[1] as List<Map<String, dynamic>>;
-
-    final data = await _dbHelper.getAllDataByTitleId(_currentListId!);
+        dataBundle['groups'] as List<Map<String, dynamic>>;
 
     if (!mounted) return;
 
@@ -277,7 +237,10 @@ class _MainPageState extends State<MainPage>
   }
 
   Future<void> _toggleCheckout(int itemId, bool isCheckedOut) async {
-    await _dbHelper.updateItemCheckoutStatus(itemId, !isCheckedOut);
+    await _viewModel.toggleCheckout(
+      itemId: itemId,
+      isCheckedOut: isCheckedOut,
+    );
     _refreshItems();
   }
 
@@ -383,10 +346,12 @@ class _MainPageState extends State<MainPage>
       controller.dispose();
     }
     _quantityControllers.clear();
+    final clearedState = _viewModel.clearedListState();
     setState(() {
-      _items = [];
-      _isLoading = false;
-      _promoItemDetails = [];
+      _items = clearedState['items'] as List<Map<String, dynamic>>;
+      _isLoading = clearedState['isLoading'] as bool;
+      _promoItemDetails =
+          clearedState['promoItemDetails'] as List<Map<String, dynamic>>;
     });
 
     _setDefaultListTitle(force: true);
@@ -394,60 +359,33 @@ class _MainPageState extends State<MainPage>
   }
 
   void _saveList() async {
-    if (_currentListId == null) {
+    if (!_viewModel.canSaveList(_currentListId)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ')),
       );
       return;
     }
 
-    final title = _listNameController.text.trim();
-    final titleExists = await _dbHelper.historyTitleExists(title);
-    String finalTitle = title; //ชื่อtitle
-    //String historyTitleSubstring; //เพิ่มตัวแปรโชว์ 10 ตัวอักษรแรก
-
-    if (titleExists) {
-      final newTitle = await DuplicateTitleHandler.handle(
-        context,
-        title,
-        _dbHelper,
-      );
-
-      if (newTitle == null) {
-        return;
-      }
-
-      await _dbHelper.updateTitleText(title, newTitle);
-      finalTitle = newTitle;
-      _listNameController.text = newTitle;
-    }
+    final resolvedTitle = await _viewModel.resolveFinalTitle(
+      currentTitle: _listNameController.text,
+      onDuplicateTitle:
+          (title) => DuplicateTitleHandler.handle(
+            context,
+            title,
+            _viewModel.findNextAvailableTitle,
+          ),
+    );
+    if (resolvedTitle == null) return;
+    final finalTitle = resolvedTitle;
+    _listNameController.text = finalTitle;
 
     try {
-      await _dbHelper.updateTitleTextById(_currentListId!, finalTitle);
-      final discountList =
-          _promoItemDetails.map((d) {
-            return Discount(
-              description: d['name'],
-              amount: (d['discount'] as num).toDouble(),
-            );
-          }).toList();
-
-      /*if (finalTitle.length > 10) {
-        historyTitleSubstring = finalTitle.substring(0, 10); //ถ้าชื่อยาวเกิน 10
-        print(finalTitle);
-        //print(finalTitle.length);
-        print(historyTitleSubstring);
-      } else {
-        historyTitleSubstring = finalTitle; //ชื่อไม่ยาว
-      }*/
-
-      await _dbHelper.saveCurrentListToHistory(
+      await _viewModel.persistHistorySnapshot(
         titleId: _currentListId!,
-        titleText:
-            finalTitle, //ชื่อtitle รายการสินค้า finalTitle , historyTitleSubstring
+        titleText: finalTitle,
         totalBefore: _totalBefore,
         totalDiscount: _totalDiscount,
-        discounts: discountList,
+        promoItemDetails: _promoItemDetails,
       );
 
       widget.tabController.animateTo(1);
@@ -476,6 +414,17 @@ class _MainPageState extends State<MainPage>
     );
 
     try {
+      if (!AppConfig.hasGooglePlacesApiKey) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('ยังไม่ได้ตั้งค่า GOOGLE_PLACES_API_KEY'),
+          ),
+        );
+        return;
+      }
+
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (!mounted) return;
@@ -506,7 +455,7 @@ class _MainPageState extends State<MainPage>
         lat: position.latitude,
         lon: position.longitude,
         radius: 500,
-        apiKey: _googleApiKey,
+        apiKey: AppConfig.googlePlacesApiKey,
       );
 
       print('Found ${nearbyPlaces.length} places from Google Places API.');
@@ -718,7 +667,7 @@ class _MainPageState extends State<MainPage>
                   ),
             );
             if (confirmed == true) {
-              await _dbHelper.deleteItem(itemId);
+              await _viewModel.deleteItem(itemId: itemId);
               _refreshItems();
             }
             
@@ -737,8 +686,8 @@ class _MainPageState extends State<MainPage>
             child: FutureBuilder<List<Map<String, dynamic>>>(
               future:
                   (item['promo_group_id'] != null)
-                      ? _dbHelper.getItemsByPromoGroup(
-                        item['promo_group_id'],
+                      ? _viewModel.getPromoGroupItems(
+                        promoGroupId: item['promo_group_id'],
                         excludeItemId: itemId,
                       )
                       : Future.value([]),

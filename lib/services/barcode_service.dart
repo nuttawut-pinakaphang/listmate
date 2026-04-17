@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/services/database_helper.dart';
-import 'package:listmate/screen/add_items0.dart';
+import 'package:listmate/views/add_items0.dart';
 import 'package:listmate/models/scan_mode.dart';
 
 class BarcodeService {

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:listmate/services/database_helper.dart';
-import 'package:listmate/screen/HistoryDetailPage.dart';
+import 'package:listmate/views/HistoryDetailPage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:collection/collection.dart';
+import 'package:listmate/view_models/history_view_model.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -14,46 +13,29 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  final DBHelper _dbHelper = DBHelper();
+  final HistoryViewModel _viewModel = HistoryViewModel();
   final TextEditingController _searchController = TextEditingController();
   final stt.SpeechToText _speech = stt.SpeechToText();
-
-  List<Map<String, dynamic>> _historyList = [];
-  String _searchQuery = '';
-  bool _isLoading = true;
   bool _isListening = false;
-  String? _selectedMonth;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(() {
-      setState(() {
-        _searchQuery = _searchController.text.toLowerCase();
-      });
+      _viewModel.setSearchQuery(_searchController.text);
     });
-    _loadHistory();
+    _viewModel.loadHistory();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _viewModel.dispose();
     super.dispose();
   }
 
   Future<void> _loadHistory() async {
-    if (_historyList.isEmpty) {
-      setState(() => _isLoading = true);
-    }
-
-    final data = await _dbHelper.getAllHistoryRecords();
-
-    if (mounted) {
-      setState(() {
-        _historyList = data;
-        _isLoading = false;
-      });
-    }
+    await _viewModel.loadHistory();
   }
 
   void _deleteHistory(int historyId, String title) async {
@@ -93,8 +75,7 @@ class _HistoryPageState extends State<HistoryPage> {
     );
 
     if (confirm == true) {
-      await _dbHelper.deleteHistory(historyId);
-      _loadHistory();
+      await _viewModel.deleteHistory(historyId);
     }
   }
 
@@ -129,8 +110,8 @@ class _HistoryPageState extends State<HistoryPage> {
           onResult: (val) {
             setState(() {
               _searchController.text = val.recognizedWords;
-              _searchQuery = val.recognizedWords.toLowerCase();
             });
+            _viewModel.setSearchQuery(val.recognizedWords);
           },
         );
       }
@@ -142,38 +123,12 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    // กรองข้อมูลทั้ง title และ product_name
-    final filteredList =
-        _historyList.where((item) {
-          final title = (item['title'] ?? '').toString().toLowerCase();
-          final product = (item['product_name'] ?? '').toString().toLowerCase();
-          return title.contains(_searchQuery) || product.contains(_searchQuery);
-        }).toList();
-
-    final groupedData = groupBy(filteredList, (Map<String, dynamic> item) {
-      //จัดกลุ่มเดือนและปี
-      final DateTime dateTime = DateTime.parse(item['datetime']);
-      return DateFormat('LLLL yyyy', 'th_TH').format(dateTime);
-    });
-
-    final List<dynamic> displayList = [];
-    final List<String> availableMonths =
-        groupedData.keys.toList(); //ลิสต์เดือนที่บันทึกรายการสินค้า
-
-    if (_selectedMonth == null) {
-      groupedData.forEach((monthYear, items) {
-        displayList.addAll(items);
-      });
-      displayList.sort((a, b) {
-        DateTime dateA = DateTime.parse(a['datetime']);
-        DateTime dateB = DateTime.parse(b['datetime']);
-        return dateB.compareTo(dateA);
-      });
-    } else if (groupedData.containsKey(_selectedMonth)) {
-      displayList.add(_selectedMonth!);
-      displayList.addAll(groupedData[_selectedMonth]!);
-    }
-    return Scaffold(
+    return AnimatedBuilder(
+      animation: _viewModel,
+      builder: (context, _) {
+        final displayList = _viewModel.displayList;
+        final availableMonths = _viewModel.availableMonths;
+        return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       body: Column(
         children: [
@@ -221,7 +176,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 Container(
                   width: MediaQuery.of(context).size.width * 0.45,
                   child: DropdownButtonFormField<String?>(
-                    value: _selectedMonth,
+                    value: _viewModel.selectedMonth,
                     style: GoogleFonts.kanit(color: Colors.black87),
                     items: [
                       DropdownMenuItem<String?>(
@@ -239,9 +194,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       }).toList(),
                     ],
                     onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedMonth = newValue;
-                      });
+                      _viewModel.setSelectedMonth(newValue);
                     },
                     decoration: InputDecoration(
                       filled: true,
@@ -268,7 +221,7 @@ class _HistoryPageState extends State<HistoryPage> {
           // History List
           Expanded(
             child:
-                _isLoading
+                _viewModel.isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : displayList.isEmpty
                     ? Center(
@@ -419,6 +372,8 @@ class _HistoryPageState extends State<HistoryPage> {
           ),
         ],
       ),
+    );
+      },
     );
   }
 }

@@ -5,12 +5,12 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/models/scan_mode.dart';
 
-class QuickScanAddPage extends StatefulWidget {
+class QuickScanSubtractPage extends StatefulWidget {
   final int listId;
   final String listName;
   final int? historyId;
 
-  const QuickScanAddPage({
+  const QuickScanSubtractPage({
     super.key,
     required this.listId,
     required this.listName,
@@ -18,10 +18,10 @@ class QuickScanAddPage extends StatefulWidget {
   });
 
   @override
-  State<QuickScanAddPage> createState() => _QuickScanAddPageState();
+  State<QuickScanSubtractPage> createState() => _QuickScanSubtractPageState();
 }
 
-class _QuickScanAddPageState extends State<QuickScanAddPage>
+class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
     with SingleTickerProviderStateMixin {
   final BarcodeService _barcodeService = BarcodeService();
   final MobileScannerController _scannerController = MobileScannerController();
@@ -31,7 +31,6 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
   String _lastScannedItem = "";
   String _lastScanResult = "";
   bool _lastScanSuccess = true;
-
   bool _showScanOverlay = false;
   String _overlayMessage = "";
   bool _overlayIsSuccess = true;
@@ -70,7 +69,6 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
     super.dispose();
   }
 
-
   Future<void> _onBarcodeDetected(BarcodeCapture capture) async {
     if (_isProcessing) return;
 
@@ -78,7 +76,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
     if (barcode == null) return;
 
     setState(() {
-      _isProcessing = true; 
+      _isProcessing = true;
       _lastScannedItem = "กำลังสแกน: $barcode";
       _lastScanResult = "";
       _overlayTimer?.cancel();
@@ -86,7 +84,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
 
     final result = await _barcodeService.processQuickScanQuantity(
       barcode,
-      ScanMode.add,
+      ScanMode.subtract,
       widget.listId,
       widget.historyId,
     );
@@ -94,10 +92,9 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
     if (result['status'] == 'updated') {
       setState(() {
         _lastScannedItem = "${result['name']}";
-        _lastScanResult = "+1 (รวม: ${result['newQuantity']})";
+        _lastScanResult = "-1 (รวม: ${result['newQuantity']})";
         _lastScanSuccess = true;
-
-        _overlayMessage = "เพิ่ม \"${result['name']}\" 1 จำนวน";
+        _overlayMessage = "ลบ \"${result['name']}\" 1 จำนวน";
         _overlayIsSuccess = true;
         _showScanOverlay = true;
       });
@@ -112,18 +109,18 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
         _showScanOverlay = true;
       });
     } else {
+      final String message = result['message'] ?? 'ไม่พบสินค้าในรายการ';
       setState(() {
-        _lastScannedItem = "เกิดข้อผิดพลาด";
-        _lastScanResult = result['message'] ?? 'Unknown error';
+        _lastScannedItem = "ไม่สำเร็จ";
+        _lastScanResult = message;
         _lastScanSuccess = false;
-
-        _overlayMessage = "เกิดข้อผิดพลาด: ${result['message']}";
+        _overlayMessage = message;
         _overlayIsSuccess = false;
         _showScanOverlay = true;
       });
     }
 
-    _overlayTimer = Timer(const Duration(seconds: 5), () {//หน่วงเวลาปิดแจ้งเตือน หากไม่กดแตะหน้าจอ
+    _overlayTimer = Timer(const Duration(seconds: 5), () {
       _resumeScanningFromTap();
     });
   }
@@ -153,12 +150,12 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('สแกนเพิ่มสินค้า', style: GoogleFonts.kanit()),
+        title: Text('สแกนลบสินค้า', style: GoogleFonts.kanit()),
         backgroundColor: const Color(0xFF65558F),
         foregroundColor: Colors.white,
       ),
       body: GestureDetector(
-        onTap: _resumeScanningFromTap, // แตะหน้าจอ
+        onTap: _resumeScanningFromTap,
         child: Stack(
           children: [
             MobileScanner(
@@ -234,7 +231,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
               ),
               const SizedBox(height: 12),
               Text(
-                _overlayIsSuccess ? 'เพิ่มจำนวนสินค้า' : 'ไม่สำเร็จ',
+                _overlayIsSuccess ? 'ลบจำนวนสินค้า' : 'ไม่สำเร็จ',
                 style: GoogleFonts.kanit(
                   color: Colors.white,
                   fontSize: 18,

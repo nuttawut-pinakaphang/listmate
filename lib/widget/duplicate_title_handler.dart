@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:listmate/services/database_helper.dart';
 
 class DuplicateTitleHandler {
   static const Color _primaryColor = Colors.green;
@@ -23,12 +22,12 @@ class DuplicateTitleHandler {
   static Future<String?> handle(
     BuildContext context,
     String currentTitle,
-    DBHelper dbHelper,
+    Future<String> Function(String currentTitle) findNextTitle,
   ) async {
     final bool? confirmAutoFix = await _showAutoFixConfirmationDialog(context);
 
     if (confirmAutoFix == true) {
-      final newTitle = await dbHelper.findNextAvailableTitle(currentTitle);
+      final newTitle = await findNextTitle(currentTitle);
       return newTitle;
     }
     

@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:listmate/services/database_helper.dart';
 import 'package:listmate/services/barcode_service.dart';
-import 'package:listmate/screen/add_items0.dart';
+import 'package:listmate/view_models/history_detail_view_model.dart';
+import 'package:listmate/views/add_items0.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
-import 'package:listmate/widget/calculator.dart';
 import 'package:listmate/models/discount_model.dart';
 import 'package:listmate/widget/pro_summary.dart';
-import 'package:listmate/services/quick_scan_add_page.dart';
-import 'package:listmate/services/quick_scan_subtract_page.dart';
-import 'package:listmate/screen/promotion_list_page.dart';
-import 'package:listmate/screen/promotion_group_editor_page.dart';
+import 'package:listmate/views/quick_scan_add_page.dart';
+import 'package:listmate/views/quick_scan_subtract_page.dart';
+import 'package:listmate/views/promotion_list_page.dart';
+import 'package:listmate/views/promotion_group_editor_page.dart';
 
 class HistoryDetailPage extends StatefulWidget {
   final int historyId;
@@ -29,16 +28,16 @@ class HistoryDetailPage extends StatefulWidget {
 }
 
 class _HistoryDetailPageState extends State<HistoryDetailPage> {
-  final DBHelper _dbHelper = DBHelper();
-  List<Discount> _discounts = [];
-  List<Map<String, dynamic>> _items = [];
-  bool _isLoading = true;
-  double _totalBeforeDiscount = 0.0;
-  double _totalDiscount = 0.0;
+  final HistoryDetailViewModel _viewModel = HistoryDetailViewModel();
+  List<Discount> get _discounts => _viewModel.discounts;
+  List<Map<String, dynamic>> get _items => _viewModel.items;
+  bool get _isLoading => _viewModel.isLoading;
+  double get _totalBeforeDiscount => _viewModel.totalBeforeDiscount;
+  double get _totalDiscount => _viewModel.totalDiscount;
   final BarcodeService _barcodeService = BarcodeService();
   final TextEditingController _searchController = TextEditingController();
-  List<Map<String, dynamic>> _filteredItems = [];
-  List<Map<String, dynamic>> _promotionGroups = [];
+  List<Map<String, dynamic>> get _filteredItems => _viewModel.filteredItems;
+  List<Map<String, dynamic>> get _promotionGroups => _viewModel.promotionGroups;
 
   @override
   void initState() {
@@ -51,48 +50,26 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
   void dispose() {
     _searchController.removeListener(_filterItems);
     _searchController.dispose();
+    _viewModel.dispose();
     super.dispose();
   }
 
   void _filterItems() {
-    final query = _searchController.text.toLowerCase();
     setState(() {
-      _filteredItems =
-          _items.where((item) {
-            final itemName = item['name'].toString().toLowerCase();
-            return itemName.contains(query);
-          }).toList();
+      _viewModel.applySearch(_searchController.text);
     });
   }
 
   Future<void> _refreshItems() async {
     if (!mounted) return;
-    setState(() => _isLoading = true);
-    final dataFuture = _dbHelper.getItemsForHistory(widget.historyId);
-    final discountsFuture = _dbHelper.getDiscountsForHistory(widget.historyId);
-    final Future<List<Map<String, dynamic>>> groupsFuture =
-        (widget.titleId != null)
-            ? _dbHelper.getPromotionGroups(widget.titleId!)
-            : Future.value([]);
-    final results = await Future.wait([
-      dataFuture,
-      discountsFuture,
-      groupsFuture,
-    ]);
-    final data = results[0] as List<Map<String, dynamic>>;
-    final discounts = results[1] as List<Discount>;
-    final groups = results[2] as List<Map<String, dynamic>>;
+    setState(() => _viewModel.isLoading = true);
+    await _viewModel.refresh(
+      historyId: widget.historyId,
+      titleId: widget.titleId,
+    );
 
     if (mounted) {
-      setState(() {
-        _items = data;
-        _filteredItems = _items;
-        _discounts = discounts;
-        _promotionGroups = groups;
-        _isLoading = false;
-        _recalculateTotalsAndDiscounts();
-        _filterItems();
-      });
+      setState(() {});
     }
   }
 
@@ -132,8 +109,12 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     );
 
     if (confirmed == true) {
-      await _dbHelper.deleteItem(itemId);
-      _refreshItems();
+      await _viewModel.deleteItem(
+        itemId: itemId,
+        historyId: widget.historyId,
+        titleId: widget.titleId,
+      );
+      if (mounted) setState(() {});
     }
   }
 
@@ -250,27 +231,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
   }
 
   Future<void> _recalculateAndSaveAll() async {
-    final result = calculateTotals(_items, _promotionGroups);
-    final newTotalBefore = result['total'] as double;
-    final newTotalDiscount = result['discount'] as double;
-    final newPromoDetails =
-        (result['promoDetails'] as List)
-            .map((d) => {'name': d['name'], 'discount': d['discount']})
-            .toList();
-
-    final newDiscounts =
-        newPromoDetails.map((d) {
-          return Discount(
-            description: d['name'] ?? 'ส่วนลดโปรโมชัน',
-            amount: (d['discount'] as num).toDouble(),
-          );
-        }).toList();
-
-    await _dbHelper.updateHistoryAndDiscounts(
+    await _viewModel.recalculateAndSave(
       historyId: widget.historyId,
-      totalBefore: newTotalBefore,
-      totalDiscount: newTotalDiscount,
-      newDiscounts: newDiscounts,
     );
 
     if (mounted) {
@@ -279,26 +241,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
   }
 
   void _recalculateTotalsAndDiscounts() {
-    final result = calculateTotals(_items, _promotionGroups);
-    final newTotalBefore = result['total'] as double;
-    final newTotalDiscount = result['discount'] as double;
-    final newPromoDetails =
-        (result['promoDetails'] as List)
-            .map((d) => {'name': d['name'], 'discount': d['discount']})
-            .toList();
-
-    final newDiscounts =
-        newPromoDetails.map((d) {
-          return Discount(
-            description: d['name'] ?? 'ส่วนลดโปรโมชัน',
-            amount: (d['discount'] as num).toDouble(),
-          );
-        }).toList();
-
     setState(() {
-      _totalBeforeDiscount = newTotalBefore;
-      _totalDiscount = newTotalDiscount;
-      _discounts = newDiscounts;
+      _viewModel.recalculateTotals();
     });
   }
 
@@ -353,9 +297,13 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
   }
 
   Future<void> _toggleCheckout(int itemId, bool isCheckedOut) async {
-    // อัปเดตสถานะในฐานข้อมูล
-    await _dbHelper.updateItemCheckoutStatus(itemId, !isCheckedOut);
-    _refreshItems();
+    await _viewModel.toggleCheckout(
+      itemId: itemId,
+      isCheckedOut: isCheckedOut,
+      historyId: widget.historyId,
+      titleId: widget.titleId,
+    );
+    if (mounted) setState(() {});
   }
 
   Widget _buildHistoryItemCard(Map<String, dynamic> item) {
@@ -462,8 +410,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
             child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _dbHelper.getItemsByPromoGroup(
-                item['promo_group_id'],
+              future: _viewModel.getPromoGroupItems(
+                promoGroupId: item['promo_group_id'],
                 historyId: widget.historyId,
                 excludeItemId: itemId,
               ),
