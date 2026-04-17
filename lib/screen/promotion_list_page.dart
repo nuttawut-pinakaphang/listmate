@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:listmate/services/database_helper.dart';
+import 'package:listmate/screen/promotion_group_editor_page.dart';
+
+class PromotionListPage extends StatefulWidget {
+  final int listId;
+  final String listName;
+  final int? historyId;
+
+  const PromotionListPage({
+    super.key,
+    required this.listId,
+    required this.listName,
+    this.historyId,
+  });
+
+  @override
+  State<PromotionListPage> createState() => _PromotionListPageState();
+}
+
+class _PromotionListPageState extends State<PromotionListPage> {
+  final DBHelper _dbHelper = DBHelper();
+  List<Map<String, dynamic>> _promotionGroups = [];
+  bool _isLoading = true;
+  bool _hasChanges = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGroups();
+  }
+
+  Future<void> _loadGroups() async {
+    setState(() => _isLoading = true);
+    final groups = await _dbHelper.getPromotionGroups(widget.listId);
+    if (mounted) {
+      setState(() {
+        _promotionGroups = groups;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _navigateToEditor(Map<String, dynamic>? groupData) async {
+    final bool isEditing = groupData != null;
+
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) => PromotionGroupEditorPage(
+              listId: widget.listId,
+              listName: widget.listName,
+              isEditing: isEditing,
+              editGroupId: isEditing ? groupData['promo_group_id'] : null,
+              editGroupName: isEditing ? groupData['name'] : null,
+              editGroupType: isEditing ? groupData['type'] : null,
+              historyId: widget.historyId,
+            ),
+      ),
+    );
+
+    if (result == true) {
+      _loadGroups();
+      _hasChanges = true;
+    }
+  }
+
+  Future<void> _deleteGroup(String groupId, String groupName) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: Center(child: Text('ลบกลุ่มโปรโมชัน', style: GoogleFonts.kanit(fontSize: 22,fontWeight: FontWeight.bold))),
+            content: Text(
+              'คุณต้องการลบกลุ่ม "$groupName" ใช่หรือไม่?\nสินค้าทั้งหมดในกลุ่มนี้จะถูกลบไปด้วย',
+              style: GoogleFonts.kanit(),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18,)),
+              ),
+              TextButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text('ลบ', style: GoogleFonts.kanit(color: Colors.white,fontSize: 18,)),
+              ),
+            ],
+          ),
+    );
+
+    if (confirm == true) {
+      await _dbHelper.deletePromotionGroup(groupId);
+      _loadGroups();
+      _hasChanges = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WillPopScope(
+      onWillPop: () async {
+        Navigator.pop(context, _hasChanges);
+        return false;
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            'Promotion',
+            style: GoogleFonts.kanit(fontWeight: FontWeight.bold,fontSize: 20),
+          ),
+          backgroundColor: const Color(0xFF65558F),
+          foregroundColor: Colors.white,
+        ),
+        body:
+            _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _promotionGroups.isEmpty
+                ? Center(
+                  child: Text(
+                    'ไม่มีกลุ่มสินค้าโปรโมชัน\nกด [+] เพื่อเพิ่มกลุ่มสินค้าใหม่',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.kanit(fontSize: 18, color: Colors.grey),
+                  ),
+                )
+                : ListView.builder(
+                  padding: const EdgeInsets.all(8.0),
+                  itemCount: _promotionGroups.length,
+                  itemBuilder: (context, index) {
+                    final group = _promotionGroups[index];
+                    final String groupName = group['name'] ?? 'ไม่มีชื่อกลุ่ม';
+                    final String groupType = group['type'] ?? 'N/A';
+
+                    return Card(
+                      elevation: 2,
+                      margin: const EdgeInsets.symmetric(
+                        vertical: 4,
+                        horizontal: 8,
+                      ),
+                      child: ListTile(
+                        title: Text(
+                          groupName,
+                          style: GoogleFonts.kanit(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          'ประเภท: $groupType',
+                          style: GoogleFonts.kanit(),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(
+                                Icons.edit,
+                                color: Colors.blueGrey,
+                              ),
+                              onPressed: () => _navigateToEditor(group),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed:
+                                  () => _deleteGroup(
+                                    group['promo_group_id'],
+                                    groupName,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        onTap: () => _navigateToEditor(group),
+                      ),
+                    );
+                  },
+                ),
+        floatingActionButton: Padding(
+          padding: const EdgeInsets.only(bottom: 60.0), //ปรับความสูงปุ่ม
+          child: FloatingActionButton(
+            shape: CircleBorder(),
+            heroTag: 'add_promo_group',
+            backgroundColor: const Color(0xFF65558F),
+            foregroundColor: Colors.white,
+            child: const Icon(Icons.add),
+            onPressed: () => _navigateToEditor(null),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:listmate/screen/mainpage.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:listmate/screen/UserGuide.dart';
+import 'package:listmate/screen/HistoryPage.dart';
+
+//ส่วนที่เพิ่มเข้ามาใหม่
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // --- ส่วนการตั้งค่า Database Factory  ---
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+  // หมายเหตุ: สำหรับ Android/iOS (Emulator) ระบบจะใช้ factory มาตรฐานโดยอัตโนมัติ
+
+  await initializeDateFormatting('th_TH', null);
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      title: 'ListMate',
+      debugShowCheckedModeBanner: false,
+      home: Home(),
+    );
+  }
+}
+
+class Home extends StatefulWidget {
+  const Home({super.key});
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> with TickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF65558F), //Color(0xFF65558F)
+        centerTitle: true,
+        title: Text(
+          'ListMate',
+          style: GoogleFonts.kanit(
+            color: Colors.white,
+            fontSize: 24,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        actions: [
+          //userguide
+          IconButton(
+            icon: const Icon(
+              Icons.help_outline,
+              color: Colors.white,
+            ), // 1. กำหนด icon ที่นี่
+            onPressed: () {
+              // 2. กำหนดสิ่งที่จะทำเมื่อกดปุ่ม
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const UserGuide(),
+                ), // ไปยังหน้า UserGuide
+              );
+            },
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
+          labelColor: Colors.white,
+          unselectedLabelColor: const Color.fromARGB(255, 195, 195, 196),
+          labelStyle: GoogleFonts.kanit(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+          unselectedLabelStyle: GoogleFonts.kanit(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+          ),
+          tabs: [
+            Tab(
+              icon: Image.asset(
+                'assets/images/scanner.png',
+                width: 24,
+                height: 24,
+              ),
+              text: 'Scan to Add',
+            ),
+            const Tab(icon: Icon(Icons.history, size: 28), text: 'History'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        //
+        controller: _tabController,
+        children: [MainPage(tabController: _tabController), HistoryPage()],
+      ),
+    );
+  }
+}
