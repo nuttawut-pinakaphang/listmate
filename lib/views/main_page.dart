@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:listmate/views/promotion_group_editor_page.dart';
-import 'package:listmate/widget/PlaceSelectionDialog.dart';
+import 'package:listmate/widget/place_selection_dialog.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:listmate/views/add_items0.dart';
-import 'package:listmate/widget/pro_summary.dart';
+import 'package:listmate/views/add_item_page.dart';
+import 'package:listmate/widget/product_summary.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:listmate/services/google_places_service.dart';
@@ -288,7 +288,7 @@ class _MainPageState extends State<MainPage>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder:
-          (context) => AddNormalProductPage(
+          (context) => AddItemPage(
             titleId: _currentListId!,
             initialData: initialData,
             initialBarcode: initialBarcode,

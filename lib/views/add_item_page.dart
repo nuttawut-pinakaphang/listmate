@@ -3,12 +3,12 @@ import 'package:listmate/views/promotion_group_editor_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/widget/voice.dart';
-import 'package:listmate/view_models/add_normal_product_view_model.dart';
+import 'package:listmate/view_models/add_item_view_model.dart';
 import 'dart:developer';
 import 'package:uuid/uuid.dart';
 
 // หน้าเพิ่มสินค้า (ปกติ)
-class AddNormalProductPage extends StatefulWidget {
+class AddItemPage extends StatefulWidget {
   final String? titleText;
   final int? historyId;
   final Map<String, dynamic>? editItem;
@@ -17,7 +17,7 @@ class AddNormalProductPage extends StatefulWidget {
   final Map<String, dynamic>? initialData;
   final int? titleId;
 
-  const AddNormalProductPage({
+  const AddItemPage({
     super.key,
     this.titleText,
     this.editItem,
@@ -29,12 +29,12 @@ class AddNormalProductPage extends StatefulWidget {
   });
 
   @override
-  State<AddNormalProductPage> createState() => _AddNormalProductPageState();
+  State<AddItemPage> createState() => _AddItemPageState();
 }
 
-class _AddNormalProductPageState extends State<AddNormalProductPage> {
+class _AddItemPageState extends State<AddItemPage> {
   final _formKey = GlobalKey<FormState>();
-  final AddNormalProductViewModel _viewModel = AddNormalProductViewModel();
+  final AddItemViewModel _viewModel = AddItemViewModel();
 
   final Uuid _uuid = Uuid();
   bool _isMovingToPromo = false;

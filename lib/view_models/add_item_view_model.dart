@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/repositories/promotion_repository.dart';
 
-class AddNormalProductViewModel extends ChangeNotifier {
-  AddNormalProductViewModel({
+class AddItemViewModel extends ChangeNotifier {
+  AddItemViewModel({
     ItemRepository? itemRepository,
     PromotionRepository? promotionRepository,
   }) : _itemRepository = itemRepository ?? ItemRepository(),

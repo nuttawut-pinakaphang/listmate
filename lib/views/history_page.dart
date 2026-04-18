@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:listmate/views/HistoryDetailPage.dart';
+import 'package:listmate/views/history_detail_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;

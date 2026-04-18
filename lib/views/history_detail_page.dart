@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/view_models/history_detail_view_model.dart';
-import 'package:listmate/views/add_items0.dart';
+import 'package:listmate/views/add_item_page.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:listmate/models/discount_model.dart';
-import 'package:listmate/widget/pro_summary.dart';
+import 'package:listmate/widget/product_summary.dart';
 import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
@@ -169,7 +169,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder:
-            (context) => AddNormalProductPage(
+            (context) => AddItemPage(
               titleText: widget.titleText,
               titleId: widget.titleId,
               editItem: item,
@@ -657,7 +657,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
                     builder:
-                        (context) => AddNormalProductPage(
+                        (context) => AddItemPage(
                           titleText: widget.titleText,
                           titleId: widget.titleId,
                           historyId: widget.historyId,
