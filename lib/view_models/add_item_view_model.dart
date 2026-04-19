@@ -138,7 +138,7 @@ class AddItemViewModel extends ChangeNotifier {
 
     final oldPromoGroupItems = await _itemRepository.getItemsByPromoGroup(
       oldPromoGroupId,
-      listId: isHistoryMode ? null : originalItem['title_Id'],
+      listId: isHistoryMode ? null : originalItem['title_id'],
       historyId: isHistoryMode ? originalItem['history_id'] : null,
       excludeItemId: originalItem['item_id'],
     );
@@ -188,7 +188,7 @@ class AddItemViewModel extends ChangeNotifier {
 
     final completeItemData = {
       ...mainItemData,
-      'title_Id': titleId,
+      'title_id': titleId,
       'history_id': historyId,
     };
     await _itemRepository.insertItem(completeItemData);

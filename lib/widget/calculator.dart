@@ -98,7 +98,8 @@ Map<String, dynamic> calculateTotals(
   final Map<String, Map<String, dynamic>> promoDetailsMap = {};
   for (var group in allGroups) {
     final String groupId = group['promo_group_id'].toString();
-    final String groupName = group['name'] ?? 'ส่วนลดโปรโมชัน';
+    final String groupName =
+        group['promo_group_name'] ?? group['name'] ?? 'ส่วนลดโปรโมชัน';
     promoDetailsMap[groupId] = {'name': groupName, 'discount': 0.0};
   }
 

@@ -86,7 +86,7 @@ class _HistoryPageState extends State<HistoryPage> {
         builder:
             (_) => HistoryDetailPage(
               historyId: item['history_id'],
-              titleId: item['title_Id'],
+              titleId: item['title_id'] as int,
               titleText: item['title'],
             ),
       ),

@@ -193,7 +193,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     } else {
       itemsInGroup.add({
         ...resultData,
-        'title_Id': listId,
+        'title_id': listId,
         'history_id': historyId,
         'promotion': 1,
         'promo_group_id': promoGroupId,

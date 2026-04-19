@@ -407,7 +407,7 @@ class _AddItemPageState extends State<AddItemPage> {
         //โหมดแก้ไข
         final originalItem = widget.editItem!;
         mainItemData['item_id'] = originalItem['item_id'];
-        mainItemData['title_Id'] = originalItem['title_Id'];
+        mainItemData['title_id'] = originalItem['title_id'];
         mainItemData['history_id'] = originalItem['history_id'];
 
         log('🖨️ ข้อมูลที่บันทึก (โหมดแก้ไข)');
@@ -416,7 +416,7 @@ class _AddItemPageState extends State<AddItemPage> {
         log('🖨️ข้อมูลที่บันทึก (โหมดเพิ่มใหม่)');
         log('Saving Item: ${{
           ...mainItemData,
-          'title_Id': widget.titleId,
+          'title_id': widget.titleId,
           'history_id': widget.historyId,
         }}');
       }
@@ -448,7 +448,7 @@ class _AddItemPageState extends State<AddItemPage> {
 
     final item = widget.editItem!;
     final int itemId = item['item_id'];
-    final int listId = item['title_Id'];
+    final int listId = item['title_id'] as int;
     final int? historyId = item['history_id'];
     final String listName = widget.titleText ?? "ประวัติ";
     final String newGroupId = _uuid.v4();

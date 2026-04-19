@@ -1,13 +1,11 @@
 import 'package:listmate/models/discount_model.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
-import 'dart:math';
-import 'dart:developer';
 
 class DBHelper {
   static Database? _db;
   static const String dbName = 'shopping.db';
-  static const int dbVersion = 6;
+  static const int dbVersion = 7;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -82,59 +80,85 @@ class DBHelper {
           );
           await db.execute('ALTER TABLE Items ADD COLUMN promo_type TEXT');
         }
+        if (oldVersion < 7) {
+          await _migrateToV7(db);
+        }
       },
     );
   }
 
   Future<void> _createTables(Database db, int version) async {
+    await _createV7Tables(db);
+  }
+
+  Future<void> _createV7Tables(Database db) async {
     await db.execute('''
-      CREATE TABLE Title ( 
-        title_Id INTEGER PRIMARY KEY AUTOINCREMENT,
+      CREATE TABLE Title (
+        title_id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT,
         datetime TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE PromotionGroups ( 
-        promo_group_id TEXT PRIMARY KEY,
-        list_id INTEGER NOT NULL,
-        name TEXT,
-        type TEXT,
-        FOREIGN KEY (list_id) REFERENCES Title(title_Id) ON DELETE CASCADE
+      CREATE TABLE Promotion_Types (
+        promo_type_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        promo_type_name TEXT NOT NULL,
+        description TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE Items (
-        item_id INTEGER PRIMARY KEY AUTOINCREMENT, 
-        title_Id INTEGER NOT NULL,
-        history_id INTEGER,
-        barcode TEXT,
-        name TEXT NOT NULL,
-        price REAL NOT NULL,
-        quantity INTEGER NOT NULL,
-        promotion INTEGER DEFAULT 0,
-        promo_group_id TEXT,
-        promo_group_name TEXT,
-        promo_type TEXT,
-        is_checked_out INTEGER NOT NULL DEFAULT 0,
-        FOREIGN KEY (title_Id) REFERENCES Title(title_Id) ON DELETE CASCADE,
-        FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE,
-        FOREIGN KEY (promo_group_id) REFERENCES PromotionGroups(promo_group_id) ON DELETE CASCADE
+      CREATE TABLE Promotions (
+        promo_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        promo_name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        promo_type_id INTEGER NOT NULL,
+        FOREIGN KEY (promo_type_id) REFERENCES Promotion_Types(promo_type_id)
       )
     ''');
     await db.execute('''
       CREATE TABLE History (
         history_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title_Id INTEGER NOT NULL,
+        title_id INTEGER NOT NULL,
         title TEXT NOT NULL,
         total_before_discount REAL DEFAULT 0,
         total_discount REAL DEFAULT 0,
         net_total REAL DEFAULT 0,
         datetime TEXT NOT NULL,
-        FOREIGN KEY (title_Id) REFERENCES Title(title_Id) ON DELETE CASCADE
+        FOREIGN KEY (title_id) REFERENCES Title(title_id) ON DELETE CASCADE
       )
     ''');
-
+    await db.execute('''
+      CREATE TABLE Promotion_Groups (
+        promo_group_id TEXT PRIMARY KEY,
+        list_id INTEGER NOT NULL,
+        promo_group_name TEXT,
+        promo_id INTEGER NOT NULL,
+        FOREIGN KEY (list_id) REFERENCES Title(title_id) ON DELETE CASCADE,
+        FOREIGN KEY (promo_id) REFERENCES Promotions(promo_id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE Items (
+        item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title_id INTEGER NOT NULL,
+        history_id INTEGER,
+        barcode TEXT,
+        name TEXT NOT NULL,
+        price REAL NOT NULL,
+        quantity INTEGER NOT NULL,
+        is_checked_out INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (title_id) REFERENCES Title(title_id) ON DELETE CASCADE,
+        FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE Item_Promotion_Mapping (
+        item_id INTEGER NOT NULL PRIMARY KEY,
+        promo_group_id TEXT NOT NULL,
+        FOREIGN KEY (item_id) REFERENCES Items(item_id) ON DELETE CASCADE,
+        FOREIGN KEY (promo_group_id) REFERENCES Promotion_Groups(promo_group_id) ON DELETE CASCADE
+      )
+    ''');
     await db.execute('''
       CREATE TABLE applied_discounts (
         applied_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -144,17 +168,312 @@ class DBHelper {
         FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE
       )
     ''');
+    await db.insert('Promotion_Types', {
+      'promo_type_name': '1 แถม 1',
+      'description': 'ซื้อหนึ่งแถมหนึ่ง',
+    });
+    await db.insert('Promotion_Types', {
+      'promo_type_name': 'อื่นๆ',
+      'description': 'ประเภทโปรโมชันอื่นๆ',
+    });
   }
+
+  Future<void> _migrateToV7(Database db) async {
+    await db.execute('PRAGMA foreign_keys = OFF');
+
+    List<Map<String, dynamic>> titles;
+    List<Map<String, dynamic>> items;
+    List<Map<String, dynamic>> histories;
+    List<Map<String, dynamic>> pgroups;
+    List<Map<String, dynamic>> discounts;
+
+    try {
+      titles = await db.rawQuery('SELECT * FROM Title');
+    } catch (_) {
+      titles = [];
+    }
+    try {
+      items = await db.rawQuery('SELECT * FROM Items');
+    } catch (_) {
+      items = [];
+    }
+    try {
+      histories = await db.rawQuery('SELECT * FROM History');
+    } catch (_) {
+      histories = [];
+    }
+    try {
+      pgroups = await db.rawQuery('SELECT * FROM PromotionGroups');
+    } catch (_) {
+      pgroups = [];
+    }
+    try {
+      discounts = await db.rawQuery('SELECT * FROM applied_discounts');
+    } catch (_) {
+      discounts = [];
+    }
+
+    await db.execute('DROP TABLE IF EXISTS applied_discounts');
+    await db.execute('DROP TABLE IF EXISTS Item_Promotion_Mapping');
+    await db.execute('DROP TABLE IF EXISTS Items');
+    await db.execute('DROP TABLE IF EXISTS Promotion_Groups');
+    await db.execute('DROP TABLE IF EXISTS Promotions');
+    await db.execute('DROP TABLE IF EXISTS Promotion_Types');
+    await db.execute('DROP TABLE IF EXISTS PromotionGroups');
+    await db.execute('DROP TABLE IF EXISTS History');
+    await db.execute('DROP TABLE IF EXISTS Title');
+
+    await _createV7Tables(db);
+
+    for (final r in titles) {
+      final id = r['title_Id'] ?? r['title_id'];
+      await db.insert('Title', {
+        'title_id': id,
+        'title': r['title'],
+        'datetime': r['datetime'],
+      });
+    }
+
+    final typeNames = <String>{};
+    for (final g in pgroups) {
+      final t = g['type'] as String?;
+      if (t != null && t.trim().isNotEmpty) typeNames.add(t.trim());
+    }
+    for (final it in items) {
+      if (_intFromDb(it['promotion']) == 1) {
+        final t = it['promo_type'] as String?;
+        if (t != null && t.trim().isNotEmpty) typeNames.add(t.trim());
+      }
+    }
+
+    final typeNameToId = <String, int>{};
+    final existingTypes = await db.query('Promotion_Types');
+    for (final r in existingTypes) {
+      typeNameToId[r['promo_type_name'] as String] =
+          r['promo_type_id'] as int;
+    }
+    for (final tn in typeNames) {
+      if (typeNameToId.containsKey(tn)) continue;
+      final newId = await db.insert('Promotion_Types', {
+        'promo_type_name': tn,
+        'description': tn,
+      });
+      typeNameToId[tn] = newId;
+    }
+
+    int resolveTypeId(String? typeStr) {
+      final s = (typeStr ?? '').trim();
+      if (s.isEmpty) return typeNameToId['1 แถม 1']!;
+      return typeNameToId[s] ?? typeNameToId['อื่นๆ']!;
+    }
+
+    final knownGroupIds = pgroups
+        .map((g) => g['promo_group_id'] as String?)
+        .whereType<String>()
+        .toSet();
+
+    final groupIdToPromoId = <String, int>{};
+    for (final g in pgroups) {
+      final gid = g['promo_group_id'] as String;
+      final name = (g['name'] as String?)?.trim().isNotEmpty == true
+          ? g['name'] as String
+          : 'โปรโมชัน';
+      final typeStr = g['type'] as String?;
+      final pid = await db.insert('Promotions', {
+        'promo_name': name,
+        'description': (typeStr ?? '').trim().isEmpty ? name : typeStr!,
+        'promo_type_id': resolveTypeId(typeStr),
+      });
+      groupIdToPromoId[gid] = pid;
+    }
+
+    for (final g in pgroups) {
+      await db.insert('Promotion_Groups', {
+        'promo_group_id': g['promo_group_id'],
+        'list_id': g['list_id'],
+        'promo_group_name': (g['name'] as String?) ?? '',
+        'promo_id': groupIdToPromoId[g['promo_group_id'] as String],
+      });
+    }
+
+    for (final h in histories) {
+      await db.insert('History', {
+        'history_id': h['history_id'],
+        'title_id': h['title_Id'] ?? h['title_id'],
+        'title': h['title'],
+        'total_before_discount': h['total_before_discount'],
+        'total_discount': h['total_discount'],
+        'net_total': h['net_total'],
+        'datetime': h['datetime'],
+      });
+    }
+
+    for (final it in items) {
+      await db.insert('Items', {
+        'item_id': it['item_id'],
+        'title_id': it['title_Id'] ?? it['title_id'],
+        'history_id': it['history_id'],
+        'barcode': it['barcode'],
+        'name': it['name'],
+        'price': it['price'],
+        'quantity': it['quantity'],
+        'is_checked_out': it['is_checked_out'] ?? 0,
+      });
+    }
+
+    for (final it in items) {
+      if (_intFromDb(it['promotion']) != 1) continue;
+      final pgid = it['promo_group_id'] as String?;
+      if (pgid == null || pgid.isEmpty) continue;
+      if (!knownGroupIds.contains(pgid)) continue;
+      await db.insert(
+        'Item_Promotion_Mapping',
+        {'item_id': it['item_id'], 'promo_group_id': pgid},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+
+    for (final d in discounts) {
+      await db.insert('applied_discounts', {
+        'applied_id': d['applied_id'],
+        'history_id': d['history_id'],
+        'description': d['description'],
+        'amount': d['amount'],
+      });
+    }
+
+    await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  int _intFromDb(dynamic v) {
+    if (v == null) return 0;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return int.tryParse(v.toString()) ?? 0;
+  }
+
+  Map<String, dynamic> _stripItemToBaseColumns(Map<String, dynamic> item) {
+    return {
+      if (item.containsKey('barcode')) 'barcode': item['barcode'],
+      'name': item['name'],
+      'price': item['price'],
+      'quantity': item['quantity'],
+      'is_checked_out': item['is_checked_out'] ?? 0,
+    };
+  }
+
+  Future<int> _getPromoTypeIdByName(
+    DatabaseExecutor ex,
+    String name,
+  ) async {
+    final rows = await ex.query(
+      'Promotion_Types',
+      columns: ['promo_type_id'],
+      where: 'promo_type_name = ?',
+      whereArgs: [name],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) return rows.first['promo_type_id'] as int;
+    return await ex.insert('Promotion_Types', {
+      'promo_type_name': name,
+      'description': name,
+    });
+  }
+
+  Future<int> _ensurePromotionForGroup(
+    DatabaseExecutor txn, {
+    required String groupId,
+    required String groupName,
+    required String type,
+  }) async {
+    final existing = await txn.query(
+      'Promotion_Groups',
+      columns: ['promo_id'],
+      where: 'promo_group_id = ?',
+      whereArgs: [groupId],
+      limit: 1,
+    );
+    final typeId = await _getPromoTypeIdByName(txn, type);
+    if (existing.isNotEmpty) {
+      final pid = existing.first['promo_id'] as int;
+      await txn.update(
+        'Promotions',
+        {
+          'promo_name': groupName,
+          'description': type,
+          'promo_type_id': typeId,
+        },
+        where: 'promo_id = ?',
+        whereArgs: [pid],
+      );
+      return pid;
+    }
+    return await txn.insert('Promotions', {
+      'promo_name': groupName,
+      'description': type,
+      'promo_type_id': typeId,
+    });
+  }
+
+  static const String _sqlItemsHydratedFrom = '''
+    FROM Items i
+    LEFT JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
+    LEFT JOIN Promotion_Groups g ON g.promo_group_id = m.promo_group_id
+    LEFT JOIN Promotions pr ON pr.promo_id = g.promo_id
+    LEFT JOIN Promotion_Types pt ON pt.promo_type_id = pr.promo_type_id
+  ''';
+
+  static const String _sqlItemsHydratedSelect = '''
+    SELECT
+      i.item_id,
+      i.title_id,
+      i.history_id,
+      i.barcode,
+      i.name,
+      i.price,
+      i.quantity,
+      i.is_checked_out,
+      CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
+      m.promo_group_id AS promo_group_id,
+      g.promo_group_name AS promo_group_name,
+      COALESCE(pt.promo_type_name, '') AS promo_type
+    $_sqlItemsHydratedFrom
+  ''';
+
+  static const String _sqlItemsHydratedSelectWithTitle = '''
+    SELECT
+      i.item_id,
+      i.title_id,
+      i.history_id,
+      i.barcode,
+      i.name,
+      i.price,
+      i.quantity,
+      i.is_checked_out,
+      CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
+      m.promo_group_id AS promo_group_id,
+      g.promo_group_name AS promo_group_name,
+      COALESCE(pt.promo_type_name, '') AS promo_type,
+      t.title AS title
+    FROM Items i
+    LEFT JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
+    LEFT JOIN Promotion_Groups g ON g.promo_group_id = m.promo_group_id
+    LEFT JOIN Promotions pr ON pr.promo_id = g.promo_id
+    LEFT JOIN Promotion_Types pt ON pt.promo_type_id = pr.promo_type_id
+    JOIN Title t ON i.title_id = t.title_id
+  ''';
 
   Future<List<String>> getAllPromoGroupNames(int listId) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
-      'PromotionGroups',
-      columns: ['name'],
+      'Promotion_Groups',
+      columns: ['promo_group_name'],
       where: 'list_id = ?',
       whereArgs: [listId],
     );
-    return List<String>.from(maps.map((map) => map['name'] as String));
+    return List<String>.from(
+      maps.map((map) => map['promo_group_name'] as String),
+    );
   }
 
   Future<void> updateItemCheckoutStatus(int itemId, bool isCheckedOut) async {
@@ -196,8 +515,10 @@ class DBHelper {
     safeData.remove('promotion');
     safeData.remove('promo_group_id');
     safeData.remove('item_id');
-    safeData.remove('title_Id');
+    safeData.remove('title_id');
     safeData.remove('history_id');
+    safeData.remove('promo_group_name');
+    safeData.remove('promo_type');
 
     if (safeData.isEmpty) {
       return 0;
@@ -217,19 +538,32 @@ class DBHelper {
     required String? promoGroup,
   }) async {
     final db = await database;
-    return await db.update(
-      'Items',
-      {'promotion': promotion, 'promo_group_id': promoGroup},
+    if (promotion == 1 && promoGroup != null && promoGroup.isNotEmpty) {
+      await db.insert(
+        'Item_Promotion_Mapping',
+        {'item_id': itemId, 'promo_group_id': promoGroup},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return 1;
+    }
+    await db.delete(
+      'Item_Promotion_Mapping',
       where: 'item_id = ?',
       whereArgs: [itemId],
     );
+    return 1;
   }
 
   Future<int> updateItem(int itemId, Map<String, dynamic> itemData) async {
     final db = await database;
+    final data = Map<String, dynamic>.from(itemData);
+    data.remove('promotion');
+    data.remove('promo_group_id');
+    data.remove('promo_group_name');
+    data.remove('promo_type');
     return await db.update(
       'Items',
-      itemData,
+      data,
       where: 'item_id = ?',
       whereArgs: [itemId],
     );
@@ -244,29 +578,39 @@ class DBHelper {
 
     await db.transaction((txn) async {
       if (oldPromoGroupId != null && itemsToSave.isNotEmpty) {
-        await txn.delete(
-          'Items',
-          where: 'promo_group_id = ? AND item_id != ?',
-          whereArgs: [oldPromoGroupId, itemsToSave.first['item_id']],
+        final ex = await txn.rawQuery(
+          '''
+          SELECT i.item_id FROM Items i
+          INNER JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
+          WHERE m.promo_group_id = ? AND i.item_id != ?
+          ''',
+          [oldPromoGroupId, itemsToSave.first['item_id']],
         );
+        for (final r in ex) {
+          await txn.delete(
+            'Items',
+            where: 'item_id = ?',
+            whereArgs: [r['item_id']],
+          );
+        }
       }
 
       for (var item in itemsToSave) {
         if (item.containsKey('item_id') && item['item_id'] != null) {
           final itemId = item['item_id'];
+          final row = _stripItemToBaseColumns(item);
           await txn.update(
             'Items',
-            item,
+            row,
             where: 'item_id = ?',
             whereArgs: [itemId],
           );
         } else {
           final titleId = await getOrCreateTitleId(titleText, txn: txn);
-          item['title_Id'] = titleId;
-          item.remove('id');
-
-          item.remove('item_id');
-          await txn.insert('Items', item);
+          final ins = _stripItemToBaseColumns(item);
+          ins['title_id'] = titleId;
+          ins['history_id'] = item['history_id'];
+          await txn.insert('Items', ins);
         }
       }
     });
@@ -285,7 +629,7 @@ class DBHelper {
     await db.update(
       'Title',
       {'title': newTitle},
-      where: 'title_Id = ?',
+      where: 'title_id = ?',
       whereArgs: [titleId],
     );
   }
@@ -293,11 +637,19 @@ class DBHelper {
   //ดึงกลุ่มโปรโมชันทั้งหมดใน List
   Future<List<Map<String, dynamic>>> getPromotionGroups(int listId) async {
     final db = await database;
-    return await db.query(
-      'PromotionGroups',
+    final rows = await db.query(
+      'Promotion_Groups',
       where: 'list_id = ?',
       whereArgs: [listId],
     );
+    return rows
+        .map(
+          (r) => {
+            ...r,
+            'name': r['promo_group_name'],
+          },
+        )
+        .toList();
   }
 
   //สร้างหรืออัปเดตกลุ่ม
@@ -308,12 +660,24 @@ class DBHelper {
     required String type,
   }) async {
     final db = await database;
-    await db.insert('PromotionGroups', {
-      'promo_group_id': groupId,
-      'list_id': listId,
-      'name': name,
-      'type': type,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.transaction((txn) async {
+      final promoId = await _ensurePromotionForGroup(
+        txn,
+        groupId: groupId,
+        groupName: name,
+        type: type,
+      );
+      await txn.insert(
+        'Promotion_Groups',
+        {
+          'promo_group_id': groupId,
+          'list_id': listId,
+          'promo_group_name': name,
+          'promo_id': promoId,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 
   //ลบกลุ่ม
@@ -321,17 +685,46 @@ class DBHelper {
     final db = await database;
 
     await db.transaction((txn) async {
-      await txn.delete(
-        'Items',
-        where: 'promo_group_id = ?',
-        whereArgs: [groupId],
+      final rows = await txn.rawQuery(
+        '''
+        SELECT i.item_id FROM Items i
+        INNER JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
+        WHERE m.promo_group_id = ?
+        ''',
+        [groupId],
       );
+      for (final r in rows) {
+        await txn.delete(
+          'Items',
+          where: 'item_id = ?',
+          whereArgs: [r['item_id']],
+        );
+      }
 
+      final prow = await txn.query(
+        'Promotion_Groups',
+        columns: ['promo_id'],
+        where: 'promo_group_id = ?',
+        whereArgs: [groupId],
+        limit: 1,
+      );
       await txn.delete(
-        'PromotionGroups',
+        'Promotion_Groups',
         where: 'promo_group_id = ?',
         whereArgs: [groupId],
       );
+      if (prow.isNotEmpty) {
+        final pid = prow.first['promo_id'] as int;
+        final cnt = Sqflite.firstIntValue(
+          await txn.rawQuery(
+            'SELECT COUNT(*) FROM Promotion_Groups WHERE promo_id = ?',
+            [pid],
+          ),
+        );
+        if (cnt == 0) {
+          await txn.delete('Promotions', where: 'promo_id = ?', whereArgs: [pid]);
+        }
+      }
     });
   }
 
@@ -344,18 +737,33 @@ class DBHelper {
 
     await db.transaction((txn) async {
       await txn.update(
-        'PromotionGroups',
-        {'name': newGroupName, 'type': newGroupType},
+        'Promotion_Groups',
+        {'promo_group_name': newGroupName},
         where: 'promo_group_id = ?',
         whereArgs: [promoGroupId],
       );
 
-      await txn.update(
-        'Items',
-        {'promo_group_name': newGroupName, 'promo_type': newGroupType},
+      final rows = await txn.query(
+        'Promotion_Groups',
+        columns: ['promo_id'],
         where: 'promo_group_id = ?',
         whereArgs: [promoGroupId],
+        limit: 1,
       );
+      if (rows.isNotEmpty) {
+        final pid = rows.first['promo_id'] as int;
+        final typeId = await _getPromoTypeIdByName(txn, newGroupType);
+        await txn.update(
+          'Promotions',
+          {
+            'promo_name': newGroupName,
+            'description': newGroupType,
+            'promo_type_id': typeId,
+          },
+          where: 'promo_id = ?',
+          whereArgs: [pid],
+        );
+      }
     });
   }
 
@@ -370,39 +778,67 @@ class DBHelper {
   ) async {
     final db = await database;
     await db.transaction((txn) async {
-      String whereDelete = 'promo_group_id = ?';
-      List<dynamic> whereArgsDelete = [promoGroupId];
+      String subWhere;
+      List<dynamic> subArgs;
       if (historyId != null) {
-        whereDelete += ' AND history_id = ?';
-        whereArgsDelete.add(historyId);
+        subWhere = ' AND i.history_id = ?';
+        subArgs = [promoGroupId, historyId];
       } else {
-        whereDelete += ' AND title_Id = ?';
-        whereArgsDelete.add(titleId);
+        subWhere = ' AND i.title_id = ? AND i.history_id IS NULL';
+        subArgs = [promoGroupId, titleId];
       }
-      await txn.delete('Items', where: whereDelete, whereArgs: whereArgsDelete);
+      final toRemove = await txn.rawQuery(
+        '''
+        SELECT i.item_id FROM Items i
+        INNER JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
+        WHERE m.promo_group_id = ? $subWhere
+        ''',
+        subArgs,
+      );
+      for (final r in toRemove) {
+        await txn.delete(
+          'Items',
+          where: 'item_id = ?',
+          whereArgs: [r['item_id']],
+        );
+      }
 
       for (final item in items) {
-        final Map<String, dynamic> itemToSave = {
-          'title_Id': titleId,
-          'history_id': historyId,
-          'barcode': item['barcode'],
-          'name': item['name'],
-          'price': item['price'],
-          'quantity': item['quantity'],
-          'promotion': 1,
-          'promo_group_id': promoGroupId,
-          'promo_group_name': promoGroupName,
-          'promo_type': promoType,
-        };
-
-        if (item['item_id'] is int) {
-          itemToSave['item_id'] = item['item_id'];
-        }
-
+        final ins = _stripItemToBaseColumns(item);
+        ins['title_id'] = titleId;
+        ins['history_id'] = historyId;
+        final newId = await txn.insert('Items', ins);
         await txn.insert(
-          'Items',
-          itemToSave,
-          conflictAlgorithm: ConflictAlgorithm.replace,
+          'Item_Promotion_Mapping',
+          {'item_id': newId, 'promo_group_id': promoGroupId},
+        );
+      }
+
+      await txn.update(
+        'Promotion_Groups',
+        {'promo_group_name': promoGroupName},
+        where: 'promo_group_id = ?',
+        whereArgs: [promoGroupId],
+      );
+      final prow = await txn.query(
+        'Promotion_Groups',
+        columns: ['promo_id'],
+        where: 'promo_group_id = ?',
+        whereArgs: [promoGroupId],
+        limit: 1,
+      );
+      if (prow.isNotEmpty) {
+        final pid = prow.first['promo_id'] as int;
+        final typeId = await _getPromoTypeIdByName(txn, promoType);
+        await txn.update(
+          'Promotions',
+          {
+            'promo_name': promoGroupName,
+            'description': promoType,
+            'promo_type_id': typeId,
+          },
+          where: 'promo_id = ?',
+          whereArgs: [pid],
         );
       }
     });
@@ -418,7 +854,7 @@ class DBHelper {
     await db.transaction((txn) async {
       final titleId = await getOrCreateTitleId(titleText, txn: txn);
       final historyId = await txn.insert('History', {
-        'title_Id': titleId,
+        'title_id': titleId,
         'title': titleText,
         'total_before_discount': totalBefore,
         'total_discount': totalDiscount,
@@ -440,10 +876,12 @@ class DBHelper {
     required List<Discount> discounts,
   }) async {
     final db = await database;
-    final currentItems = await db.query(
-      'Items',
-      where: 'title_Id = ? AND history_id IS NULL',
-      whereArgs: [titleId],
+    final currentItems = await db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE i.title_id = ? AND i.history_id IS NULL
+      ''',
+      [titleId],
     );
 
     if (currentItems.isEmpty) {
@@ -453,7 +891,7 @@ class DBHelper {
     late int newHistoryId;
     await db.transaction((txn) async {
       newHistoryId = await txn.insert('History', {
-        'title_Id': titleId,
+        'title_id': titleId,
         'title': titleText,
         'total_before_discount': totalBefore,
         'total_discount': totalDiscount,
@@ -462,10 +900,21 @@ class DBHelper {
       });
 
       for (final item in currentItems) {
-        final newItem = Map<String, dynamic>.from(item);
-        newItem.remove('item_id');
-        newItem['history_id'] = newHistoryId;
-        await txn.insert('Items', newItem);
+        final gid = item['promo_group_id'] as String?;
+        final hasPromo =
+            _intFromDb(item['promotion']) == 1 &&
+            gid != null &&
+            gid.isNotEmpty;
+        final ins = _stripItemToBaseColumns(item);
+        ins['title_id'] = titleId;
+        ins['history_id'] = newHistoryId;
+        final nid = await txn.insert('Items', ins);
+        if (hasPromo) {
+          await txn.insert(
+            'Item_Promotion_Mapping',
+            {'item_id': nid, 'promo_group_id': gid},
+          );
+        }
       }
 
       for (final discount in discounts) {
@@ -479,7 +928,7 @@ class DBHelper {
 
     await db.delete(
       'Items',
-      where: 'title_Id = ? AND history_id IS NULL',
+      where: 'title_id = ? AND history_id IS NULL',
       whereArgs: [titleId],
     );
 
@@ -529,13 +978,13 @@ class DBHelper {
     final executor = txn ?? await database;
     final result = await executor.query(
       'Title',
-      columns: ['title_Id'],
+      columns: ['title_id'],
       where: 'title = ?',
       whereArgs: [titleText],
       limit: 1,
     );
     if (result.isNotEmpty) {
-      return result.first['title_Id'] as int;
+      return result.first['title_id'] as int;
     } else {
       return await executor.insert('Title', {
         'title': titleText,
@@ -559,11 +1008,13 @@ class DBHelper {
     int historyId,
   ) async {
     final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      'Items',
-      where: 'name = ? AND history_id = ?',
-      whereArgs: [name, historyId],
-      limit: 1,
+    final maps = await db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE i.name = ? AND i.history_id = ?
+      LIMIT 1
+      ''',
+      [name, historyId],
     );
 
     if (maps.isNotEmpty) {
@@ -590,10 +1041,13 @@ class DBHelper {
     int titleId,
   ) async {
     final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      'Items',
-      where: 'name = ? AND title_id = ? AND history_id IS NULL',
-      whereArgs: [name, titleId],
+    final maps = await db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE i.name = ? AND i.title_id = ? AND i.history_id IS NULL
+      LIMIT 1
+      ''',
+      [name, titleId],
     );
 
     if (maps.isNotEmpty) {
@@ -605,7 +1059,7 @@ class DBHelper {
   Future<int> countItemsWithSimilarName(String baseName, int titleId) async {
     final db = await database;
     final result = await db.rawQuery(
-      'SELECT COUNT(*) FROM Items WHERE name LIKE ? AND title_Id = ? AND history_id IS NULL',
+      'SELECT COUNT(*) FROM Items WHERE name LIKE ? AND title_id = ? AND history_id IS NULL',
       ['$baseName%', titleId],
     );
     int count = Sqflite.firstIntValue(result) ?? 0;
@@ -625,27 +1079,40 @@ class DBHelper {
     int? historyId,
   }) async {
     final db = await database;
-    return await db.insert('Items', {
-      'title_Id': titleId,
+    final newId = await db.insert('Items', {
+      'title_id': titleId,
       'barcode': barcode,
       'name': name,
       'price': price,
       'quantity': quantity,
-      'promotion': promotion,
-      'promo_group_id': promoGroupId,
-      'promo_group_name': promoGroupName,
-      'promo_type': promoType,
       'history_id': historyId,
+      'is_checked_out': 0,
     });
+    if (promotion == 1) {
+      await db.insert(
+        'Item_Promotion_Mapping',
+        {'item_id': newId, 'promo_group_id': promoGroupId},
+      );
+    }
+    return newId;
   }
 
   Future<void> insertItem(Map<String, dynamic> itemData) async {
     final db = await database;
-    await db.insert(
-      'Items',
-      itemData,
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    final copy = Map<String, dynamic>.from(itemData);
+    final promo = _intFromDb(copy.remove('promotion'));
+    final gid = copy.remove('promo_group_id') as String?;
+    copy.remove('promo_group_name');
+    copy.remove('promo_type');
+    copy.remove('title_Id'); // ชื่อคอลัมน์เก่าเท่านั้น — ห้ามลบ title_id
+    final id = await db.insert('Items', copy, conflictAlgorithm: ConflictAlgorithm.replace);
+    if (promo == 1 && gid != null && gid.isNotEmpty) {
+      await db.insert(
+        'Item_Promotion_Mapping',
+        {'item_id': id, 'promo_group_id': gid},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
   }
 
   Future<List<Discount>> getDiscountsForHistory(int historyId) async {
@@ -676,14 +1143,28 @@ class DBHelper {
   ) async {
     final db = await database;
     final Map<String, dynamic> newItemData = Map.from(itemData);
-    newItemData['title_Id'] = titleId;
+    newItemData['title_id'] = titleId;
     newItemData.remove('item_id');
+    newItemData.remove('promotion');
+    newItemData.remove('promo_group_id');
+    newItemData.remove('promo_group_name');
+    newItemData.remove('promo_type');
+    newItemData.remove('title_Id');
 
-    await db.insert(
+    final id = await db.insert(
       'Items',
       newItemData,
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    final promo = _intFromDb(itemData['promotion']);
+    final gid = itemData['promo_group_id'] as String?;
+    if (promo == 1 && gid != null && gid.isNotEmpty) {
+      await db.insert(
+        'Item_Promotion_Mapping',
+        {'item_id': id, 'promo_group_id': gid},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
   }
 
   Future<int> saveItem({
@@ -692,13 +1173,15 @@ class DBHelper {
   }) async {
     final db = await database;
     final titleId = await getOrCreateTitleId(titleText, txn: db);
-    itemData['title_Id'] = titleId;
-
-    final existingItems = await db.query(
-      'Items',
-      where: 'title_Id = ? AND barcode = ?',
-      whereArgs: [titleId, itemData['barcode']],
-      limit: 1,
+    final barcode = itemData['barcode'];
+    final existingItems = await db.rawQuery(
+      '''
+      SELECT i.item_id, i.quantity
+      FROM Items i
+      WHERE i.title_id = ? AND i.barcode = ? AND i.history_id IS NULL
+      LIMIT 1
+      ''',
+      [titleId, barcode],
     );
     if (existingItems.isNotEmpty) {
       final existingItem = existingItems.first;
@@ -713,7 +1196,21 @@ class DBHelper {
       );
       return existingId;
     } else {
-      return await db.insert('Items', itemData);
+      final copy = Map<String, dynamic>.from(itemData);
+      copy['title_id'] = titleId;
+      copy.remove('title_Id');
+      final promo = _intFromDb(copy.remove('promotion'));
+      final gid = copy.remove('promo_group_id') as String?;
+      copy.remove('promo_group_name');
+      copy.remove('promo_type');
+      final id = await db.insert('Items', copy);
+      if (promo == 1 && gid != null && gid.isNotEmpty) {
+        await db.insert(
+          'Item_Promotion_Mapping',
+          {'item_id': id, 'promo_group_id': gid},
+        );
+      }
+      return id;
     }
   }
 
@@ -741,49 +1238,46 @@ class DBHelper {
     int? excludeItemId,
   }) async {
     final db = await database;
-    String whereClause = 'promo_group_id = ?';
-    List<dynamic> whereArgs = [promoGroupId];
-
-    // START: MODIFIED - เพิ่ม Logic การเลือกตาราง
+    var where = 'm.promo_group_id = ?';
+    final args = <dynamic>[promoGroupId];
     if (historyId != null) {
-      whereClause += ' AND history_id = ?';
-      whereArgs.add(historyId);
+      where += ' AND i.history_id = ?';
+      args.add(historyId);
     } else if (listId != null) {
-      whereClause += ' AND title_Id = ?';
-      whereArgs.add(listId);
+      where += ' AND i.title_id = ? AND i.history_id IS NULL';
+      args.add(listId);
     }
-    // END: MODIFIED
-
     if (excludeItemId != null) {
-      whereClause += ' AND item_id != ?';
-      whereArgs.add(excludeItemId);
+      where += ' AND i.item_id != ?';
+      args.add(excludeItemId);
     }
-
-    final List<Map<String, dynamic>> maps = await db.query(
-      'Items',
-      where: whereClause,
-      whereArgs: whereArgs,
+    return db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE $where
+      ''',
+      args,
     );
-    return maps;
   }
 
   Future<int> deleteItemsByPromoGroup(String promoGroupId) async {
     final db = await database;
-    return await db.delete(
-      'Items',
-      where: 'promo_group_id = ?',
-      whereArgs: [promoGroupId],
+    final rows = await db.rawQuery(
+      'SELECT item_id FROM Item_Promotion_Mapping WHERE promo_group_id = ?',
+      [promoGroupId],
     );
+    for (final r in rows) {
+      await db.delete('Items', where: 'item_id = ?', whereArgs: [r['item_id']]);
+    }
+    return rows.length;
   }
 
   Future<List<Map<String, dynamic>>> getAllDataByTitle(String titleText) async {
     final db = await database;
     return await db.rawQuery(
       '''
-      SELECT i.*, t.title 
-      FROM Items i
-      JOIN Title t ON i.title_Id = t.title_Id
-      WHERE t.title = ?
+      $_sqlItemsHydratedSelectWithTitle
+      WHERE t.title = ? AND i.history_id IS NULL
       ''',
       [titleText],
     );
@@ -796,9 +1290,8 @@ class DBHelper {
     final db = await database;
     final List<Map<String, dynamic>> results = await db.rawQuery(
       '''
-      SELECT i.* FROM Items i
-      JOIN Title t ON i.title_Id = t.title_Id
-      WHERE t.title = ? AND i.barcode = ?
+      $_sqlItemsHydratedSelectWithTitle
+      WHERE t.title = ? AND i.barcode = ? AND i.history_id IS NULL
       LIMIT 1
       ''',
       [titleText, barcode],
@@ -811,11 +1304,13 @@ class DBHelper {
     int titleId,
   ) async {
     final db = await database;
-    final results = await db.query(
-      'Items',
-      where: 'title_Id = ? AND barcode = ?',
-      whereArgs: [titleId, barcode],
-      limit: 1,
+    final results = await db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE i.title_id = ? AND i.barcode = ? AND i.history_id IS NULL
+      LIMIT 1
+      ''',
+      [titleId, barcode],
     );
     return results.isNotEmpty ? results.first : null;
   }
@@ -824,10 +1319,8 @@ class DBHelper {
     final db = await database;
     return await db.rawQuery(
       '''
-      SELECT i.*, t.title 
-      FROM Items i
-      JOIN Title t ON i.title_Id = t.title_Id
-      WHERE t.title_Id = ?
+      $_sqlItemsHydratedSelectWithTitle
+      WHERE i.title_id = ? AND i.history_id IS NULL
       ''',
       [titleId],
     );
@@ -859,7 +1352,13 @@ class DBHelper {
 
   Future<List<Map<String, dynamic>>> getItemsForHistory(int historyId) async {
     final db = await database;
-    return db.query('Items', where: 'history_id = ?', whereArgs: [historyId]);
+    return db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE i.history_id = ?
+      ''',
+      [historyId],
+    );
   }
 
   Future<void> updateHistoryWithNewDiscounts({
@@ -900,8 +1399,8 @@ class DBHelper {
   ) async {
     try {
       final db = await database;
-      String whereClause = 'promo_group_name = ? AND title_id = ?';
-      List<dynamic> whereArgs = [name, listId];
+      String whereClause = 'promo_group_name = ? AND list_id = ?';
+      final whereArgs = <dynamic>[name, listId];
 
       if (currentGroupIdToExclude != null) {
         whereClause += ' AND promo_group_id != ?';
@@ -909,7 +1408,7 @@ class DBHelper {
       }
 
       final result = await db.query(
-        'items',
+        'Promotion_Groups',
         where: whereClause,
         whereArgs: whereArgs,
         limit: 1,
@@ -929,21 +1428,19 @@ class DBHelper {
   ) async {
     try {
       final db = await database;
-      String whereClause = 'promo_group_name = ? AND history_id = ?';
-      List<dynamic> whereArgs = [name, historyId];
-
+      var sql = '''
+SELECT 1 FROM Items i
+INNER JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
+INNER JOIN Promotion_Groups g ON g.promo_group_id = m.promo_group_id
+WHERE i.history_id = ? AND g.promo_group_name = ?
+''';
+      final whereArgs = <dynamic>[historyId, name];
       if (currentGroupIdToExclude != null) {
-        whereClause += ' AND promo_group_id != ?';
+        sql += ' AND g.promo_group_id != ?';
         whereArgs.add(currentGroupIdToExclude);
       }
-
-      final result = await db.query(
-        'items',
-        where: whereClause,
-        whereArgs: whereArgs,
-        limit: 1,
-      );
-
+      sql += ' LIMIT 1';
+      final result = await db.rawQuery(sql, whereArgs);
       return result.isNotEmpty;
     } catch (e) {
       print("Error checking duplicate group name in HISTORY: ${e.toString()}");
@@ -957,18 +1454,7 @@ class DBHelper {
     String newPromoType,
     int titleId,
   ) async {
-    try {
-      final db = await database;
-      await db.update(
-        'items',
-        {'promo_group_name': newGroupName, 'promo_type': newPromoType},
-        where: 'promo_group_id = ? AND title_id = ?',
-        whereArgs: [promoGroupId, titleId],
-      );
-    } catch (e) {
-      print("Error updating promo group info:${e.toString()}");
-      rethrow;
-    }
+    await updatePromoGroupDetails(promoGroupId, newGroupName, newPromoType);
   }
 
   Future<void> updatePromoGroupInfoInHistory(
@@ -977,18 +1463,7 @@ class DBHelper {
     String newPromoType,
     int historyId,
   ) async {
-    try {
-      final db = await database;
-      await db.update(
-        'items',
-        {'promo_group_name': newGroupName, 'promo_type': newPromoType},
-        where: 'promo_group_id = ? AND history_id = ?', // <-- ใช้ history_id
-        whereArgs: [promoGroupId, historyId],
-      );
-    } catch (e) {
-      print("Error updating promo group info in HISTORY: ${e.toString()}");
-      rethrow;
-    }
+    await updatePromoGroupDetails(promoGroupId, newGroupName, newPromoType);
   }
 
   //ฟังก์ชันสำหรับเช็กชื่อกลุ่มโปรโมชันซ้ำ (เฉพาะใน List เดียวกัน)
@@ -999,8 +1474,9 @@ class DBHelper {
   ) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
-      'PromotionGroups',
-      where: 'name = ? AND list_id = ? AND promo_group_id != ?',
+      'Promotion_Groups',
+      where:
+          'promo_group_name = ? AND list_id = ? AND promo_group_id != ?',
       whereArgs: [groupName, listId, currentGroupId],
       limit: 1,
     );
@@ -1013,25 +1489,22 @@ class DBHelper {
     int? excludeItemId,
   }) async {
     final db = await database;
-    String whereClause =
-        'name = ? AND title_Id = ? AND (promotion = 0 OR promotion IS NULL)';
-    List<dynamic> whereArgs = [name, titleId];
-
+    var sql = '''
+SELECT 1 FROM Items i
+LEFT JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
+WHERE i.name = ? AND i.title_id = ? AND i.history_id IS NULL AND m.item_id IS NULL
+''';
+    final args = <dynamic>[name, titleId];
     if (excludeItemId != null) {
-      whereClause += ' AND item_id != ?';
-      whereArgs.add(excludeItemId);
+      sql += ' AND i.item_id != ?';
+      args.add(excludeItemId);
     }
-
-    final List<Map<String, dynamic>> maps = await db.query(
-      'items',
-      where: whereClause,
-      whereArgs: whereArgs,
-      limit: 1,
-    );
+    sql += ' LIMIT 1';
+    final maps = await db.rawQuery(sql, args);
     return maps.isNotEmpty;
   }
 
-  //ตรวจสอบชื่อซ้ำใน title_Id
+  //ตรวจสอบชื่อซ้ำใน title_id
   Future<bool> itemExistsWithNameInTitle(
     String name,
     int titleId, {
@@ -1039,24 +1512,22 @@ class DBHelper {
     String? excludeGroupId,
   }) async {
     final db = await database;
-    String whereClause = 'name = ? AND title_Id = ? AND history_id IS NULL';
-    List<dynamic> whereArgs = [name, titleId];
-
+    var sql = '''
+SELECT 1 FROM Items i
+WHERE i.name = ? AND i.title_id = ? AND i.history_id IS NULL
+''';
+    final args = <dynamic>[name, titleId];
     if (excludeItemId != null) {
-      whereClause += ' AND item_id != ?';
-      whereArgs.add(excludeItemId);
+      sql += ' AND i.item_id != ?';
+      args.add(excludeItemId);
     }
     if (excludeGroupId != null) {
-      whereClause += ' AND (promo_group_id != ? OR promo_group_id IS NULL)';
-      whereArgs.add(excludeGroupId);
+      sql +=
+          ' AND NOT EXISTS (SELECT 1 FROM Item_Promotion_Mapping m WHERE m.item_id = i.item_id AND m.promo_group_id = ?)';
+      args.add(excludeGroupId);
     }
-
-    final List<Map<String, dynamic>> maps = await db.query(
-      'items',
-      where: whereClause,
-      whereArgs: whereArgs,
-      limit: 1,
-    );
+    sql += ' LIMIT 1';
+    final maps = await db.rawQuery(sql, args);
     return maps.isNotEmpty;
   }
 
@@ -1067,47 +1538,45 @@ class DBHelper {
     String? excludeGroupId,
   }) async {
     final db = await database;
-    String whereClause = 'name = ? AND history_id = ?';
-    List<dynamic> whereArgs = [name, historyId];
-
+    var sql = '''
+SELECT 1 FROM Items i
+WHERE i.name = ? AND i.history_id = ?
+''';
+    final args = <dynamic>[name, historyId];
     if (excludeItemId != null) {
-      whereClause += ' AND item_id != ?';
-      whereArgs.add(excludeItemId);
+      sql += ' AND i.item_id != ?';
+      args.add(excludeItemId);
     }
     if (excludeGroupId != null) {
-      whereClause += ' AND (promo_group_id != ? OR promo_group_id IS NULL)';
-      whereArgs.add(excludeGroupId);
+      sql +=
+          ' AND NOT EXISTS (SELECT 1 FROM Item_Promotion_Mapping m WHERE m.item_id = i.item_id AND m.promo_group_id = ?)';
+      args.add(excludeGroupId);
     }
-
-    final List<Map<String, dynamic>> maps = await db.query(
-      'items',
-      where: whereClause,
-      whereArgs: whereArgs,
-      limit: 1,
-    );
+    sql += ' LIMIT 1';
+    final maps = await db.rawQuery(sql, args);
     return maps.isNotEmpty;
   }
 
   Future<List<String>> getAllItemNamesInTitle(int titleId) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
-      'items',
+      'Items',
       columns: ['name'],
-      where: 'title_Id = ?',
+      where: 'title_id = ?',
       whereArgs: [titleId],
     );
-    return List<String>.from(maps.map((map) => map['name']));
+    return List<String>.from(maps.map((map) => map['name'] as String));
   }
 
   Future<List<String>> getAllItemNamesInHistory(int historyId) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
-      'items',
+      'Items',
       columns: ['name'],
       where: 'history_id = ?',
       whereArgs: [historyId],
     );
-    return List<String>.from(maps.map((map) => map['name']));
+    return List<String>.from(maps.map((map) => map['name'] as String));
   }
 
   Future<bool> historyTitleExists(String title) async {
@@ -1159,7 +1628,7 @@ class DBHelper {
   Future<bool> itemExistsWithBarcodeInTitle(String barcode, int titleId) async {
     final db = await database;
     final result = await db.rawQuery(
-      'SELECT COUNT(*) FROM Items WHERE barcode = ? AND title_Id = ? AND history_id IS NULL',
+      'SELECT COUNT(*) FROM Items WHERE barcode = ? AND title_id = ? AND history_id IS NULL',
       [barcode, titleId],
     );
 
@@ -1182,7 +1651,7 @@ class DBHelper {
 
   Future<void> deleteListById(int titleId) async {
     final db = await database;
-    await db.delete('Title', where: 'title_Id = ?', whereArgs: [titleId]);
+    await db.delete('Title', where: 'title_id = ?', whereArgs: [titleId]);
   }
 
   Future<Map<String, dynamic>?> getItemByBarcodeAndHistoryId(
@@ -1190,11 +1659,13 @@ class DBHelper {
     int historyId,
   ) async {
     final db = await database;
-    final results = await db.query(
-      'Items',
-      where: 'history_id = ? AND barcode = ?',
-      whereArgs: [historyId, barcode],
-      limit: 1,
+    final results = await db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE i.history_id = ? AND i.barcode = ?
+      LIMIT 1
+      ''',
+      [historyId, barcode],
     );
     return results.isNotEmpty ? results.first : null;
   }
