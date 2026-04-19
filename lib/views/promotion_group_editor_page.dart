@@ -35,7 +35,8 @@ class PromotionGroupEditorPage extends StatefulWidget {
 }
 
 class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
-  final PromotionGroupEditorViewModel _viewModel = PromotionGroupEditorViewModel();
+  final PromotionGroupEditorViewModel _viewModel =
+      PromotionGroupEditorViewModel();
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _groupNameController;
@@ -120,78 +121,73 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   void _showErrorDialog(BuildContext context, String title, String content) {
     showDialog(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            backgroundColor: const Color(0xFFE6E6FA),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20.0),
-            ),
-            title: Text(
-              title,
-              style: GoogleFonts.kanit(fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
-            ),
-            content: Text(
-              content,
-              style: GoogleFonts.kanit(),
-              textAlign: TextAlign.center,
-            ),
-            actionsAlignment: MainAxisAlignment.center,
-            actions: [
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                ),
-                child: Text(
-                  'ตกลง',
-                  style: GoogleFonts.kanit(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                onPressed: () => Navigator.of(ctx).pop(),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFFE6E6FA),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.0),
+        ),
+        title: Text(
+          title,
+          style: GoogleFonts.kanit(fontWeight: FontWeight.bold),
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          content,
+          style: GoogleFonts.kanit(),
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-            ],
+            ),
+            child: Text(
+              'ตกลง',
+              style: GoogleFonts.kanit(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(),
           ),
+        ],
+      ),
     );
   }
 
   Future<void> _deleteItem(dynamic itemId, String itemName) async {
     final bool? didConfirm = await showDialog<bool>(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Center(
-              child: Text(
-                'ลบสินค้า',
-                style: GoogleFonts.kanit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            content: Text(
-              'คุณต้องการลบ "$itemName" ออกจากกลุ่มนี้ใช่หรือไม่?',
-              style: GoogleFonts.kanit(fontSize: 16),
-            ),
-            actions: [
-              TextButton(
-                child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(
-                  'ลบ',
-                  style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
-                ),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: Center(
+          child: Text(
+            'ลบสินค้า',
+            style: GoogleFonts.kanit(fontSize: 22, fontWeight: FontWeight.bold),
           ),
+        ),
+        content: Text(
+          'คุณต้องการลบ "$itemName" ออกจากกลุ่มนี้ใช่หรือไม่?',
+          style: GoogleFonts.kanit(fontSize: 16),
+        ),
+        actions: [
+          TextButton(
+            child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              'ลบ',
+              style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
     );
 
     if (didConfirm == true) {
@@ -326,8 +322,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
             Future<void> _handleListenDialog() async {
               if (_isListening) {
                 await _speechMain.stopListening(
-                  onListeningStatusChange:
-                      () => setDialogState(() => _isListening = false),
+                  onListeningStatusChange: () =>
+                      setDialogState(() => _isListening = false),
                 );
               } else {
                 if (!_speechMain.isInitialized) {
@@ -340,8 +336,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   );
                 }
                 await _speechMain.startListening(
-                  onListeningStatusChange:
-                      () => setDialogState(() => _isListening = true),
+                  onListeningStatusChange: () =>
+                      setDialogState(() => _isListening = true),
                   onResult: (parsedResult) {
                     setDialogState(() {
                       _nameController.text = parsedResult['name'] ?? '';
@@ -400,18 +396,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     await _scanBarcodeDialog(dialogContext);
                                 if (barcode == null || !mounted) return;
 
-                                final itemInDb = await _viewModel.findItemByBarcode(
-                                  barcode: barcode,
-                                  listId: widget.listId,
-                                  historyId: widget.historyId,
-                                );
+                                final itemInDb = await _viewModel
+                                    .findItemByBarcode(
+                                      barcode: barcode,
+                                      listId: widget.listId,
+                                      historyId: widget.historyId,
+                                    );
                                 final bool exists = itemInDb != null;
 
                                 final bool isSameItemAsEditing =
                                     (isEditingItem &&
-                                        exists &&
-                                        itemInDb!['item_id'] ==
-                                            itemToEdit!['item_id']);
+                                    exists &&
+                                    itemInDb!['item_id'] ==
+                                        itemToEdit!['item_id']);
 
                                 if (exists && !isSameItemAsEditing) {
                                   _showErrorDialog(
@@ -449,12 +446,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           label: RichText(
                             text: TextSpan(
                               text: 'ชื่อสินค้า',
-                              style: DefaultTextStyle.of(
-                                context,
-                              ).style.copyWith(
-                                fontSize: 18,
-                                color: Colors.black54,
-                              ),
+                              style: DefaultTextStyle.of(context).style
+                                  .copyWith(
+                                    fontSize: 18,
+                                    color: Colors.black54,
+                                  ),
                               children: const <TextSpan>[
                                 TextSpan(
                                   text: '*',
@@ -551,15 +547,14 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                 ElevatedButton(
                                   onPressed: _handleListenDialog,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor:
-                                        _isListening
-                                            ? const Color.fromARGB(
-                                              255,
-                                              150,
-                                              150,
-                                              150,
-                                            )
-                                            : Colors.red,
+                                    backgroundColor: _isListening
+                                        ? const Color.fromARGB(
+                                            255,
+                                            150,
+                                            150,
+                                            150,
+                                          )
+                                        : Colors.red,
                                     foregroundColor: Colors.white,
                                     shape: const CircleBorder(),
                                     padding: const EdgeInsets.all(20),
@@ -674,7 +669,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       },
     );
 
-    if (resultData != null) {//แมปสินค้า
+    if (resultData != null) {
+      //แมปสินค้า
       setState(() {
         _viewModel.upsertItem(
           resultData: resultData,
@@ -712,8 +708,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
             Future<void> _handleListenDialog() async {
               if (_isListening) {
                 await _speechMain.stopListening(
-                  onListeningStatusChange:
-                      () => setDialogState(() => _isListening = false),
+                  onListeningStatusChange: () =>
+                      setDialogState(() => _isListening = false),
                 );
               } else {
                 if (!_speechMain.isInitialized) {
@@ -726,8 +722,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   );
                 }
                 await _speechMain.startListening(
-                  onListeningStatusChange:
-                      () => setDialogState(() => _isListening = true),
+                  onListeningStatusChange: () =>
+                      setDialogState(() => _isListening = true),
                   onResult: (parsedResult) {
                     setDialogState(() {
                       _nameController.text = parsedResult['name'] ?? '';
@@ -766,12 +762,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           label: RichText(
                             text: TextSpan(
                               text: 'ชื่อสินค้า',
-                              style: DefaultTextStyle.of(
-                                context,
-                              ).style.copyWith(
-                                fontSize: 18,
-                                color: Colors.black54,
-                              ),
+                              style: DefaultTextStyle.of(context).style
+                                  .copyWith(
+                                    fontSize: 18,
+                                    color: Colors.black54,
+                                  ),
                               children: const <TextSpan>[
                                 TextSpan(
                                   text: '*',
@@ -868,15 +863,14 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                 ElevatedButton(
                                   onPressed: _handleListenDialog,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor:
-                                        _isListening
-                                            ? const Color.fromARGB(
-                                              255,
-                                              150,
-                                              150,
-                                              150,
-                                            )
-                                            : Colors.red,
+                                    backgroundColor: _isListening
+                                        ? const Color.fromARGB(
+                                            255,
+                                            150,
+                                            150,
+                                            150,
+                                          )
+                                        : Colors.red,
                                     foregroundColor: Colors.white,
                                     shape: const CircleBorder(),
                                     padding: const EdgeInsets.all(20),
@@ -944,7 +938,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       );
 
                       if (isDuplicateInUIList) {
-                        _showErrorDialog(//ชื่อสินค้าซํ้า
+                        _showErrorDialog(
+                          //ชื่อสินค้าซํ้า
                           dialogContext,
                           'ชื่อสินค้าซ้ำ',
                           'มีสินค้าชื่อ "$newItemName" อยู่ในกลุ่มนี้แล้ว',
@@ -962,7 +957,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
                       if (isDuplicateInDB) {
                         if (!mounted) return;
-                        _showErrorDialog(//ชื่อในกลุ่มซํ้าในmain
+                        _showErrorDialog(
+                          //ชื่อในกลุ่มซํ้าในmain
                           dialogContext,
                           'ชื่อสินค้าซ้ำ',
                           'มีสินค้าชื่อ "$newItemName" อยู่ในรายการสินค้านี้แล้ว (หน้าหลัก หรือในกลุ่มสินค้าอื่น)',
@@ -1056,48 +1052,43 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
     final result = await showDialog<String>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Center(
-              child: Text(
-                'ยังไม่ได้บันทึก',
-                style: GoogleFonts.kanit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            content: Text(
-              'คุณต้องการบันทึกการเปลี่ยนแปลงหรือไม่?',
-              style: GoogleFonts.kanit(fontSize: 16),
-            ),
-            actions: [
-              TextButton(
-                child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
-                onPressed: () => Navigator.of(dialogContext).pop('dont_save'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                ),
-                child: Text(
-                  'บันทึก',
-                  style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
-                ),
-                onPressed: () async {
-                  bool saveSuccess = await _saveChanges();
-                  if (saveSuccess) {
-                    if (mounted)
-                      Navigator.of(dialogContext).pop('save_and_exit');
-                  }
-                },
-              ),
-            ],
+      builder: (dialogContext) => AlertDialog(
+        title: Center(
+          child: Text(
+            'ยังไม่ได้บันทึก',
+            style: GoogleFonts.kanit(fontSize: 22, fontWeight: FontWeight.bold),
           ),
+        ),
+        content: Text(
+          'คุณต้องการบันทึกการเปลี่ยนแปลงหรือไม่?',
+          style: GoogleFonts.kanit(fontSize: 16),
+        ),
+        actions: [
+          TextButton(
+            child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
+            onPressed: () => Navigator.of(dialogContext).pop('dont_save'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+            child: Text(
+              'บันทึก',
+              style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
+            ),
+            onPressed: () async {
+              bool saveSuccess = await _saveChanges();
+              if (saveSuccess) {
+                if (mounted) Navigator.of(dialogContext).pop('save_and_exit');
+              }
+            },
+          ),
+        ],
+      ),
     );
 
     if (result == 'save_and_exit') {
@@ -1182,13 +1173,43 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         'ประเภทโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
                       ),
-                      items:
-                          _promoTypes.map((String type) {
-                            return DropdownMenuItem<String>(
-                              value: type,
-                              child: Text(type, style: GoogleFonts.kanit()),
-                            );
-                          }).toList(),
+                      items: _promoTypes.map((String type) {
+                        return DropdownMenuItem<String>(
+                          value: type,
+                          child: Text(type, style: GoogleFonts.kanit()),
+                        );
+                      }).toList(),
+                      onChanged: (String? newValue) {
+                        if (newValue != null) {
+                          setState(() {
+                            _viewModel.setPromoType(newValue);
+                          });
+                        }
+                      },
+                      validator: (value) {
+                        if (value == null) {
+                          return 'กรุณาเลือกประเภทโปรโมชัน';
+                        }
+                        return null;
+                      },
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        labelText: 'โปรโมชัน',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      value: _selectedPromoType,
+                      hint: Text(
+                        'ประเภทโปรโมชัน',
+                        style: GoogleFonts.kanit(color: Colors.grey[600]),
+                      ),
+                      items: _promoTypes.map((String type) {
+                        return DropdownMenuItem<String>(
+                          value: type,
+                          child: Text(type, style: GoogleFonts.kanit()),
+                        );
+                      }).toList(),
                       onChanged: (String? newValue) {
                         if (newValue != null) {
                           setState(() {
@@ -1228,89 +1249,86 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               Expanded(
-                child:
-                    _isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : _itemsInGroup.isEmpty
-                        ? Center(
-                          child: Text(
-                            'ยังไม่มีสินค้าในกลุ่มนี้\nกดปุ่ม + เพื่อเพิ่มสินค้า',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.kanit(
-                              fontSize: 16,
-                              color: Colors.grey[600],
-                            ),
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _itemsInGroup.isEmpty
+                    ? Center(
+                        child: Text(
+                          'ยังไม่มีสินค้าในกลุ่มนี้\nกดปุ่ม + เพื่อเพิ่มสินค้า',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.kanit(
+                            fontSize: 16,
+                            color: Colors.grey[600],
                           ),
-                        )
-                        : ListView.builder(
-                          padding: const EdgeInsets.all(8.0),
-                          itemCount: _itemsInGroup.length,
-                          itemBuilder: (context, index) {
-                            final item = _itemsInGroup[index];
-                            final String name = item['name'] ?? 'ไม่มีชื่อ';
-                            final String quantity =
-                                (item['quantity'] ?? 1).toString();
-                            final String price = (item['price'] ?? 0.0)
-                                .toStringAsFixed(2);
-
-                            return Card(
-                              elevation: 2,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                                vertical: 4.0,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.only(
-                                  left: 16.0,
-                                  right: 8.0,
-                                ),
-                                title: Text(
-                                  name,
-                                  style: GoogleFonts.kanit(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  'x$quantity @$price',
-                                  style: GoogleFonts.kanit(),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.edit,
-                                        color: Colors.blueGrey,
-                                      ),
-                                      onPressed: () {
-                                        if (item['barcode'] != null &&
-                                            item['barcode'].isNotEmpty) {
-                                          _showAddItemDialog(itemToEdit: item);
-                                        } else {
-                                          _showNoBarcodeDialog(
-                                            itemToEdit: item,
-                                          );
-                                        }
-                                      },
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete,
-                                        color: Colors.red,
-                                      ),
-                                      onPressed: () {
-                                        _deleteItem(item['item_id'], name);
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
                         ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(8.0),
+                        itemCount: _itemsInGroup.length,
+                        itemBuilder: (context, index) {
+                          final item = _itemsInGroup[index];
+                          final String name = item['name'] ?? 'ไม่มีชื่อ';
+                          final String quantity = (item['quantity'] ?? 1)
+                              .toString();
+                          final String price = (item['price'] ?? 0.0)
+                              .toStringAsFixed(2);
+
+                          return Card(
+                            elevation: 2,
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 8.0,
+                              vertical: 4.0,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.0),
+                            ),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.only(
+                                left: 16.0,
+                                right: 8.0,
+                              ),
+                              title: Text(
+                                name,
+                                style: GoogleFonts.kanit(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'x$quantity @$price',
+                                style: GoogleFonts.kanit(),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.edit,
+                                      color: Colors.blueGrey,
+                                    ),
+                                    onPressed: () {
+                                      if (item['barcode'] != null &&
+                                          item['barcode'].isNotEmpty) {
+                                        _showAddItemDialog(itemToEdit: item);
+                                      } else {
+                                        _showNoBarcodeDialog(itemToEdit: item);
+                                      }
+                                    },
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.delete,
+                                      color: Colors.red,
+                                    ),
+                                    onPressed: () {
+                                      _deleteItem(item['item_id'], name);
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -1337,10 +1355,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 backgroundColor: const Color(0xFF65558F),
                 foregroundColor: Colors.white,
                 label: 'สแกนบาร์โค้ด',
-                onTap:
-                    (_isGroupNameEmpty || _selectedPromoType == null)
-                        ? null
-                        : _scanAndShowDialog,
+                onTap: (_isGroupNameEmpty || _selectedPromoType == null)
+                    ? null
+                    : _scanAndShowDialog,
               ),
               SpeedDialChild(
                 child: Image.asset(
@@ -1352,10 +1369,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 backgroundColor: const Color(0xFF65558F),
                 foregroundColor: Colors.white,
                 label: 'ไม่มีบาร์โค้ด',
-                onTap:
-                    (_isGroupNameEmpty || _selectedPromoType == null)
-                        ? null
-                        : _showNoBarcodeDialog,
+                onTap: (_isGroupNameEmpty || _selectedPromoType == null)
+                    ? null
+                    : _showNoBarcodeDialog,
               ),
             ],
           ),

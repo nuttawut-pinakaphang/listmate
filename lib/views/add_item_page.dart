@@ -107,7 +107,10 @@ class _AddItemPageState extends State<AddItemPage> {
   void _updateInputLockState() {
     final hasBarcode = _barcodeController.text.trim().isNotEmpty;
     final before = _viewModel.isInputUnlocked;
-    _viewModel.updateInputLockState(hasBarcode: hasBarcode, isEditing: widget.isEditing);
+    _viewModel.updateInputLockState(
+      hasBarcode: hasBarcode,
+      isEditing: widget.isEditing,
+    );
     if (before != _viewModel.isInputUnlocked) {
       setState(() {
         // trigger UI update
@@ -133,8 +136,9 @@ class _AddItemPageState extends State<AddItemPage> {
       return;
     }
 
-    final int? currentItemId =
-        widget.isEditing ? widget.editItem!['item_id'] : null;
+    final int? currentItemId = widget.isEditing
+        ? widget.editItem!['item_id']
+        : null;
     final itemInDb = await _viewModel.findItemByBarcode(
       barcode: result,
       isHistoryMode: _isHistoryMode,
@@ -370,8 +374,9 @@ class _AddItemPageState extends State<AddItemPage> {
 
     try {
       final String currentName = _nameController.text.trim();
-      final int? currentItemId =
-          widget.isEditing ? widget.editItem!['item_id'] : null;
+      final int? currentItemId = widget.isEditing
+          ? widget.editItem!['item_id']
+          : null;
 
       final bool nameExists = await _viewModel.itemNameExists(
         isHistoryMode: _isHistoryMode,
@@ -414,11 +419,9 @@ class _AddItemPageState extends State<AddItemPage> {
         log('Item: $mainItemData');
       } else {
         log('🖨️ข้อมูลที่บันทึก (โหมดเพิ่มใหม่)');
-        log('Saving Item: ${{
-          ...mainItemData,
-          'title_id': widget.titleId,
-          'history_id': widget.historyId,
-        }}');
+        log(
+          'Saving Item: ${{...mainItemData, 'title_id': widget.titleId, 'history_id': widget.historyId}}',
+        );
       }
       await _viewModel.saveItem(
         isEditing: widget.isEditing,
@@ -443,7 +446,7 @@ class _AddItemPageState extends State<AddItemPage> {
   }
 
   Future<void> _navigateToPromoEditor() async {
-    if (_isMovingToPromo) return; 
+    if (_isMovingToPromo) return;
     setState(() => _isMovingToPromo = true);
 
     final item = widget.editItem!;
@@ -473,16 +476,15 @@ class _AddItemPageState extends State<AddItemPage> {
       final result = await Navigator.push(
         context,
         MaterialPageRoute(
-          builder:
-              (context) => PromotionGroupEditorPage(
-                listId: listId,
-                listName: listName,
-                historyId: historyId,
-                isEditing: true,
-                editGroupId: newGroupId,
-                editGroupName: newGroupName,
-                editGroupType: newGroupType,
-              ),
+          builder: (context) => PromotionGroupEditorPage(
+            listId: listId,
+            listName: listName,
+            historyId: historyId,
+            isEditing: true,
+            editGroupId: newGroupId,
+            editGroupName: newGroupName,
+            editGroupType: newGroupType,
+          ),
         ),
       );
 
@@ -638,7 +640,9 @@ class _AddItemPageState extends State<AddItemPage> {
                 ),
               ),
               onPressed: () {
-                _viewModel.enableManualVoiceOverride(isEditing: widget.isEditing);
+                _viewModel.enableManualVoiceOverride(
+                  isEditing: widget.isEditing,
+                );
                 setState(() {
                   _updateInputLockState();
                 });
@@ -693,8 +697,9 @@ class _AddItemPageState extends State<AddItemPage> {
                 readOnly: !_isInputUnlocked,
                 decoration: InputDecoration(
                   filled: !_isInputUnlocked,
-                  fillColor:
-                      _isInputUnlocked ? Colors.transparent : Colors.grey[200],
+                  fillColor: _isInputUnlocked
+                      ? Colors.transparent
+                      : Colors.grey[200],
                   labelText: 'ราคา',
                   border: OutlineInputBorder(),
                 ),
@@ -708,8 +713,9 @@ class _AddItemPageState extends State<AddItemPage> {
                 readOnly: !_isInputUnlocked,
                 decoration: InputDecoration(
                   filled: !_isInputUnlocked,
-                  fillColor:
-                      _isInputUnlocked ? Colors.transparent : Colors.grey[200],
+                  fillColor: _isInputUnlocked
+                      ? Colors.transparent
+                      : Colors.grey[200],
                   labelText: 'จำนวน',
                   border: OutlineInputBorder(),
                 ),
@@ -783,12 +789,11 @@ class _AddItemPageState extends State<AddItemPage> {
               ElevatedButton(
                 onPressed: _isInputUnlocked ? _handleListenMain : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      _isInputUnlocked
-                          ? (_isListening
-                              ? const Color.fromARGB(255, 150, 150, 150)
-                              : Colors.red)
-                          : Colors.grey,
+                  backgroundColor: _isInputUnlocked
+                      ? (_isListening
+                            ? const Color.fromARGB(255, 150, 150, 150)
+                            : Colors.red)
+                      : Colors.grey,
                   foregroundColor: Colors.white,
                   shape: const CircleBorder(),
                   padding: const EdgeInsets.all(20),
@@ -846,7 +851,7 @@ class _AddItemPageState extends State<AddItemPage> {
               'assets/images/discount.png',
               width: 28,
               height: 28,
-              color: const Color(0xFF65558F), 
+              color: const Color(0xFF65558F),
             ),
             title: Text(
               'ย้ายไปกลุ่มโปรโมชัน',
@@ -856,17 +861,16 @@ class _AddItemPageState extends State<AddItemPage> {
               'สินค้านี้จะถูกย้ายออกจากรายการปกติ',
               style: GoogleFonts.kanit(),
             ),
-            trailing:
-                _isMovingToPromo
-                    ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    )
-                    : const Icon(
-                      Icons.keyboard_arrow_right,
-                      color: Color(0xFF65558F),
-                    ),
+            trailing: _isMovingToPromo
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  )
+                : const Icon(
+                    Icons.keyboard_arrow_right,
+                    color: Color(0xFF65558F),
+                  ),
             onTap: _isMovingToPromo ? null : _navigateToPromoEditor,
           ),
         ),
@@ -876,54 +880,98 @@ class _AddItemPageState extends State<AddItemPage> {
 
   Widget _buildActionButtons() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      height: 90,
-      decoration: BoxDecoration(
-        color: const Color(0xFF65558F),
-        boxShadow: [
-          BoxShadow(
-            color: const Color.fromARGB(255, 78, 65, 112).withOpacity(0.5),
-            blurRadius: 8,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min, // ให้ Column สูงเท่าที่จำเป็น
         children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.cancel),
-              label: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.redAccent,
-                side: const BorderSide(color: Color(0xFF65558F)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          // ปุ่มเพิ่มโปรโมชัน
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            color: const Color(0xFFF9F8FF), // ใช้สีเดียวกับพื้นหลัง Body ของคุณ
+            width: double.infinity,
+            child: SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () {
+                  // Logic ของปุ่มเพิ่มโปรโมชัน
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0025CC),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'เพิ่มโปรโมชัน',
+                  style: GoogleFonts.kanit(fontSize: 16),
+                ),
               ),
-              onPressed: () {
-                _clearAllFields();
-                Navigator.pop(context);
-              },
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.save),
-              label: Text('บันทึก', style: GoogleFonts.kanit(fontSize: 18)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFF65558F)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            height: 90,
+            decoration: BoxDecoration(
+              color: const Color(0xFF65558F),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color.fromARGB(
+                    255,
+                    78,
+                    65,
+                    112,
+                  ).withOpacity(0.5),
+                  blurRadius: 8,
+                  offset: const Offset(0, -3),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-              onPressed: _saveItemToDB,
+              ],
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.cancel),
+                    label: Text(
+                      'ยกเลิก',
+                      style: GoogleFonts.kanit(fontSize: 18),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.redAccent,
+                      side: const BorderSide(color: Color(0xFF65558F)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: () {
+                      _clearAllFields();
+                      Navigator.pop(context);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.save),
+                    label: Text(
+                      'บันทึก',
+                      style: GoogleFonts.kanit(fontSize: 18),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFF65558F)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: _saveItemToDB,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
