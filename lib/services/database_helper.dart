@@ -176,6 +176,39 @@ class DBHelper {
       'promo_type_name': 'อื่นๆ',
       'description': 'ประเภทโปรโมชันอื่นๆ',
     });
+    await _seedSamplePromotionTypesAndPromotions(db);
+  }
+
+  //ประเภท และโปร
+  Future<void> _seedSamplePromotionTypesAndPromotions(Database db) async {
+    const typeRows = <List<Object>>[
+      [1, 'ส่วนลดราคาสินค้า', 'โปรโมชันลดราคาที่ตัวสินค้าโดยตรง'],
+      [2, 'โปรโมชันจับคุู่และของแถม', 'โปรโมชันที่ต้องซื้อตามจำนวนหรือจับคู่ เช่น 1 แถม 1, ซื้อหลายชิ้นถูกกว่า, ชิ้นที่ 2 ราคาพิเศษ หรือแถมของ'],
+      [3, 'โปรโมชันแลกซื้อ', 'สิทธิ์ซื้อสินค้าในราคาพิเศษ เมื่อมียอดซื้อสินค้าครบตามที่กำหนด'],
+      [4, 'โปรโมชันเฉพาะสมาชิก', 'สิทธิพิเศษสำหรับสมาชิกร้านค้า รวมถึงสิทธิ์จากพาร์ทเนอร์'],
+      [5, 'สิทธิพิเศษการชำระเงิน', 'โปรโมชันจากช่องทางการจ่ายเงิน']
+    ];
+    for (final r in typeRows) {
+      await db.rawInsert(
+        'INSERT OR IGNORE INTO Promotion_Types (promo_type_id, promo_type_name, description) VALUES (?, ?, ?)',
+        r,
+      );
+    }
+
+    const promoRows = <List<Object>>[
+      [101, 'ตัวอย่าง: ป้ายราคาเต็ม/ลด', 'ระบุราคาเต็มและราคาหลังลดบนป้าย', 3],
+      [102, 'ตัวอย่าง: 1 แถม 1', 'ซื้อหนึ่งแถมหนึ่งในหมวดจับคู่', 4],
+      [103, 'ตัวอย่าง: แลกซื้อครบยอด', 'ซื้อครบ X บาท ได้สิทธิ์ซื้อสินค้าในราคาพิเศษ', 5],
+      [101, 'ตัวอย่าง: ป้ายราคาเต็ม/ลด', 'ระบุราคาเต็มและราคาหลังลดบนป้าย',3],
+      [102, 'ตัวอย่าง: 1 แถม 1', 'ซื้อหนึ่งแถมหนึ่งในหมวดจับคู่', 4],
+      [103, 'ตัวอย่าง: แลกซื้อครบยอด', 'ซื้อครบ X บาท ได้สิทธิ์ซื้อสินค้าในราคาพิเศษ', 5],
+    ];
+    for (final r in promoRows) {
+      await db.rawInsert(
+        'INSERT OR IGNORE INTO Promotions (promo_id, promo_name, description, promo_type_id) VALUES (?, ?, ?, ?)',
+        r,
+      );
+    }
   }
 
   Future<void> _migrateToV7(Database db) async {
