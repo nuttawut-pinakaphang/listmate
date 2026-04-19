@@ -1170,7 +1170,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                     DropdownButtonFormField<String>(
                       value: _selectedPromoType,
                       hint: Text(
-                        'ประเภทโปรโมชัน',
+                        'เลือกประเภทโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
                       ),
                       items: _promoTypes.map((String type) {
@@ -1194,14 +1194,14 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       },
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
-                        labelText: 'โปรโมชัน',
+                        labelText: 'ประเภทโปรโมชัน',
                       ),
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       value: _selectedPromoType,
                       hint: Text(
-                        'ประเภทโปรโมชัน',
+                        'เลือกโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
                       ),
                       items: _promoTypes.map((String type) {
