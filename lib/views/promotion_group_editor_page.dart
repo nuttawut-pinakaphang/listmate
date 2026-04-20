@@ -47,7 +47,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   bool get _isInputUnlocked => _viewModel.isInputUnlocked;
   String get _promoGroupId => _viewModel.promoGroupId;
   String? get _selectedPromoType => _viewModel.selectedPromoType;
-  List<String> get _promoTypes => _viewModel.promoTypes;
+  int? get _selectedCatalogPromoId => _viewModel.selectedCatalogPromoId;
+  List<Map<String, dynamic>> get _promotionTypes => _viewModel.promotionTypes;
+  List<Map<String, dynamic>> get _availablePromotions =>
+      _viewModel.availablePromotions;
   bool get _isHistoryMode => _viewModel.isHistoryMode;
   bool get _isLoading => _viewModel.isLoading;
 
@@ -76,6 +79,17 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       setState(() {
         _hasChanges = false;
       });
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _viewModel.loadPromotionCatalog(
+        promoGroupIdIfEditing:
+            widget.isEditing && widget.editGroupId != null
+                ? widget.editGroupId
+                : null,
+        initialTypeName: widget.editGroupType,
+      );
+      if (mounted) setState(() {});
     });
   }
 
@@ -1173,17 +1187,20 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         'เลือกประเภทโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
                       ),
-                      items: _promoTypes.map((String type) {
-                        return DropdownMenuItem<String>(
-                          value: type,
-                          child: Text(type, style: GoogleFonts.kanit()),
-                        );
-                      }).toList(),
-                      onChanged: (String? newValue) {
+                      items:
+                          _promotionTypes.map((Map<String, dynamic> row) {
+                            final name = row['promo_type_name'] as String;
+                            return DropdownMenuItem<String>(
+                              value: name,
+                              child: Text(name, style: GoogleFonts.kanit()),
+                            );
+                          }).toList(),
+                      onChanged: (String? newValue) async {
                         if (newValue != null) {
-                          setState(() {
-                            _viewModel.setPromoType(newValue);
-                          });
+                          await _viewModel.setPromoTypeAndLoadPromotions(
+                            newValue,
+                          );
+                          if (mounted) setState(() {});
                         }
                       },
                       validator: (value) {
@@ -1198,28 +1215,33 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      value: _selectedPromoType,
+                    DropdownButtonFormField<int>(
+                      value: _selectedCatalogPromoId,
                       hint: Text(
                         'เลือกโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
                       ),
-                      items: _promoTypes.map((String type) {
-                        return DropdownMenuItem<String>(
-                          value: type,
-                          child: Text(type, style: GoogleFonts.kanit()),
-                        );
-                      }).toList(),
-                      onChanged: (String? newValue) {
-                        if (newValue != null) {
-                          setState(() {
-                            _viewModel.setPromoType(newValue);
-                          });
-                        }
-                      },
+                      items:
+                          _availablePromotions.map((Map<String, dynamic> row) {
+                            final id = row['promo_id'] as int;
+                            final label = row['promo_name'] as String? ?? '';
+                            return DropdownMenuItem<int>(
+                              value: id,
+                              child: Text(label, style: GoogleFonts.kanit()),
+                            );
+                          }).toList(),
+                      onChanged:
+                          _availablePromotions.isEmpty
+                              ? null
+                              : (int? newValue) {
+                                setState(() {
+                                  _viewModel.setCatalogPromoId(newValue);
+                                });
+                              },
                       validator: (value) {
+                        if (_availablePromotions.isEmpty) return null;
                         if (value == null) {
-                          return 'กรุณาเลือกประเภทโปรโมชัน';
+                          return 'กรุณาเลือกโปรโมชัน';
                         }
                         return null;
                       },
@@ -1355,9 +1377,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 backgroundColor: const Color(0xFF65558F),
                 foregroundColor: Colors.white,
                 label: 'สแกนบาร์โค้ด',
-                onTap: (_isGroupNameEmpty || _selectedPromoType == null)
-                    ? null
-                    : _scanAndShowDialog,
+                onTap: !_isInputUnlocked ? null : _scanAndShowDialog,
               ),
               SpeedDialChild(
                 child: Image.asset(
@@ -1369,9 +1389,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 backgroundColor: const Color(0xFF65558F),
                 foregroundColor: Colors.white,
                 label: 'ไม่มีบาร์โค้ด',
-                onTap: (_isGroupNameEmpty || _selectedPromoType == null)
-                    ? null
-                    : _showNoBarcodeDialog,
+                onTap: !_isInputUnlocked ? null : _showNoBarcodeDialog,
               ),
             ],
           ),

@@ -5,7 +5,7 @@ import 'package:path/path.dart';
 class DBHelper {
   static Database? _db;
   static const String dbName = 'shopping.db';
-  static const int dbVersion = 7;
+  static const int dbVersion = 8;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -83,6 +83,9 @@ class DBHelper {
         if (oldVersion < 7) {
           await _migrateToV7(db);
         }
+        if (oldVersion < 8) {
+          await _migrateToV8(db);
+        }
       },
     );
   }
@@ -132,6 +135,8 @@ class DBHelper {
         promo_group_id TEXT PRIMARY KEY,
         list_id INTEGER NOT NULL,
         promo_group_name TEXT,
+        display_name TEXT NOT NULL DEFAULT '',
+        condition_value TEXT NOT NULL DEFAULT '',
         promo_id INTEGER NOT NULL,
         FOREIGN KEY (list_id) REFERENCES Title(title_id) ON DELETE CASCADE,
         FOREIGN KEY (promo_id) REFERENCES Promotions(promo_id) ON DELETE CASCADE
@@ -168,14 +173,15 @@ class DBHelper {
         FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE
       )
     ''');
-    await db.insert('Promotion_Types', {
-      'promo_type_name': '1 แถม 1',
-      'description': 'ซื้อหนึ่งแถมหนึ่ง',
-    });
-    await db.insert('Promotion_Types', {
-      'promo_type_name': 'อื่นๆ',
-      'description': 'ประเภทโปรโมชันอื่นๆ',
-    });
+    // เคย seed ประเภท 1 แถม 1 / อื่นๆ ที่นี่ — ชน promo_type_id 1–2 กับ _seedSamplePromotionTypesAndPromotions
+    // await db.insert('Promotion_Types', {
+    //   'promo_type_name': '1 แถม 1',
+    //   'description': 'ซื้อหนึ่งแถมหนึ่ง',
+    // });
+    // await db.insert('Promotion_Types', {
+    //   'promo_type_name': 'อื่นๆ',
+    //   'description': 'ประเภทโปรโมชันอื่นๆ',
+    // });
     await _seedSamplePromotionTypesAndPromotions(db);
   }
 
@@ -183,7 +189,7 @@ class DBHelper {
   Future<void> _seedSamplePromotionTypesAndPromotions(Database db) async {
     const typeRows = <List<Object>>[
       [1, 'ส่วนลดราคาสินค้า', 'โปรโมชันลดราคาที่ตัวสินค้าโดยตรง'],
-      [2, 'โปรโมชันจับคุู่และของแถม', 'โปรโมชันที่ต้องซื้อตามจำนวนหรือจับคู่ เช่น 1 แถม 1, ซื้อหลายชิ้นถูกกว่า, ชิ้นที่ 2 ราคาพิเศษ หรือแถมของ'],
+      [2, 'โปรโมชันจับคู่และของแถม', 'โปรโมชันที่ต้องซื้อตามจำนวนหรือจับคู่ เช่น 1 แถม 1, ซื้อหลายชิ้นถูกกว่า, ชิ้นที่ 2 ราคาพิเศษ หรือแถมของ'],
       [3, 'โปรโมชันแลกซื้อ', 'สิทธิ์ซื้อสินค้าในราคาพิเศษ เมื่อมียอดซื้อสินค้าครบตามที่กำหนด'],
       [4, 'โปรโมชันเฉพาะสมาชิก', 'สิทธิพิเศษสำหรับสมาชิกร้านค้า รวมถึงสิทธิ์จากพาร์ทเนอร์'],
       [5, 'ลดทั้งใบเสร็จ', 'โปรโมชันลดราคาทั้งใบเสร็จ']
@@ -209,11 +215,10 @@ class DBHelper {
       [204, 'ราคาพิเศษเมื่อเป็นเซต', '-', 2],
       [205, 'ชิ้นถัดไปในราคาพิเศษ', '-', 2],
       [301, 'สิทธิ์แลกซื้อสินค้าในราคาพิเศษ', '-',3],
-      [302, 'แลกซื้อฟรีเมื่อซื้อครบจำนวณ', '-',3],
-      [302, 'แลกซื้อฟรีเมื่อซื้อครบราคา', '-',3],
+      [302, 'แลกซื้อฟรีเมื่อซื้อครบจำนวน', '-',3],
+      [303, 'แลกซื้อฟรีเมื่อซื้อครบราคา', '-',3],
       [401, 'ราคาพิเศษสำหรับสมาชิก', '-', 4],
       [402, 'ลดราคาสินค้าสำหรับสมาชิก', '-', 4],
-      [403, 'ลดราคาสินค้าสำหรับสมาชิก', '-', 4],
       [501, 'ลดราคาเมื่อซื้อครบจำนวน (ชิ้น)', '-', 5],
       [502, 'ลดราคาเมื่อซื้อครบจำนวน (ราคา)', '-', 5],
       [503, 'ลดราคาจากเงื่อนไขอื่นๆ', 'ลดราคาจากเงื่อนไขอื่นๆ เช่น สิทธิพิเศษสำหรับสมาชิกร้านค้า สิทธิ์จากพาร์ทเนอร์ และช่องทางการชำระเงิน', 5],
@@ -393,6 +398,26 @@ class DBHelper {
     await db.execute('PRAGMA foreign_keys = ON');
   }
 
+  Future<void> _migrateToV8(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(Promotion_Groups)');
+    final columnNames = columns
+        .map((c) => (c['name'] as String?) ?? '')
+        .where((name) => name.isNotEmpty)
+        .toSet();
+
+    if (!columnNames.contains('display_name')) {
+      await db.execute(
+        "ALTER TABLE Promotion_Groups ADD COLUMN display_name TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (!columnNames.contains('condition_value')) {
+      await db.execute(
+        "ALTER TABLE Promotion_Groups ADD COLUMN condition_value TEXT NOT NULL DEFAULT ''",
+      );
+    }
+
+  }
+
   int _intFromDb(dynamic v) {
     if (v == null) return 0;
     if (v is int) return v;
@@ -428,11 +453,21 @@ class DBHelper {
     });
   }
 
+  String _promotionDescriptionForSave(
+    String type,
+    String? catalogPromoLabel,
+  ) {
+    final label = catalogPromoLabel?.trim();
+    if (label == null || label.isEmpty) return type;
+    return '$type | $label';
+  }
+
   Future<int> _ensurePromotionForGroup(
     DatabaseExecutor txn, {
     required String groupId,
     required String groupName,
     required String type,
+    String? catalogPromoLabel,
   }) async {
     final existing = await txn.query(
       'Promotion_Groups',
@@ -442,13 +477,14 @@ class DBHelper {
       limit: 1,
     );
     final typeId = await _getPromoTypeIdByName(txn, type);
+    final desc = _promotionDescriptionForSave(type, catalogPromoLabel);
     if (existing.isNotEmpty) {
       final pid = existing.first['promo_id'] as int;
       await txn.update(
         'Promotions',
         {
           'promo_name': groupName,
-          'description': type,
+          'description': desc,
           'promo_type_id': typeId,
         },
         where: 'promo_id = ?',
@@ -458,7 +494,7 @@ class DBHelper {
     }
     return await txn.insert('Promotions', {
       'promo_name': groupName,
-      'description': type,
+      'description': desc,
       'promo_type_id': typeId,
     });
   }
@@ -682,6 +718,36 @@ class DBHelper {
     );
   }
 
+  Future<List<Map<String, dynamic>>> getAllPromotionTypes() async {
+    final db = await database;
+    return db.query('Promotion_Types', orderBy: 'promo_type_id ASC');
+  }
+
+  Future<List<Map<String, dynamic>>> getPromotionsByTypeId(
+    int promoTypeId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'Promotions',
+      where: 'promo_type_id = ?',
+      whereArgs: [promoTypeId],
+      orderBy: 'promo_id ASC',
+    );
+  }
+
+  Future<int?> getPromoIdForPromotionGroup(String promoGroupId) async {
+    final db = await database;
+    final r = await db.query(
+      'Promotion_Groups',
+      columns: ['promo_id'],
+      where: 'promo_group_id = ?',
+      whereArgs: [promoGroupId],
+      limit: 1,
+    );
+    if (r.isEmpty) return null;
+    return r.first['promo_id'] as int?;
+  }
+
   //ดึงกลุ่มโปรโมชันทั้งหมดใน List
   Future<List<Map<String, dynamic>>> getPromotionGroups(int listId) async {
     final db = await database;
@@ -706,6 +772,7 @@ class DBHelper {
     required int listId,
     required String name,
     required String type,
+    String? catalogPromoLabel,
   }) async {
     final db = await database;
     await db.transaction((txn) async {
@@ -714,6 +781,7 @@ class DBHelper {
         groupId: groupId,
         groupName: name,
         type: type,
+        catalogPromoLabel: catalogPromoLabel,
       );
       await txn.insert(
         'Promotion_Groups',
@@ -721,6 +789,10 @@ class DBHelper {
           'promo_group_id': groupId,
           'list_id': listId,
           'promo_group_name': name,
+          'display_name': '',
+          'condition_value': '',
+          //'display_name': displayName,
+          //'condition_value': conditionValue,
           'promo_id': promoId,
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
@@ -822,8 +894,9 @@ class DBHelper {
     String promoGroupName,
     String promoType,
     int titleId,
-    int? historyId,
-  ) async {
+    int? historyId, {
+    String? catalogPromoLabel,
+  }) async {
     final db = await database;
     await db.transaction((txn) async {
       String subWhere;
@@ -878,11 +951,12 @@ class DBHelper {
       if (prow.isNotEmpty) {
         final pid = prow.first['promo_id'] as int;
         final typeId = await _getPromoTypeIdByName(txn, promoType);
+        final desc = _promotionDescriptionForSave(promoType, catalogPromoLabel);
         await txn.update(
           'Promotions',
           {
             'promo_name': promoGroupName,
-            'description': promoType,
+            'description': desc,
             'promo_type_id': typeId,
           },
           where: 'promo_id = ?',
