@@ -25,6 +25,7 @@ class PromotionRepository {
     required int listId,
     required String name,
     required String type,
+    int? selectedCatalogPromoId,
     String? catalogPromoLabel,
   }) =>
       _dbHelper.createOrUpdatePromotionGroup(
@@ -32,6 +33,7 @@ class PromotionRepository {
         listId: listId,
         name: name,
         type: type,
+        selectedCatalogPromoId: selectedCatalogPromoId,
         catalogPromoLabel: catalogPromoLabel,
       );
 
@@ -60,6 +62,7 @@ class PromotionRepository {
     String type,
     int listId,
     int? historyId, {
+    int? selectedCatalogPromoId,
     String? catalogPromoLabel,
   }) =>
       _dbHelper.savePromoItems(
@@ -69,6 +72,7 @@ class PromotionRepository {
         type,
         listId,
         historyId,
+        selectedCatalogPromoId: selectedCatalogPromoId,
         catalogPromoLabel: catalogPromoLabel,
       );
 

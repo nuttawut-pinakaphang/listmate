@@ -126,7 +126,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                   itemBuilder: (context, index) {
                     final group = _viewModel.promotionGroups[index];
                     final String groupName = group['name'] ?? 'ไม่มีชื่อกลุ่ม';
-                    final String groupType = group['type'] ?? 'N/A';
+                    final String groupType = group['promo_name'] ?? 'N/A';
 
                     return Card(
                       elevation: 2,

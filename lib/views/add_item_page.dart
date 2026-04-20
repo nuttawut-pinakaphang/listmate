@@ -415,10 +415,10 @@ class _AddItemPageState extends State<AddItemPage> {
         mainItemData['title_id'] = originalItem['title_id'];
         mainItemData['history_id'] = originalItem['history_id'];
 
-        log('🖨️ ข้อมูลที่บันทึก (โหมดแก้ไข)');
+        log('ข้อมูลที่บันทึก (โหมดแก้ไข)');
         log('Item: $mainItemData');
       } else {
-        log('🖨️ข้อมูลที่บันทึก (โหมดเพิ่มใหม่)');
+        log('ข้อมูลที่บันทึก (โหมดเพิ่มใหม่)');
         log(
           'Saving Item: ${{...mainItemData, 'title_id': widget.titleId, 'history_id': widget.historyId}}',
         );

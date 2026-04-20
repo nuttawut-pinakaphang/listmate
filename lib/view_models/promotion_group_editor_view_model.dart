@@ -349,6 +349,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       listId: listId,
       name: groupName,
       type: selectedPromoTypeName,
+      selectedCatalogPromoId: selectedCatalogPromoId,
       catalogPromoLabel: catalogLabel,
     );
 
@@ -364,6 +365,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       selectedPromoTypeName,
       listId,
       historyId,
+      selectedCatalogPromoId: selectedCatalogPromoId,
       catalogPromoLabel: catalogLabel,
     );
 

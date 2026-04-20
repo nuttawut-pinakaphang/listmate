@@ -462,6 +462,15 @@ class DBHelper {
     return '$type | $label';
   }
 
+  String _promotionNameForSave(
+    String fallbackName,
+    String? catalogPromoLabel,
+  ) {
+    final label = catalogPromoLabel?.trim();
+    if (label == null || label.isEmpty) return fallbackName;
+    return label;
+  }
+
   Future<int> _ensurePromotionForGroup(
     DatabaseExecutor txn, {
     required String groupId,
@@ -478,12 +487,13 @@ class DBHelper {
     );
     final typeId = await _getPromoTypeIdByName(txn, type);
     final desc = _promotionDescriptionForSave(type, catalogPromoLabel);
+    final promoName = _promotionNameForSave(groupName, catalogPromoLabel);
     if (existing.isNotEmpty) {
       final pid = existing.first['promo_id'] as int;
       await txn.update(
         'Promotions',
         {
-          'promo_name': groupName,
+          'promo_name': promoName,
           'description': desc,
           'promo_type_id': typeId,
         },
@@ -493,7 +503,7 @@ class DBHelper {
       return pid;
     }
     return await txn.insert('Promotions', {
-      'promo_name': groupName,
+      'promo_name': promoName,
       'description': desc,
       'promo_type_id': typeId,
     });
@@ -520,6 +530,7 @@ class DBHelper {
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
+      COALESCE(pr.promo_name, '') AS promo_name,
       COALESCE(pt.promo_type_name, '') AS promo_type
     $_sqlItemsHydratedFrom
   ''';
@@ -537,6 +548,7 @@ class DBHelper {
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
+      COALESCE(pr.promo_name, '') AS promo_name,
       COALESCE(pt.promo_type_name, '') AS promo_type,
       t.title AS title
     FROM Items i
@@ -751,19 +763,21 @@ class DBHelper {
   //ดึงกลุ่มโปรโมชันทั้งหมดใน List
   Future<List<Map<String, dynamic>>> getPromotionGroups(int listId) async {
     final db = await database;
-    final rows = await db.query(
-      'Promotion_Groups',
-      where: 'list_id = ?',
-      whereArgs: [listId],
+    final rows = await db.rawQuery(
+      '''
+      SELECT
+        g.*,
+        g.promo_group_name AS name,
+        COALESCE(pr.promo_name, '') AS promo_name,
+        COALESCE(pt.promo_type_name, '') AS type
+      FROM Promotion_Groups g
+      LEFT JOIN Promotions pr ON pr.promo_id = g.promo_id
+      LEFT JOIN Promotion_Types pt ON pt.promo_type_id = pr.promo_type_id
+      WHERE g.list_id = ?
+      ''',
+      [listId],
     );
-    return rows
-        .map(
-          (r) => {
-            ...r,
-            'name': r['promo_group_name'],
-          },
-        )
-        .toList();
+    return rows;
   }
 
   //สร้างหรืออัปเดตกลุ่ม
@@ -772,16 +786,32 @@ class DBHelper {
     required int listId,
     required String name,
     required String type,
+    int? selectedCatalogPromoId,
     String? catalogPromoLabel,
   }) async {
     final db = await database;
     await db.transaction((txn) async {
-      final promoId = await _ensurePromotionForGroup(
-        txn,
-        groupId: groupId,
-        groupName: name,
-        type: type,
-        catalogPromoLabel: catalogPromoLabel,
+      final promoId =
+          selectedCatalogPromoId ??
+          await _ensurePromotionForGroup(
+            txn,
+            groupId: groupId,
+            groupName: name,
+            type: type,
+            catalogPromoLabel: catalogPromoLabel,
+          );
+      final typeId = await _getPromoTypeIdByName(txn, type);
+      final desc = _promotionDescriptionForSave(type, catalogPromoLabel);
+      final promoName = _promotionNameForSave(name, catalogPromoLabel);
+      await txn.update(
+        'Promotions',
+        {
+          'promo_name': promoName,
+          'description': desc,
+          'promo_type_id': typeId,
+        },
+        where: 'promo_id = ?',
+        whereArgs: [promoId],
       );
       await txn.insert(
         'Promotion_Groups',
@@ -895,6 +925,7 @@ class DBHelper {
     String promoType,
     int titleId,
     int? historyId, {
+    int? selectedCatalogPromoId,
     String? catalogPromoLabel,
   }) async {
     final db = await database;
@@ -937,7 +968,10 @@ class DBHelper {
 
       await txn.update(
         'Promotion_Groups',
-        {'promo_group_name': promoGroupName},
+        {
+          'promo_group_name': promoGroupName,
+          if (selectedCatalogPromoId != null) 'promo_id': selectedCatalogPromoId,
+        },
         where: 'promo_group_id = ?',
         whereArgs: [promoGroupId],
       );
@@ -948,14 +982,20 @@ class DBHelper {
         whereArgs: [promoGroupId],
         limit: 1,
       );
-      if (prow.isNotEmpty) {
-        final pid = prow.first['promo_id'] as int;
+      if (prow.isNotEmpty || selectedCatalogPromoId != null) {
+        final pid =
+            selectedCatalogPromoId ??
+            (prow.first['promo_id'] as int);
         final typeId = await _getPromoTypeIdByName(txn, promoType);
         final desc = _promotionDescriptionForSave(promoType, catalogPromoLabel);
+        final promoName = _promotionNameForSave(
+          promoGroupName,
+          catalogPromoLabel,
+        );
         await txn.update(
           'Promotions',
           {
-            'promo_name': promoGroupName,
+            'promo_name': promoName,
             'description': desc,
             'promo_type_id': typeId,
           },

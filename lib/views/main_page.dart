@@ -507,6 +507,13 @@ class _MainPageState extends State<MainPage>
     final bool hasPromo = item['promotion'] == 1;
     final int itemId = item['item_id'];
     final String promo_group_name = item['promo_group_name'] ?? 'โปรโมชัน';
+    final String promoName = (item['promo_name'] as String?)?.trim() ?? '';
+    final String promoLabel =
+        promoName.isNotEmpty
+        ? promoName
+        : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
+              ? (item['promo_type'] as String).trim()
+              : 'โปรโมชัน');
     final bool isCheckedOut = (item['is_checked_out'] as int?) == 1;
 
     return ExpansionTile(
@@ -558,7 +565,7 @@ class _MainPageState extends State<MainPage>
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      '*1 แถม 1 ($promo_group_name)',
+                      '*$promoLabel ($promo_group_name)',
                       style: GoogleFonts.kanit(
                         fontSize: 13,
                         color: isCheckedOut ? Colors.grey[600] : Colors.red,

@@ -29,7 +29,58 @@ class PromotionResult {
   });
 }
 
-PromotionResult calculateBogoForGroup(List<CartItem> items) {
+PromotionResult _calculatePromotionByPromoId(
+  int? promoId,
+  List<CartItem> items,
+) {
+  switch (promoId) {
+    case 101:
+      return _noDiscountResultFromCart(items);
+    case 102:
+      return _noDiscountResultFromCart(items);
+    case 103:
+      return _noDiscountResultFromCart(items);
+    case 104:
+      return _noDiscountResultFromCart(items);
+    case 105:
+      return _noDiscountResultFromCart(items);
+    case 106:
+      return _noDiscountResultFromCart(items);
+    case 200:// ซื้อ 1 แถม 1
+      return _calculateBogoForGroup(items);
+    case 201:
+      return _noDiscountResultFromCart(items);
+    case 202:
+      return _noDiscountResultFromCart(items);
+    case 203:
+      return _noDiscountResultFromCart(items);
+    case 204:
+      return _noDiscountResultFromCart(items);
+    case 205:
+      return _noDiscountResultFromCart(items);
+    case 301:
+      return _noDiscountResultFromCart(items);
+    case 302:
+      return _noDiscountResultFromCart(items);
+    case 303:
+      return _noDiscountResultFromCart(items);
+    case 401:
+      return _noDiscountResultFromCart(items);
+    case 402:
+      return _noDiscountResultFromCart(items);
+    case 501:
+      return _noDiscountResultFromCart(items);
+    case 502:
+      return _noDiscountResultFromCart(items); //สินค้าปกติ
+    case 503:
+      return _calculatePlaceholderPromotion(items, promoId: promoId);
+    default:
+      return _noDiscountResultFromCart(items);
+  }
+}
+
+//200 ซื้อ 1 แถม 1
+PromotionResult _calculateBogoForGroup(List<CartItem> items) {
   double totalBeforeDiscount = 0;
   int totalQuantity = 0;//จํานวนสินค้าทั้งหมด
   for (var item in items) {
@@ -86,6 +137,28 @@ PromotionResult calculateBogoForGroup(List<CartItem> items) {
   );
 }
 
+PromotionResult _calculatePlaceholderPromotion(
+  List<CartItem> items, {
+  required int? promoId,
+}) {
+  // TODO: Implement each promotion rule by promoId.
+  // Keep as no discount for now so app behavior remains safe.
+  return _noDiscountResultFromCart(items);
+}
+
+PromotionResult _noDiscountResultFromCart(List<CartItem> items) {
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: 0,
+    netTotal: totalBeforeDiscount,
+    discountDetails: [],
+  );
+}
+
 Map<String, dynamic> calculateTotals(
   List<Map<String, dynamic>> allItems,
   List<Map<String, dynamic>> allGroups,
@@ -96,11 +169,13 @@ Map<String, dynamic> calculateTotals(
       []; //เก็บชื่อสินค้าที่ลด
 
   final Map<String, Map<String, dynamic>> promoDetailsMap = {};
+  final Map<String, int?> promoIdByGroupId = {};
   for (var group in allGroups) {
     final String groupId = group['promo_group_id'].toString();
     final String groupName =
         group['promo_group_name'] ?? group['name'] ?? 'ส่วนลดโปรโมชัน';
     promoDetailsMap[groupId] = {'name': groupName, 'discount': 0.0};
+    promoIdByGroupId[groupId] = group['promo_id'] as int?;
   }
 
   final groupedByPromo = groupBy(allItems, (item) {
@@ -128,7 +203,10 @@ Map<String, dynamic> calculateTotals(
               )
               .toList();
 
-      final promoResult = calculateBogoForGroup(cartItems); //คืนชื่อสินค้าที่ลด
+      final promoResult = _calculatePromotionByPromoId(
+        promoIdByGroupId[groupId],
+        cartItems,
+      );
 
       totalBeforeDiscount += promoResult.totalBeforeDiscount;
       totalDiscount += promoResult.totalDiscount;
