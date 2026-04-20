@@ -33,7 +33,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   bool isLoading = false;
 
   late String promoGroupId;
-  String? selectedPromoType;
+  int? selectedPromoTypeId;
   int? selectedCatalogPromoId;
   int? autoEditItemId;
 
@@ -57,10 +57,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (isEditing && editGroupId != null) {
       promoGroupId = editGroupId;
       // ประเภทตั้งจาก loadPromotionCatalog(initialTypeName: …) หลังโหลดตาราง
-      selectedPromoType = null;
+      selectedPromoTypeId = null;
     } else {
       promoGroupId = DateTime.now().millisecondsSinceEpoch.toString();
-      selectedPromoType = null;
+      selectedPromoTypeId = null;
     }
     updateInputLockState();
     notifyListeners();
@@ -74,7 +74,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
     final typeName = (initialTypeName ?? '').trim();
     if (typeName.isNotEmpty) {
-      selectedPromoType = typeName;
+      selectedPromoTypeId = _findPromoTypeIdByName(typeName);
       await _reloadPromotionsForSelectedType();
       if (promoGroupIdIfEditing != null) {
         final pid = await _promotionRepository.getPromoIdForPromotionGroup(
@@ -93,8 +93,8 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setPromoTypeAndLoadPromotions(String? typeName) async {
-    selectedPromoType = typeName;
+  Future<void> setPromoTypeAndLoadPromotions(int? promoTypeId) async {
+    selectedPromoTypeId = promoTypeId;
     selectedCatalogPromoId = null;
     await _reloadPromotionsForSelectedType();
     hasChanges = true;
@@ -103,26 +103,35 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   }
 
   Future<void> _reloadPromotionsForSelectedType() async {
-    final name = (selectedPromoType ?? '').trim();
-    if (name.isEmpty) {
+    final promoTypeId = selectedPromoTypeId;
+    if (promoTypeId == null) {
       availablePromotions = [];
       return;
     }
-    Map<String, dynamic>? typeRow;
-    for (final r in promotionTypes) {
-      if ((r['promo_type_name'] as String?) == name) {
-        typeRow = r;
-        break;
+    availablePromotions = await _promotionRepository.getPromotionsByTypeId(
+      promoTypeId,
+    );
+  }
+
+  int? _findPromoTypeIdByName(String typeName) {
+    for (final row in promotionTypes) {
+      final name = (row['promo_type_name'] as String?)?.trim() ?? '';
+      if (name == typeName) {
+        return row['promo_type_id'] as int?;
       }
     }
-    if (typeRow == null) {
-      availablePromotions = [];
-      return;
+    return null;
+  }
+
+  String? _selectedPromoTypeName() {
+    final promoTypeId = selectedPromoTypeId;
+    if (promoTypeId == null) return null;
+    for (final row in promotionTypes) {
+      if (row['promo_type_id'] == promoTypeId) {
+        return row['promo_type_name'] as String?;
+      }
     }
-    final tid = typeRow['promo_type_id'] as int;
-    availablePromotions = await _promotionRepository.getPromotionsByTypeId(
-      tid,
-    );
+    return null;
   }
 
   void setCatalogPromoId(int? promoId) {
@@ -143,8 +152,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   void updateInputLockState() {
     final typeOk =
         !isGroupNameEmpty &&
-        selectedPromoType != null &&
-        selectedPromoType!.trim().isNotEmpty;
+        selectedPromoTypeId != null;
     final promoOk =
         availablePromotions.isEmpty || selectedCatalogPromoId != null;
     isInputUnlocked = typeOk && promoOk;
@@ -279,7 +287,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'promotion': 1,
         'promo_group_id': promoGroupId,
         'promo_group_name': promoGroupName,
-        'promo_type': selectedPromoType,
+        'promo_type': _selectedPromoTypeName(),
       });
     }
     hasChanges = true;
@@ -291,7 +299,8 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required int listId,
     required int? historyId,
   }) async {
-    if (selectedPromoType == null || selectedPromoType!.trim().isEmpty) {
+    final selectedPromoTypeName = _selectedPromoTypeName();
+    if (selectedPromoTypeName == null || selectedPromoTypeName.trim().isEmpty) {
       return const SavePromotionGroupResult.error(
         'ข้อมูลไม่ครบ',
         'กรุณาเลือกประเภทโปรโมชัน',
@@ -339,20 +348,20 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       groupId: promoGroupId,
       listId: listId,
       name: groupName,
-      type: selectedPromoType!,
+      type: selectedPromoTypeName,
       catalogPromoLabel: catalogLabel,
     );
 
     for (var i = 0; i < itemsInGroup.length; i++) {
       itemsInGroup[i]['promo_group_name'] = groupName;
-      itemsInGroup[i]['promo_type'] = selectedPromoType;
+      itemsInGroup[i]['promo_type'] = selectedPromoTypeName;
     }
 
     await _promotionRepository.savePromoItems(
       itemsInGroup,
       promoGroupId,
       groupName,
-      selectedPromoType!,
+      selectedPromoTypeName,
       listId,
       historyId,
       catalogPromoLabel: catalogLabel,

@@ -46,7 +46,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   set _hasChanges(bool value) => _viewModel.hasChanges = value;
   bool get _isInputUnlocked => _viewModel.isInputUnlocked;
   String get _promoGroupId => _viewModel.promoGroupId;
-  String? get _selectedPromoType => _viewModel.selectedPromoType;
+  int? get _selectedPromoTypeId => _viewModel.selectedPromoTypeId;
   int? get _selectedCatalogPromoId => _viewModel.selectedCatalogPromoId;
   List<Map<String, dynamic>> get _promotionTypes => _viewModel.promotionTypes;
   List<Map<String, dynamic>> get _availablePromotions =>
@@ -1181,21 +1181,22 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      value: _selectedPromoType,
+                    DropdownButtonFormField<int>(
+                      value: _selectedPromoTypeId,
                       hint: Text(
                         'เลือกประเภทโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
                       ),
                       items:
                           _promotionTypes.map((Map<String, dynamic> row) {
+                            final id = row['promo_type_id'] as int;
                             final name = row['promo_type_name'] as String;
-                            return DropdownMenuItem<String>(
-                              value: name,
+                            return DropdownMenuItem<int>(
+                              value: id,
                               child: Text(name, style: GoogleFonts.kanit()),
                             );
                           }).toList(),
-                      onChanged: (String? newValue) async {
+                      onChanged: (int? newValue) async {
                         if (newValue != null) {
                           await _viewModel.setPromoTypeAndLoadPromotions(
                             newValue,
@@ -1214,42 +1215,44 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         labelText: 'ประเภทโปรโมชัน',
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<int>(
-                      value: _selectedCatalogPromoId,
-                      hint: Text(
-                        'เลือกโปรโมชัน',
-                        style: GoogleFonts.kanit(color: Colors.grey[600]),
+                    if (_selectedPromoTypeId != null) ...[
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        value: _selectedCatalogPromoId,
+                        hint: Text(
+                          'เลือกโปรโมชัน',
+                          style: GoogleFonts.kanit(color: Colors.grey[600]),
+                        ),
+                        items:
+                            _availablePromotions.map((Map<String, dynamic> row) {
+                              final id = row['promo_id'] as int;
+                              final label = row['promo_name'] as String? ?? '';
+                              return DropdownMenuItem<int>(
+                                value: id,
+                                child: Text(label, style: GoogleFonts.kanit()),
+                              );
+                            }).toList(),
+                        onChanged:
+                            _availablePromotions.isEmpty
+                                ? null
+                                : (int? newValue) {
+                                  setState(() {
+                                    _viewModel.setCatalogPromoId(newValue);
+                                  });
+                                },
+                        validator: (value) {
+                          if (_availablePromotions.isEmpty) return null;
+                          if (value == null) {
+                            return 'กรุณาเลือกโปรโมชัน';
+                          }
+                          return null;
+                        },
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          labelText: 'โปรโมชัน',
+                        ),
                       ),
-                      items:
-                          _availablePromotions.map((Map<String, dynamic> row) {
-                            final id = row['promo_id'] as int;
-                            final label = row['promo_name'] as String? ?? '';
-                            return DropdownMenuItem<int>(
-                              value: id,
-                              child: Text(label, style: GoogleFonts.kanit()),
-                            );
-                          }).toList(),
-                      onChanged:
-                          _availablePromotions.isEmpty
-                              ? null
-                              : (int? newValue) {
-                                setState(() {
-                                  _viewModel.setCatalogPromoId(newValue);
-                                });
-                              },
-                      validator: (value) {
-                        if (_availablePromotions.isEmpty) return null;
-                        if (value == null) {
-                          return 'กรุณาเลือกโปรโมชัน';
-                        }
-                        return null;
-                      },
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                        labelText: 'โปรโมชัน',
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
