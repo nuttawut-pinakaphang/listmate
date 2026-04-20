@@ -436,7 +436,7 @@ class _AddItemPageState extends State<AddItemPage> {
         Navigator.pop(context, true);
       }
     } catch (e) {
-      log('❌ เกิดข้อผิดพลาดในการบันทึก: $e');
+      log('เกิดข้อผิดพลาดในการบันทึก: $e');
       if (mounted) {
         ScaffoldMessenger.of(
           context,

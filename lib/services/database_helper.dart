@@ -447,10 +447,7 @@ class DBHelper {
       limit: 1,
     );
     if (rows.isNotEmpty) return rows.first['promo_type_id'] as int;
-    return await ex.insert('Promotion_Types', {
-      'promo_type_name': name,
-      'description': name,
-    });
+    throw StateError('Unknown promotion type: $name');
   }
 
   String _promotionDescriptionForSave(
@@ -469,44 +466,6 @@ class DBHelper {
     final label = catalogPromoLabel?.trim();
     if (label == null || label.isEmpty) return fallbackName;
     return label;
-  }
-
-  Future<int> _ensurePromotionForGroup(
-    DatabaseExecutor txn, {
-    required String groupId,
-    required String groupName,
-    required String type,
-    String? catalogPromoLabel,
-  }) async {
-    final existing = await txn.query(
-      'Promotion_Groups',
-      columns: ['promo_id'],
-      where: 'promo_group_id = ?',
-      whereArgs: [groupId],
-      limit: 1,
-    );
-    final typeId = await _getPromoTypeIdByName(txn, type);
-    final desc = _promotionDescriptionForSave(type, catalogPromoLabel);
-    final promoName = _promotionNameForSave(groupName, catalogPromoLabel);
-    if (existing.isNotEmpty) {
-      final pid = existing.first['promo_id'] as int;
-      await txn.update(
-        'Promotions',
-        {
-          'promo_name': promoName,
-          'description': desc,
-          'promo_type_id': typeId,
-        },
-        where: 'promo_id = ?',
-        whereArgs: [pid],
-      );
-      return pid;
-    }
-    return await txn.insert('Promotions', {
-      'promo_name': promoName,
-      'description': desc,
-      'promo_type_id': typeId,
-    });
   }
 
   static const String _sqlItemsHydratedFrom = '''
@@ -791,28 +750,10 @@ class DBHelper {
   }) async {
     final db = await database;
     await db.transaction((txn) async {
-      final promoId =
-          selectedCatalogPromoId ??
-          await _ensurePromotionForGroup(
-            txn,
-            groupId: groupId,
-            groupName: name,
-            type: type,
-            catalogPromoLabel: catalogPromoLabel,
-          );
-      final typeId = await _getPromoTypeIdByName(txn, type);
-      final desc = _promotionDescriptionForSave(type, catalogPromoLabel);
-      final promoName = _promotionNameForSave(name, catalogPromoLabel);
-      await txn.update(
-        'Promotions',
-        {
-          'promo_name': promoName,
-          'description': desc,
-          'promo_type_id': typeId,
-        },
-        where: 'promo_id = ?',
-        whereArgs: [promoId],
-      );
+      final promoId = selectedCatalogPromoId;
+      if (promoId == null) {
+        throw StateError('selectedCatalogPromoId is required');
+      }
       await txn.insert(
         'Promotion_Groups',
         {
@@ -863,18 +804,6 @@ class DBHelper {
         where: 'promo_group_id = ?',
         whereArgs: [groupId],
       );
-      if (prow.isNotEmpty) {
-        final pid = prow.first['promo_id'] as int;
-        final cnt = Sqflite.firstIntValue(
-          await txn.rawQuery(
-            'SELECT COUNT(*) FROM Promotion_Groups WHERE promo_id = ?',
-            [pid],
-          ),
-        );
-        if (cnt == 0) {
-          await txn.delete('Promotions', where: 'promo_id = ?', whereArgs: [pid]);
-        }
-      }
     });
   }
 
@@ -893,27 +822,6 @@ class DBHelper {
         whereArgs: [promoGroupId],
       );
 
-      final rows = await txn.query(
-        'Promotion_Groups',
-        columns: ['promo_id'],
-        where: 'promo_group_id = ?',
-        whereArgs: [promoGroupId],
-        limit: 1,
-      );
-      if (rows.isNotEmpty) {
-        final pid = rows.first['promo_id'] as int;
-        final typeId = await _getPromoTypeIdByName(txn, newGroupType);
-        await txn.update(
-          'Promotions',
-          {
-            'promo_name': newGroupName,
-            'description': newGroupType,
-            'promo_type_id': typeId,
-          },
-          where: 'promo_id = ?',
-          whereArgs: [pid],
-        );
-      }
     });
   }
 
@@ -982,27 +890,6 @@ class DBHelper {
         whereArgs: [promoGroupId],
         limit: 1,
       );
-      if (prow.isNotEmpty || selectedCatalogPromoId != null) {
-        final pid =
-            selectedCatalogPromoId ??
-            (prow.first['promo_id'] as int);
-        final typeId = await _getPromoTypeIdByName(txn, promoType);
-        final desc = _promotionDescriptionForSave(promoType, catalogPromoLabel);
-        final promoName = _promotionNameForSave(
-          promoGroupName,
-          catalogPromoLabel,
-        );
-        await txn.update(
-          'Promotions',
-          {
-            'promo_name': promoName,
-            'description': desc,
-            'promo_type_id': typeId,
-          },
-          where: 'promo_id = ?',
-          whereArgs: [pid],
-        );
-      }
     });
   }
 
@@ -1391,7 +1278,7 @@ class DBHelper {
     return await db.delete('Items', where: 'item_id = ?', whereArgs: [itemId]);
   }
 
-  // ‼️ คัดลอกไปวางทับของเดิมใน db.dart ‼️
+  // คัดลอกไปวางทับของเดิมใน db.dart
 
   Future<List<Map<String, dynamic>>> getItemsByPromoGroup(
     String promoGroupId, {

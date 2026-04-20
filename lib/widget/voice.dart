@@ -23,7 +23,7 @@ class SpeechWrapper {
         }
       },
       onError: (error) {
-        print("❌ [ERROR]: ${error.errorMsg}");
+        print("[ERROR]: ${error.errorMsg}");
         _isListening = false;
         onListeningStatusChange();
       },
@@ -123,7 +123,7 @@ class SpeechWrapper {
       try {
         await _speech.stop();
       } catch (e) {
-        print("⚠️ stop error: $e");
+        print("[WARN] stop error: $e");
       }
       _isListening = false;
       onListeningStatusChange();
@@ -138,7 +138,7 @@ class SpeechWrapper {
       try {
         await _speech.cancel();
       } catch (e) {
-        print("⚠️ cancel error: $e");
+        print("[WARN] cancel error: $e");
       }
       _isListening = false;
       onListeningStatusChange();

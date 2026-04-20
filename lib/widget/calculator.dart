@@ -34,7 +34,7 @@ PromotionResult _calculatePromotionByPromoId(
   List<CartItem> items,
 ) {
   switch (promoId) {
-    case 101:
+    case 101://ป้ายเหลือง/ป้ายแดง
       return _noDiscountResultFromCart(items);
     case 102:
       return _noDiscountResultFromCart(items);
