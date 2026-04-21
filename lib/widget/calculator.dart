@@ -38,11 +38,20 @@ PromotionResult _calculatePromotionByPromoId(
     case 101://ป้ายเหลือง/ป้ายแดง
       return _noDiscountResultFromCart(items);
     case 102:
-      return _noDiscountResultFromCart(items);
+      return _calculatePriceTagDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 103:
-      return _noDiscountResultFromCart(items);
+      return _calculatePercentageDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 104:
-      return _noDiscountResultFromCart(items);
+      return _calculateFixedAmountDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 105:
       return _noDiscountResultFromCart(items);
     case 106:
@@ -99,6 +108,108 @@ BuyGetCondition? _parseBuyGetCondition(String? conditionValue) {
   if (buyQty <= 0 || freeQty <= 0) return null;
 
   return BuyGetCondition(buyQty: buyQty, freeQty: freeQty);
+}
+
+class TypedDiscountCondition {
+  final double value;
+  final String unit;
+  const TypedDiscountCondition({required this.value, required this.unit});
+}
+
+double? _parsePositiveNumber(String? rawValue) {
+  final value = double.tryParse((rawValue ?? '').trim());
+  if (value == null || value <= 0) return null;
+  return value;
+}
+
+TypedDiscountCondition? _parseTypedDiscountCondition(String? conditionValue) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 2) return null;
+  final value = double.tryParse(parts[0].trim());
+  final unit = parts[1].trim().toLowerCase();
+  if (value == null || value <= 0 || unit.isEmpty) return null;
+  return TypedDiscountCondition(value: value, unit: unit);
+}
+
+PromotionResult _calculatePerItemDiscount(
+  List<CartItem> items, {
+  required double Function(CartItem item) discountForItem,
+}) {
+  double totalBeforeDiscount = 0;
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    final discountAmount = discountForItem(item);
+    if (discountAmount <= 0) continue;
+    totalDiscount += discountAmount;
+    discountDetails.add(
+      DiscountDetail(name: item.name, discountAmount: discountAmount),
+    );
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
+// 102 ลดตามป้าย
+PromotionResult _calculatePriceTagDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final targetPrice = _parsePositiveNumber(conditionValue);
+  if (targetPrice == null) return _noDiscountResultFromCart(items);
+
+  return _calculatePerItemDiscount(
+    items,
+    discountForItem: (item) {
+      final discountPerUnit = max<double>(0.0, item.price - targetPrice);
+      return discountPerUnit * item.quantity;
+    },
+  );
+}
+
+//103 ลด%
+PromotionResult _calculatePercentageDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final parsed = _parseTypedDiscountCondition(conditionValue);
+  if (parsed == null) return _noDiscountResultFromCart(items);
+  if (parsed.unit != 'pct' || parsed.value > 100) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  return _calculatePerItemDiscount(
+    items,
+    discountForItem: (item) =>
+        item.price * item.quantity * (parsed.value / 100),
+  );
+}
+
+//104 บาท
+PromotionResult _calculateFixedAmountDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final parsed = _parseTypedDiscountCondition(conditionValue);
+  if (parsed == null) return _noDiscountResultFromCart(items);
+
+  if (parsed.unit != 'bath') return _noDiscountResultFromCart(items);
+  return _calculatePerItemDiscount(
+    items,
+    discountForItem: (item) {
+      final discountPerUnit = min<double>(parsed.value, item.price);
+      return discountPerUnit * item.quantity;
+    },
+  );
 }
 
 //200 ซื้อ 1 แถม 1

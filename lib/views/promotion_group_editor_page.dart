@@ -140,23 +140,35 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   void _hydrateConditionFieldsFromExistingGroup() {
     if (!widget.isEditing) return;
     if (_didHydrateConditionFromDb) return;
-    if (_selectedCatalogPromoId != 201) return;
+    final promoId = _selectedCatalogPromoId;
+    if (promoId == null) return;
 
     final raw = _viewModel.existingConditionValue.trim();
     if (raw.isEmpty) return;
 
-    final parts = raw.split(':');
-    if (parts.length != 2) return;
+    if (promoId == 201) {
+      final parts = raw.split(':');
+      if (parts.length != 2) return;
 
-    final buyQty = int.tryParse(parts[0].trim());
-    final freeQty = int.tryParse(parts[1].trim());
-    if (buyQty == null || freeQty == null || buyQty <= 0 || freeQty <= 0) {
+      final buyQty = int.tryParse(parts[0].trim());
+      final freeQty = int.tryParse(parts[1].trim());
+      if (buyQty == null || freeQty == null || buyQty <= 0 || freeQty <= 0) {
+        return;
+      }
+
+      _promoBuyController.text = buyQty.toString();
+      _promoFreeController.text = freeQty.toString();
+      _didHydrateConditionFromDb = true;
       return;
     }
 
-    _promoBuyController.text = buyQty.toString();
-    _promoFreeController.text = freeQty.toString();
-    _didHydrateConditionFromDb = true;
+    if (promoId == 102 || promoId == 103 || promoId == 104) {
+      final numericPart = raw.split(':').first.trim();
+      final value = double.tryParse(numericPart);
+      if (value == null || value <= 0) return;
+      _promoDiscountController.text = numericPart;
+      _didHydrateConditionFromDb = true;
+    }
   }
 
   @override
@@ -1102,6 +1114,24 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   String? _buildConditionValueForSave() {
+    if (_selectedCatalogPromoId == 102) {
+      final raw = _promoDiscountController.text.trim();
+      final value = double.tryParse(raw);
+      if (value == null || value <= 0) return null;
+      return raw;
+    }
+    if (_selectedCatalogPromoId == 103) {
+      final raw = _promoDiscountController.text.trim();
+      final value = double.tryParse(raw);
+      if (value == null || value <= 0 || value > 100) return null;
+      return '$raw:pct';
+    }
+    if (_selectedCatalogPromoId == 104) {
+      final raw = _promoDiscountController.text.trim();
+      final value = double.tryParse(raw);
+      if (value == null || value <= 0) return null;
+      return '$raw:bath';
+    }
     if (_selectedCatalogPromoId == 201) {
       final buyQty = int.tryParse(_promoBuyController.text.trim());
       final freeQty = int.tryParse(_promoFreeController.text.trim());
@@ -1289,11 +1319,21 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             ? null
                             : (int? newValue) {
                                 setState(() {
+                                  _didHydrateConditionFromDb = false;
                                   _viewModel.setCatalogPromoId(newValue);
                                   if (newValue != 201) {
                                     _promoBuyController.clear();
                                     _promoFreeController.clear();
-                                  } else {
+                                  }
+                                  if (newValue != 102 &&
+                                      newValue != 103 &&
+                                      newValue != 104) {
+                                    _promoDiscountController.clear();
+                                  }
+                                  if (newValue == 201 ||
+                                      newValue == 102 ||
+                                      newValue == 103 ||
+                                      newValue == 104) {
                                     _hydrateConditionFieldsFromExistingGroup();
                                   }
                                 });

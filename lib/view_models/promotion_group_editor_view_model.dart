@@ -321,11 +321,40 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       );
     }
     final normalizedCondition = conditionValue?.trim();
-    if (selectedCatalogPromoId == 201 &&
-        (normalizedCondition == null || normalizedCondition.isEmpty)) {
+    if (selectedCatalogPromoId == 201) {
+      if (normalizedCondition == null || normalizedCondition.isEmpty) {
+        return const SavePromotionGroupResult.error(
+          'ข้อมูลไม่ครบ',
+          'โปรโมชันซื้อแถมต้องระบุเงื่อนไข "ซื้อ:แถม" เช่น 2:1',
+        );
+      }
+    }
+    if (selectedCatalogPromoId == 102 &&
+        !_isValidPriceOverrideCondition(normalizedCondition)) {
       return const SavePromotionGroupResult.error(
         'ข้อมูลไม่ครบ',
-        'โปรโมชันซื้อแถมต้องระบุเงื่อนไข "ซื้อ:แถม" เช่น 2:1',
+        'โปรโมชัน 102 ต้องระบุ "ราคาหลังลด" เป็นตัวเลขมากกว่า 0',
+      );
+    }
+    if (selectedCatalogPromoId == 103 &&
+        !_isValidTypedDiscountCondition(
+          normalizedCondition,
+          requiredUnit: 'pct',
+          maxValue: 100,
+        )) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 103 ต้องระบุรูปแบบ เช่น 10:pct (1-100)',
+      );
+    }
+    if (selectedCatalogPromoId == 104 &&
+        !_isValidTypedDiscountCondition(
+          normalizedCondition,
+          requiredUnit: 'bath',
+        )) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 104 ต้องระบุรูปแบบ เช่น 10:bath',
       );
     }
     if (itemsInGroup.isEmpty) {
@@ -389,5 +418,26 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     hasChanges = false;
     notifyListeners();
     return const SavePromotionGroupResult.success();
+  }
+
+  bool _isValidPriceOverrideCondition(String? raw) {
+    final value = double.tryParse((raw ?? '').trim());
+    return value != null && value > 0;
+  }
+
+  bool _isValidTypedDiscountCondition(
+    String? raw, {
+    required String requiredUnit,
+    double? maxValue,
+  }) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 2) return false;
+    final value = double.tryParse(parts[0].trim());
+    final unit = parts[1].trim().toLowerCase();
+    if (value == null || value <= 0) return false;
+    if (maxValue != null && value > maxValue) return false;
+    return unit == requiredUnit;
   }
 }
