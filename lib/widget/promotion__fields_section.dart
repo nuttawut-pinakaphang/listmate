@@ -89,6 +89,7 @@ class PromotionFieldsSection extends StatelessWidget {
               label: "ลดราคา",
             ),
           ),
+          const SizedBox(width: 8),
           _suffixBox("%"),
         ],
       );
@@ -105,6 +106,7 @@ class PromotionFieldsSection extends StatelessWidget {
               label: "ลดราคา",
             ),
           ),
+          const SizedBox(width: 8),
           _suffixBox("บาท"),
         ],
       );
@@ -150,6 +152,7 @@ class PromotionFieldsSection extends StatelessWidget {
                   : "สมาชิกจ่าย",
             ),
           ),
+          const SizedBox(width: 8),
           _suffixBox("บาท"),
         ],
       );
@@ -204,7 +207,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: _suffixBox("บาท")),
+              _suffixBox("บาท"),
             ],
           ),
           const SizedBox(height: 10),
@@ -255,6 +258,7 @@ class PromotionFieldsSection extends StatelessWidget {
           flex: 2,
           child: _numberField(controller: stepUpController, label: "ในราคา"),
         ),
+        const SizedBox(width: 8),
         _suffixBox("บาท"),
       ],
     );
@@ -325,13 +329,17 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   Widget _suffixBox(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey),
-        borderRadius: BorderRadius.circular(4),
+    return SizedBox(
+      width: 150,
+      height: 59,
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(text, textAlign: TextAlign.center),
       ),
-      child: Text(text),
     );
   }
 
