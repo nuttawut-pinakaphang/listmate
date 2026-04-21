@@ -48,7 +48,7 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
       );
     case 104:
-      return _calculateFixedAmountDiscount(
+      return _calculateAmountDiscount(
         items,
         conditionValue: conditionValue,
       );
@@ -195,7 +195,7 @@ PromotionResult _calculatePercentageDiscount(
 }
 
 //104 บาท
-PromotionResult _calculateFixedAmountDiscount(
+PromotionResult _calculateAmountDiscount(
   List<CartItem> items, {
   required String? conditionValue,
 }) {

@@ -565,10 +565,11 @@ class _MainPageState extends State<MainPage>
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      '*$promoLabel ($promo_group_name)',
+                      //ข้อความโปรโมชัน
+                      '$promoLabel ($promo_group_name)',
                       style: GoogleFonts.kanit(
                         fontSize: 13,
-                        color: isCheckedOut ? Colors.grey[600] : Colors.red,
+                        color: isCheckedOut ? Colors.grey[600] : const Color.fromRGBO(140,82,255,1),
                         decoration: isCheckedOut
                             ? TextDecoration.lineThrough
                             : null,

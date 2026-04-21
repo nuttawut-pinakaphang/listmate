@@ -1428,7 +1428,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                 ),
                               ),
                               subtitle: Text(
-                                'x$quantity @$price',
+                                'x$quantity ฿$price',
                                 style: GoogleFonts.kanit(),
                               ),
                               trailing: Row(
