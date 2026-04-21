@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/widget/voice.dart';
+import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/view_models/promotion_group_editor_view_model.dart';
 import 'dart:developer';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
@@ -40,6 +41,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _groupNameController;
+  late TextEditingController _promoDiscountController;
+  late TextEditingController _promoBuyController;
+  late TextEditingController _promoFreeController;
   List<Map<String, dynamic>> get _itemsInGroup => _viewModel.itemsInGroup;
   bool get _isGroupNameEmpty => _viewModel.isGroupNameEmpty;
   bool get _hasChanges => _viewModel.hasChanges;
@@ -65,6 +69,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       itemIdToAutoEdit: widget.itemIdToAutoEdit,
     );
     _groupNameController = TextEditingController();
+    _promoDiscountController = TextEditingController();
+    _promoBuyController = TextEditingController();
+    _promoFreeController = TextEditingController();
     _groupNameController.addListener(_validateGroupName);
 
     if (widget.isEditing && widget.editGroupId != null) {
@@ -128,6 +135,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   void dispose() {
     _groupNameController.removeListener(_validateGroupName);
     _groupNameController.dispose();
+    _promoDiscountController.dispose();
+    _promoBuyController.dispose();
+    _promoFreeController.dispose();
     _viewModel.dispose();
     super.dispose();
   }
@@ -1252,6 +1262,15 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           labelText: 'โปรโมชัน',
                         ),
                       ),
+                      if (_selectedCatalogPromoId != null) ...[
+                        const SizedBox(height: 12),
+                        PromotionFieldsSection(
+                          promoId: _selectedCatalogPromoId,
+                          discountController: _promoDiscountController,
+                          buyController: _promoBuyController,
+                          freeController: _promoFreeController,
+                        ),
+                      ],
                     ],
                   ],
                 ),

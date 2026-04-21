@@ -754,9 +754,26 @@ class DBHelper {
       if (promoId == null) {
         throw StateError('selectedCatalogPromoId is required');
       }
-      await txn.insert(
+      final existing = await txn.query(
         'Promotion_Groups',
-        {
+        columns: ['promo_group_id'],
+        where: 'promo_group_id = ?',
+        whereArgs: [groupId],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        await txn.update(
+          'Promotion_Groups',
+          {
+            'list_id': listId,
+            'promo_group_name': name,
+            'promo_id': promoId,
+          },
+          where: 'promo_group_id = ?',
+          whereArgs: [groupId],
+        );
+      } else {
+        await txn.insert('Promotion_Groups', {
           'promo_group_id': groupId,
           'list_id': listId,
           'promo_group_name': name,
@@ -765,9 +782,8 @@ class DBHelper {
           //'display_name': displayName,
           //'condition_value': conditionValue,
           'promo_id': promoId,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+        });
+      }
     });
   }
 
@@ -838,6 +854,13 @@ class DBHelper {
   }) async {
     final db = await database;
     await db.transaction((txn) async {
+      int? _itemIdFromDynamic(dynamic rawId) {
+        if (rawId is int) return rawId;
+        if (rawId is num) return rawId.toInt();
+        if (rawId is String) return int.tryParse(rawId);
+        return null;
+      }
+
       String subWhere;
       List<dynamic> subArgs;
       if (historyId != null) {
@@ -855,22 +878,48 @@ class DBHelper {
         ''',
         subArgs,
       );
-      for (final r in toRemove) {
+
+      final existingItemIds = <int>{
+        for (final r in toRemove)
+          if (r['item_id'] is int) r['item_id'] as int,
+      };
+      final incomingExistingItemIds = <int>{
+        for (final item in items)
+          if (_itemIdFromDynamic(item['item_id']) != null)
+            _itemIdFromDynamic(item['item_id'])!,
+      };
+
+      final itemIdsToDelete = existingItemIds.difference(incomingExistingItemIds);
+      for (final itemId in itemIdsToDelete) {
         await txn.delete(
           'Items',
           where: 'item_id = ?',
-          whereArgs: [r['item_id']],
+          whereArgs: [itemId],
         );
       }
 
       for (final item in items) {
         final ins = _stripItemToBaseColumns(item);
-        ins['title_id'] = titleId;
-        ins['history_id'] = historyId;
-        final newId = await txn.insert('Items', ins);
+        final itemId = _itemIdFromDynamic(item['item_id']);
+        int mappedItemId;
+        if (itemId != null && existingItemIds.contains(itemId)) {
+          await txn.update(
+            'Items',
+            ins,
+            where: 'item_id = ?',
+            whereArgs: [itemId],
+          );
+          mappedItemId = itemId;
+        } else {
+          ins['title_id'] = titleId;
+          ins['history_id'] = historyId;
+          mappedItemId = await txn.insert('Items', ins);
+        }
+
         await txn.insert(
           'Item_Promotion_Mapping',
-          {'item_id': newId, 'promo_group_id': promoGroupId},
+          {'item_id': mappedItemId, 'promo_group_id': promoGroupId},
+          conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
 
