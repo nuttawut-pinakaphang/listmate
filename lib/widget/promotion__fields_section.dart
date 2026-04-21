@@ -78,20 +78,47 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   Widget _discountFields() {
-    // แบบมี (% / บาท)
-    if (_isDiscountPercent ||
-        _isDiscountAmount ||
-        _isMemberDiscount ||
-        _isOtherDiscount) {
+    // ลดราคาเป็นเปอร์เซ็นต์ (ล็อกหน่วยเป็น %)
+    if (_isDiscountPercent) {
       return Row(
         children: [
           Expanded(
             flex: 2,
             child: _numberField(
               controller: discountController,
-              label: _isDiscountPercent || _isDiscountAmount
-                  ? "ลดราคา"
-                  : _isMemberDiscount
+              label: "ลดราคา",
+            ),
+          ),
+          _suffixBox("%"),
+        ],
+      );
+    }
+
+    // ลดราคาเป็นจำนวนเงิน (ล็อกหน่วยเป็น บาท)
+    if (_isDiscountAmount) {
+      return Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: _numberField(
+              controller: discountController,
+              label: "ลดราคา",
+            ),
+          ),
+          _suffixBox("บาท"),
+        ],
+      );
+    }
+
+    // แบบมี (% / บาท) ที่ยังให้เลือกเอง
+    if (_isMemberDiscount || _isOtherDiscount) {
+      return Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: _numberField(
+              controller: discountController,
+              label: _isMemberDiscount
                   ? "สมาชิคลิดราคา"
                   : "ลดราคา",
             ),
