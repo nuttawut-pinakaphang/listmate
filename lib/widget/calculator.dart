@@ -32,6 +32,7 @@ class PromotionResult {
 PromotionResult _calculatePromotionByPromoId(
   int? promoId,
   List<CartItem> items,
+  String? conditionValue,
 ) {
   switch (promoId) {
     case 101://ป้ายเหลือง/ป้ายแดง
@@ -49,7 +50,7 @@ PromotionResult _calculatePromotionByPromoId(
     case 200:// ซื้อ 1 แถม 1
       return _calculateBogoForGroup(items);
     case 201:
-      return _noDiscountResultFromCart(items);
+      return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
     case 202:
       return _noDiscountResultFromCart(items);
     case 203:
@@ -77,6 +78,27 @@ PromotionResult _calculatePromotionByPromoId(
     default:
       return _noDiscountResultFromCart(items);
   }
+}
+
+class BuyGetCondition {
+  final int buyQty;
+  final int freeQty;
+  const BuyGetCondition({required this.buyQty, required this.freeQty});
+}
+
+BuyGetCondition? _parseBuyGetCondition(String? conditionValue) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+
+  final parts = raw.split(':');
+  if (parts.length != 2) return null;
+
+  final buyQty = int.tryParse(parts[0].trim());
+  final freeQty = int.tryParse(parts[1].trim());
+  if (buyQty == null || freeQty == null) return null;
+  if (buyQty <= 0 || freeQty <= 0) return null;
+
+  return BuyGetCondition(buyQty: buyQty, freeQty: freeQty);
 }
 
 //200 ซื้อ 1 แถม 1
@@ -137,6 +159,62 @@ PromotionResult _calculateBogoForGroup(List<CartItem> items) {
   );
 }
 
+// 201 ซื้อ x แถม y
+PromotionResult _calculateBuyXGetYForGroup(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseBuyGetCondition(conditionValue);
+  if (condition == null) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  double totalBeforeDiscount = 0;
+  int totalQuantity = 0;
+  for (var item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    totalQuantity += item.quantity;
+  }
+
+  final bundleSize = condition.buyQty + condition.freeQty;
+  if (bundleSize <= 0 || totalQuantity < bundleSize) {
+    return PromotionResult(
+      totalBeforeDiscount: totalBeforeDiscount,
+      totalDiscount: 0,
+      netTotal: totalBeforeDiscount,
+      discountDetails: [],
+    );
+  }
+
+  int remainingFreeItems = (totalQuantity ~/ bundleSize) * condition.freeQty;
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+
+  var sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  for (var item in sortedItems) {
+    if (remainingFreeItems <= 0) break;
+
+    int freeCountForItem = min(remainingFreeItems, item.quantity);
+    double discountAmount = freeCountForItem * item.price;
+    totalDiscount += discountAmount;
+
+    discountDetails.add(
+      DiscountDetail(name: item.name, discountAmount: discountAmount),
+    );
+
+    remainingFreeItems -= freeCountForItem;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
 PromotionResult _calculatePlaceholderPromotion(
   List<CartItem> items, {
   required int? promoId,
@@ -170,12 +248,15 @@ Map<String, dynamic> calculateTotals(
 
   final Map<String, Map<String, dynamic>> promoDetailsMap = {};
   final Map<String, int?> promoIdByGroupId = {};
+  final Map<String, String?> conditionValueByGroupId = {};
   for (var group in allGroups) {
     final String groupId = group['promo_group_id'].toString();
     final String groupName =
         group['promo_group_name'] ?? group['name'] ?? 'ส่วนลดโปรโมชัน';
     promoDetailsMap[groupId] = {'name': groupName, 'discount': 0.0};
     promoIdByGroupId[groupId] = group['promo_id'] as int?;
+    final rawCondition = group['condition_value'];
+    conditionValueByGroupId[groupId] = rawCondition?.toString();
   }
 
   final groupedByPromo = groupBy(allItems, (item) {
@@ -206,6 +287,7 @@ Map<String, dynamic> calculateTotals(
       final promoResult = _calculatePromotionByPromoId(
         promoIdByGroupId[groupId],
         cartItems,
+        conditionValueByGroupId[groupId],
       );
 
       totalBeforeDiscount += promoResult.totalBeforeDiscount;

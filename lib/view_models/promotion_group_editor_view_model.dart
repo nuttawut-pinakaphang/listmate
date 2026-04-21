@@ -39,6 +39,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
   List<Map<String, dynamic>> promotionTypes = [];
   List<Map<String, dynamic>> availablePromotions = [];
+  String existingConditionValue = '';
 
   void initialize({
     required bool isEditing,
@@ -53,6 +54,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     promotionTypes = [];
     availablePromotions = [];
     selectedCatalogPromoId = null;
+    existingConditionValue = '';
 
     if (isEditing && editGroupId != null) {
       promoGroupId = editGroupId;
@@ -84,6 +86,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
             availablePromotions.any((p) => p['promo_id'] == pid)) {
           selectedCatalogPromoId = pid;
         }
+        final group = await _promotionRepository.getPromotionGroupById(
+          promoGroupIdIfEditing,
+        );
+        existingConditionValue = group?['condition_value']?.toString() ?? '';
       }
     } else {
       availablePromotions = [];
@@ -298,6 +304,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required String groupName,
     required int listId,
     required int? historyId,
+    String? conditionValue,
   }) async {
     final selectedPromoTypeName = _selectedPromoTypeName();
     if (selectedPromoTypeName == null || selectedPromoTypeName.trim().isEmpty) {
@@ -311,6 +318,14 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       return const SavePromotionGroupResult.error(
         'ข้อมูลไม่ครบ',
         'กรุณาเลือกโปรโมชัน',
+      );
+    }
+    final normalizedCondition = conditionValue?.trim();
+    if (selectedCatalogPromoId == 201 &&
+        (normalizedCondition == null || normalizedCondition.isEmpty)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชันซื้อแถมต้องระบุเงื่อนไข "ซื้อ:แถม" เช่น 2:1',
       );
     }
     if (itemsInGroup.isEmpty) {
@@ -351,6 +366,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       type: selectedPromoTypeName,
       selectedCatalogPromoId: selectedCatalogPromoId,
       catalogPromoLabel: catalogLabel,
+      conditionValue: normalizedCondition,
     );
 
     for (var i = 0; i < itemsInGroup.length; i++) {
@@ -367,6 +383,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       historyId,
       selectedCatalogPromoId: selectedCatalogPromoId,
       catalogPromoLabel: catalogLabel,
+      conditionValue: normalizedCondition,
     );
 
     hasChanges = false;

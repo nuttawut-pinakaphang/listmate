@@ -60,6 +60,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _viewModel.availablePromotions;
   bool get _isHistoryMode => _viewModel.isHistoryMode;
   bool get _isLoading => _viewModel.isLoading;
+  bool _didHydrateConditionFromDb = false;
 
   @override
   void initState() {
@@ -100,6 +101,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
             : null,
         initialTypeName: widget.editGroupType,
       );
+      _hydrateConditionFieldsFromExistingGroup();
       if (mounted) setState(() {});
     });
   }
@@ -133,6 +135,28 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
   void _updateInputLockState() {
     setState(() => _viewModel.updateInputLockState());
+  }
+
+  void _hydrateConditionFieldsFromExistingGroup() {
+    if (!widget.isEditing) return;
+    if (_didHydrateConditionFromDb) return;
+    if (_selectedCatalogPromoId != 201) return;
+
+    final raw = _viewModel.existingConditionValue.trim();
+    if (raw.isEmpty) return;
+
+    final parts = raw.split(':');
+    if (parts.length != 2) return;
+
+    final buyQty = int.tryParse(parts[0].trim());
+    final freeQty = int.tryParse(parts[1].trim());
+    if (buyQty == null || freeQty == null || buyQty <= 0 || freeQty <= 0) {
+      return;
+    }
+
+    _promoBuyController.text = buyQty.toString();
+    _promoFreeController.text = freeQty.toString();
+    _didHydrateConditionFromDb = true;
   }
 
   @override
@@ -1036,11 +1060,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       return false;
     }
     final groupName = _groupNameController.text.trim();
+    final conditionValue = _buildConditionValueForSave();
     try {
       final result = await _viewModel.saveChanges(
         groupName: groupName,
         listId: widget.listId,
         historyId: widget.historyId,
+        conditionValue: conditionValue,
       );
       if (!result.success) {
         if (mounted) {
@@ -1073,6 +1099,17 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       }
       return false;
     }
+  }
+
+  String? _buildConditionValueForSave() {
+    if (_selectedCatalogPromoId == 201) {
+      final buyQty = int.tryParse(_promoBuyController.text.trim());
+      final freeQty = int.tryParse(_promoFreeController.text.trim());
+      if (buyQty == null || freeQty == null) return null;
+      if (buyQty <= 0 || freeQty <= 0) return null;
+      return '$buyQty:$freeQty';
+    }
+    return '';
   }
 
   Future<bool> _handleWillPop() async {
@@ -1253,6 +1290,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             : (int? newValue) {
                                 setState(() {
                                   _viewModel.setCatalogPromoId(newValue);
+                                  if (newValue != 201) {
+                                    _promoBuyController.clear();
+                                    _promoFreeController.clear();
+                                  } else {
+                                    _hydrateConditionFieldsFromExistingGroup();
+                                  }
                                 });
                               },
                         validator: (value) {

@@ -24,33 +24,21 @@ class PromotionFieldsSection extends StatelessWidget {
     this.isListening = false,
   });
 
-  // Group 1 — ลดราคา (100s)
   bool get _isDiscountPrice => promoId == 102; // ลดราคาจากราคาปกติ
   bool get _isDiscountPercent => promoId == 103; // ลดราคาเป็นเปอร์เซ็นต์
   bool get _isDiscountAmount => promoId == 104; // ลดราคาเป็นจำนวนเงิน
-  bool get _isDiscountQtyUnit =>
-      promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ชิ้น)
-  bool get _isDiscountQtyAmt =>
-      promoId == 106; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ราคา)
-
-  // Group 2 — ซื้อแถม (200s)
+  bool get _isDiscountQtyUnit => promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ชิ้น)
+  bool get _isDiscountQtyAmt => promoId == 106; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ราคา)
   bool get _isBuyGetFree => promoId == 201; // ซื้อแถม
   bool get _isBundleDiscount => promoId == 202; // ซื้อคู่ถูกกว่า
   bool get _isSpecialQtyPrice => promoId == 203; // ราคาพิเศษเมื่อซื้อครบจำนวน
   bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต
   bool get _isStepUpPrice => promoId == 205; // ขั้นถัดไดในราคาพิเศษ
-
-  // Group 3 — แลกซื้อ (300s)
-  bool get _isTradeInSpecial =>
-      promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
+  bool get _isTradeInSpecial => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
   bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
   bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
-
-  // Group 4 — สมาชิก (400s)
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
   bool get _isMemberDiscount => promoId == 402; // ลดราคาสินค้าสำหรับสมาชิก
-
-  // Group 5 — ลดราคาเมื่อซื้อครบ (500s)
   bool get _isVolumeQtyUnit => promoId == 501; // ลดราคาเมื่อซื้อครบจำนวน (ชิ้น)
   bool get _isVolumeQtyAmt => promoId == 502; // ลดราคาเมื่อซื้อครบจำนวน (ราคา)
   bool get _isOtherDiscount => promoId == 503; // ลดราคาจากเงื่อนไขอื่นๆ
@@ -68,7 +56,7 @@ class PromotionFieldsSection extends StatelessWidget {
     );
   }
 
-  // เช็คว่า promo นี้ต้องแสดงช่องกรอก "ส่วนลด" หรือไม่
+  // เช็คว่าต้องแสดงช่องกรอก "ส่วนลด" หรือไม่
   bool _shouldShowDiscount() {
     return _isDiscountPrice ||
         _isDiscountPercent ||
@@ -90,7 +78,7 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   Widget _discountFields() {
-    // แบบมี dropdown (% / บาท)
+    // แบบมี (% / บาท)
     if (_isDiscountPercent ||
         _isDiscountAmount ||
         _isMemberDiscount ||
@@ -114,7 +102,7 @@ class PromotionFieldsSection extends StatelessWidget {
       );
     }
 
-    // แบบ fixed บาท
+    //หน่วยเป็นบาท
     if (_isDiscountPrice ||
         _isSpecialSetPrice ||
         _isTradeInSpecial ||
@@ -140,7 +128,7 @@ class PromotionFieldsSection extends StatelessWidget {
       );
     }
 
-    // มีเงื่อนไข (2 แถว) ลดราคาเมื่อซื้อครบจำนวน(ชิ้น และ ราคา)
+    //ลดราคาเมื่อซื้อครบจำนวน(ชิ้น และ ราคา)
     if (_isDiscountQtyUnit ||
         _isDiscountQtyAmt ||
         _isVolumeQtyUnit ||
@@ -175,7 +163,7 @@ class PromotionFieldsSection extends StatelessWidget {
         ],
       );
     }
-    // มีเงื่อนไข (2 แถว) แลกซื้อฟรีเมื่อซื้อครบจำนวนและราคา
+    //แลกซื้อฟรีเมื่อซื้อครบจำนวนและราคา
     if (_isSpecialQtyPrice || _isTradeInQty || _isTradeInAmt) {
       return Column(
         children: [
@@ -339,7 +327,7 @@ class PromotionFieldsSection extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: '1. ลด + จำนวน\n2. ซื้อ + แถม',
+              //text: '1. ลด + จำนวน\n2. ซื้อ + แถม',
               style: GoogleFonts.kanit(color: Colors.white70),
             ),
           ],

@@ -719,6 +719,18 @@ class DBHelper {
     return r.first['promo_id'] as int?;
   }
 
+  Future<Map<String, dynamic>?> getPromotionGroupById(String promoGroupId) async {
+    final db = await database;
+    final rows = await db.query(
+      'Promotion_Groups',
+      where: 'promo_group_id = ?',
+      whereArgs: [promoGroupId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first;
+  }
+
   //ดึงกลุ่มโปรโมชันทั้งหมดใน List
   Future<List<Map<String, dynamic>>> getPromotionGroups(int listId) async {
     final db = await database;
@@ -747,6 +759,7 @@ class DBHelper {
     required String type,
     int? selectedCatalogPromoId,
     String? catalogPromoLabel,
+    String? conditionValue,
   }) async {
     final db = await database;
     await db.transaction((txn) async {
@@ -762,13 +775,17 @@ class DBHelper {
         limit: 1,
       );
       if (existing.isNotEmpty) {
+        final updateData = <String, Object?>{
+          'list_id': listId,
+          'promo_group_name': name,
+          'promo_id': promoId,
+        };
+        if (conditionValue != null) {
+          updateData['condition_value'] = conditionValue;
+        }
         await txn.update(
           'Promotion_Groups',
-          {
-            'list_id': listId,
-            'promo_group_name': name,
-            'promo_id': promoId,
-          },
+          updateData,
           where: 'promo_group_id = ?',
           whereArgs: [groupId],
         );
@@ -778,7 +795,7 @@ class DBHelper {
           'list_id': listId,
           'promo_group_name': name,
           'display_name': '',
-          'condition_value': '',
+          'condition_value': conditionValue ?? '',
           //'display_name': displayName,
           //'condition_value': conditionValue,
           'promo_id': promoId,
@@ -851,6 +868,7 @@ class DBHelper {
     int? historyId, {
     int? selectedCatalogPromoId,
     String? catalogPromoLabel,
+    String? conditionValue,
   }) async {
     final db = await database;
     await db.transaction((txn) async {
@@ -928,6 +946,7 @@ class DBHelper {
         {
           'promo_group_name': promoGroupName,
           if (selectedCatalogPromoId != null) 'promo_id': selectedCatalogPromoId,
+          if (conditionValue != null) 'condition_value': conditionValue,
         },
         where: 'promo_group_id = ?',
         whereArgs: [promoGroupId],

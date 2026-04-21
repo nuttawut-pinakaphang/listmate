@@ -17,6 +17,9 @@ class PromotionRepository {
   Future<int?> getPromoIdForPromotionGroup(String promoGroupId) =>
       _dbHelper.getPromoIdForPromotionGroup(promoGroupId);
 
+  Future<Map<String, dynamic>?> getPromotionGroupById(String promoGroupId) =>
+      _dbHelper.getPromotionGroupById(promoGroupId);
+
   Future<String> getNextAvailablePromoGroupName(String baseName, int listId) =>
       _dbHelper.getNextAvailablePromoGroupName(baseName, listId);
 
@@ -27,6 +30,7 @@ class PromotionRepository {
     required String type,
     int? selectedCatalogPromoId,
     String? catalogPromoLabel,
+    String? conditionValue,
   }) =>
       _dbHelper.createOrUpdatePromotionGroup(
         groupId: groupId,
@@ -35,6 +39,7 @@ class PromotionRepository {
         type: type,
         selectedCatalogPromoId: selectedCatalogPromoId,
         catalogPromoLabel: catalogPromoLabel,
+        conditionValue: conditionValue,
       );
 
   Future<bool> checkDuplicatePromoGroupNameInHistory(
@@ -64,6 +69,7 @@ class PromotionRepository {
     int? historyId, {
     int? selectedCatalogPromoId,
     String? catalogPromoLabel,
+    String? conditionValue,
   }) =>
       _dbHelper.savePromoItems(
         itemsInGroup,
@@ -74,6 +80,7 @@ class PromotionRepository {
         historyId,
         selectedCatalogPromoId: selectedCatalogPromoId,
         catalogPromoLabel: catalogPromoLabel,
+        conditionValue: conditionValue,
       );
 
   Future<void> deletePromotionGroup(String groupId) =>
