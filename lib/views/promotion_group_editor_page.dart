@@ -44,6 +44,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   late TextEditingController _promoDiscountController;
   late TextEditingController _promoBuyController;
   late TextEditingController _promoFreeController;
+  late TextEditingController _promoConditionController;
+  late TextEditingController _stepUpController;
+
   List<Map<String, dynamic>> get _itemsInGroup => _viewModel.itemsInGroup;
   bool get _isGroupNameEmpty => _viewModel.isGroupNameEmpty;
   bool get _hasChanges => _viewModel.hasChanges;
@@ -72,6 +75,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _promoDiscountController = TextEditingController();
     _promoBuyController = TextEditingController();
     _promoFreeController = TextEditingController();
+    _promoConditionController = TextEditingController();
+    _stepUpController = TextEditingController();
     _groupNameController.addListener(_validateGroupName);
 
     if (widget.isEditing && widget.editGroupId != null) {
@@ -90,10 +95,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _viewModel.loadPromotionCatalog(
-        promoGroupIdIfEditing:
-            widget.isEditing && widget.editGroupId != null
-                ? widget.editGroupId
-                : null,
+        promoGroupIdIfEditing: widget.isEditing && widget.editGroupId != null
+            ? widget.editGroupId
+            : null,
         initialTypeName: widget.editGroupType,
       );
       if (mounted) setState(() {});
@@ -138,7 +142,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _promoDiscountController.dispose();
     _promoBuyController.dispose();
     _promoFreeController.dispose();
+    _stepUpController.dispose();
     _viewModel.dispose();
+    _promoConditionController.dispose();
     super.dispose();
   }
 
@@ -1197,15 +1203,14 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         'เลือกประเภทโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
                       ),
-                      items:
-                          _promotionTypes.map((Map<String, dynamic> row) {
-                            final id = row['promo_type_id'] as int;
-                            final name = row['promo_type_name'] as String;
-                            return DropdownMenuItem<int>(
-                              value: id,
-                              child: Text(name, style: GoogleFonts.kanit()),
-                            );
-                          }).toList(),
+                      items: _promotionTypes.map((Map<String, dynamic> row) {
+                        final id = row['promo_type_id'] as int;
+                        final name = row['promo_type_name'] as String;
+                        return DropdownMenuItem<int>(
+                          value: id,
+                          child: Text(name, style: GoogleFonts.kanit()),
+                        );
+                      }).toList(),
                       onChanged: (int? newValue) async {
                         if (newValue != null) {
                           await _viewModel.setPromoTypeAndLoadPromotions(
@@ -1233,23 +1238,23 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           'เลือกโปรโมชัน',
                           style: GoogleFonts.kanit(color: Colors.grey[600]),
                         ),
-                        items:
-                            _availablePromotions.map((Map<String, dynamic> row) {
-                              final id = row['promo_id'] as int;
-                              final label = row['promo_name'] as String? ?? '';
-                              return DropdownMenuItem<int>(
-                                value: id,
-                                child: Text(label, style: GoogleFonts.kanit()),
-                              );
-                            }).toList(),
-                        onChanged:
-                            _availablePromotions.isEmpty
-                                ? null
-                                : (int? newValue) {
-                                  setState(() {
-                                    _viewModel.setCatalogPromoId(newValue);
-                                  });
-                                },
+                        items: _availablePromotions.map((
+                          Map<String, dynamic> row,
+                        ) {
+                          final id = row['promo_id'] as int;
+                          final label = row['promo_name'] as String? ?? '';
+                          return DropdownMenuItem<int>(
+                            value: id,
+                            child: Text(label, style: GoogleFonts.kanit()),
+                          );
+                        }).toList(),
+                        onChanged: _availablePromotions.isEmpty
+                            ? null
+                            : (int? newValue) {
+                                setState(() {
+                                  _viewModel.setCatalogPromoId(newValue);
+                                });
+                              },
                         validator: (value) {
                           if (_availablePromotions.isEmpty) return null;
                           if (value == null) {
@@ -1267,6 +1272,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         PromotionFieldsSection(
                           promoId: _selectedCatalogPromoId,
                           discountController: _promoDiscountController,
+                          conditionController: _promoConditionController,
+                          stepUpController: _stepUpController,
                           buyController: _promoBuyController,
                           freeController: _promoFreeController,
                         ),

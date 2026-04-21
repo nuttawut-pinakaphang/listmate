@@ -4,8 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 class PromotionFieldsSection extends StatelessWidget {
   final int? promoId;
   final TextEditingController discountController;
+  final TextEditingController conditionController;
   final TextEditingController buyController;
   final TextEditingController freeController;
+  final TextEditingController stepUpController;
+
   final VoidCallback? onMicPressed;
   final bool isListening;
 
@@ -13,124 +16,314 @@ class PromotionFieldsSection extends StatelessWidget {
     super.key,
     required this.promoId,
     required this.discountController,
+    required this.conditionController,
     required this.buyController,
     required this.freeController,
+    required this.stepUpController,
     this.onMicPressed,
     this.isListening = false,
   });
 
-  bool get _isDiscountPrice => promoId == 102;
-  bool get _isBuyFree => promoId == 201;
+  // Group 1 — ลดราคา (100s)
+  bool get _isDiscountPrice => promoId == 102; // ลดราคาจากราคาปกติ
+  bool get _isDiscountPercent => promoId == 103; // ลดราคาเป็นเปอร์เซ็นต์
+  bool get _isDiscountAmount => promoId == 104; // ลดราคาเป็นจำนวนเงิน
+  bool get _isDiscountQtyUnit =>
+      promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ชิ้น)
+  bool get _isDiscountQtyAmt =>
+      promoId == 106; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ราคา)
+
+  // Group 2 — ซื้อแถม (200s)
+  bool get _isBuyGetFree => promoId == 201; // ซื้อแถม
+  bool get _isBundleDiscount => promoId == 202; // ซื้อคู่ถูกกว่า
+  bool get _isSpecialQtyPrice => promoId == 203; // ราคาพิเศษเมื่อซื้อครบจำนวน
+  bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต
+  bool get _isStepUpPrice => promoId == 205; // ขั้นถัดไดในราคาพิเศษ
+
+  // Group 3 — แลกซื้อ (300s)
+  bool get _isTradeInSpecial =>
+      promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
+  bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
+  bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
+
+  // Group 4 — สมาชิก (400s)
+  bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
+  bool get _isMemberDiscount => promoId == 402; // ลดราคาสินค้าสำหรับสมาชิก
+
+  // Group 5 — ลดราคาเมื่อซื้อครบ (500s)
+  bool get _isVolumeQtyUnit => promoId == 501; // ลดราคาเมื่อซื้อครบจำนวน (ชิ้น)
+  bool get _isVolumeQtyAmt => promoId == 502; // ลดราคาเมื่อซื้อครบจำนวน (ราคา)
+  bool get _isOtherDiscount => promoId == 503; // ลดราคาจากเงื่อนไขอื่นๆ
 
   @override
   Widget build(BuildContext context) {
-    if (!_isDiscountPrice && !_isBuyFree) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade400),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        children: [
-          if (_isDiscountPrice) _discountFields(),
-          if (_isBuyFree) _pairFields(),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(flex: 3, child: _speechHint()),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 1,
-                child: Center(
-                  child: ElevatedButton(
-                    onPressed: onMicPressed,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isListening
-                          ? const Color.fromARGB(255, 150, 150, 150)
-                          : Colors.red,
-                      foregroundColor: Colors.white,
-                      shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(18),
-                    ),
-                    child: Icon(isListening ? Icons.stop : Icons.mic, size: 28),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        if (_shouldShowDiscount()) _discountFields(),
+        if (_isBuyGetFree) _pairFields(),
+        if (_isStepUpPrice) _stepUpPriceFields(),
+        const SizedBox(height: 12),
+        _bottomSection(),
+      ],
     );
   }
 
+  // เช็คว่า promo นี้ต้องแสดงช่องกรอก "ส่วนลด" หรือไม่
+  bool _shouldShowDiscount() {
+    return _isDiscountPrice ||
+        _isDiscountPercent ||
+        _isDiscountAmount ||
+        _isDiscountQtyUnit ||
+        _isDiscountQtyAmt ||
+        _isBundleDiscount ||
+        _isSpecialSetPrice ||
+        _isTradeInSpecial ||
+        _isMemberSpecial ||
+        _isMemberDiscount ||
+        _isVolumeQtyUnit ||
+        _isVolumeQtyAmt ||
+        _isOtherDiscount ||
+        _isSpecialQtyPrice ||
+        _isTradeInQty ||
+        _isTradeInAmt ||
+        _isStepUpPrice;
+  }
+
   Widget _discountFields() {
-    return Row(
-      children: [
-        Expanded(
-          flex: 2,
-          child: TextFormField(
-            controller: discountController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'ลดเหลือ',
-              border: OutlineInputBorder(),
+    // แบบมี dropdown (% / บาท)
+    if (_isDiscountPercent ||
+        _isDiscountAmount ||
+        _isMemberDiscount ||
+        _isOtherDiscount) {
+      return Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: _numberField(
+              controller: discountController,
+              label: _isDiscountPercent || _isDiscountAmount
+                  ? "ลดราคา"
+                  : _isMemberDiscount
+                  ? "สมาชิคลิดราคา"
+                  : "ลดราคา",
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        const Expanded(
-          child: InputDecorator(
-            decoration: InputDecoration(
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          const SizedBox(width: 8),
+          Expanded(child: _dropdownPercentAndBath()),
+        ],
+      );
+    }
+
+    // แบบ fixed บาท
+    if (_isDiscountPrice ||
+        _isSpecialSetPrice ||
+        _isTradeInSpecial ||
+        _isBundleDiscount ||
+        _isMemberSpecial) {
+      return Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: _numberField(
+              controller: discountController,
+              label: _isDiscountPrice || _isSpecialSetPrice
+                  ? "ลดเหลือ"
+                  : _isTradeInSpecial
+                  ? "ราคา"
+                  : _isBundleDiscount
+                  ? "ซื้อคู่ในราคา"
+                  : "สมาชิกจ่าย",
             ),
-            child: Text('บาท', textAlign: TextAlign.center),
           ),
-        ),
-      ],
-    );
+          _suffixBox("บาท"),
+        ],
+      );
+    }
+
+    // มีเงื่อนไข (2 แถว) ลดราคาเมื่อซื้อครบจำนวน(ชิ้น และ ราคา)
+    if (_isDiscountQtyUnit ||
+        _isDiscountQtyAmt ||
+        _isVolumeQtyUnit ||
+        _isVolumeQtyAmt) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: discountController,
+                  label: "ลดราคา",
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: _dropdownPercentAndBath()),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: conditionController,
+                  label: "เมื่อซื้อครบ",
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: _dropdownChinAndBath()),
+            ],
+          ),
+        ],
+      );
+    }
+    // มีเงื่อนไข (2 แถว) แลกซื้อฟรีเมื่อซื้อครบจำนวนและราคา
+    if (_isSpecialQtyPrice || _isTradeInQty || _isTradeInAmt) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: discountController,
+                  label: "ราคา",
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: _suffixBox("บาท")),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: conditionController,
+                  label: "เมื่อซื้อครบ",
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: _dropdownChinAndBath()),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 
   Widget _pairFields() {
     return Row(
       children: [
         Expanded(
-          child: TextFormField(
-            controller: buyController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'ซื้อ',
-              border: OutlineInputBorder(),
-            ),
-          ),
+          child: _numberField(controller: buyController, label: "ซื้อ"),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: TextFormField(
-            controller: freeController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'แถม',
-              border: OutlineInputBorder(),
+          child: _numberField(controller: freeController, label: "แถม"),
+        ),
+      ],
+    );
+  }
+
+  Widget _stepUpPriceFields() {
+    return Row(
+      children: [
+        Expanded(
+          flex: 1,
+          child: _numberField(controller: stepUpController, label: "ชิ้นที่"),
+        ),
+        const SizedBox(width: 8),
+
+        Expanded(
+          flex: 2,
+          child: _numberField(controller: stepUpController, label: "ในราคา"),
+        ),
+        _suffixBox("บาท"),
+      ],
+    );
+  }
+
+  Widget _bottomSection() {
+    return Row(
+      children: [
+        Expanded(flex: 3, child: _speechHint()),
+        const SizedBox(width: 12),
+        Expanded(
+          child: ElevatedButton(
+            onPressed: onMicPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isListening ? Colors.grey : Colors.red,
+              shape: const CircleBorder(),
+              padding: const EdgeInsets.all(18),
             ),
+            child: Icon(isListening ? Icons.stop : Icons.mic, size: 28),
           ),
         ),
       ],
     );
   }
 
+  Widget _numberField({
+    required TextEditingController controller,
+    required String label,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
+
+  // Dropdown % และ บาท
+  Widget _dropdownPercentAndBath() {
+    return DropdownButtonFormField<String>(
+      decoration: const InputDecoration(
+        labelText: 'เลือก',
+        border: OutlineInputBorder(),
+      ),
+      items: [
+        '%',
+        'บาท',
+      ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+      onChanged: (value) {},
+    );
+  }
+
+  // Dropdown ชิ้น และ บาท
+  Widget _dropdownChinAndBath() {
+    return DropdownButtonFormField<String>(
+      decoration: const InputDecoration(
+        labelText: 'เลือก',
+        border: OutlineInputBorder(),
+      ),
+      items: [
+        'ชิ้น',
+        'บาท',
+      ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+      onChanged: (value) {},
+    );
+  }
+
+  Widget _suffixBox(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(text),
+    );
+  }
+
   Widget _speechHint() {
-    final String detail = _isDiscountPrice
-        ? '1. ลดราคา + ราคา\n2. ลด + ราคา'
-        : '1. ซื้อ + จำนวน + แถม + จำนวน\n2. จำนวน + แถม + จำนวน';
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF322F35),
         borderRadius: BorderRadius.circular(4),
@@ -142,17 +335,12 @@ class PromotionFieldsSection extends StatelessWidget {
               text: 'รูปแบบการพูด\n',
               style: GoogleFonts.kanit(
                 color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.bold,
               ),
             ),
             TextSpan(
-              text: detail,
-              style: GoogleFonts.kanit(
-                color: Colors.white70,
-                fontSize: 13,
-                height: 1.5,
-              ),
+              text: '1. ลด + จำนวน\n2. ซื้อ + แถม',
+              style: GoogleFonts.kanit(color: Colors.white70),
             ),
           ],
         ),
