@@ -35,14 +35,18 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isDiscountPrice => promoId == 102; // ลดราคาจากราคาตามป้าย
   bool get _isDiscountPercent => promoId == 103; // ลดราคาเป็นเปอร์เซ็นต์
   bool get _isDiscountAmount => promoId == 104; // ลดราคาเป็นจำนวนเงิน
-  bool get _isDiscountWhenThresholdMet => promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข
-  bool get _isPriceTagWhenThresholdMet => promoId == 106; // ลดตามป้ายเมื่อซื้อครบเงื่อนไข
+  bool get _isDiscountWhenThresholdMet =>
+      promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข
+  bool get _isPriceTagWhenThresholdMet =>
+      promoId == 106; // ลดตามป้ายเมื่อซื้อครบเงื่อนไข
   bool get _isBuyGetFree => promoId == 201; // ซื้อแถม
   bool get _isBundleDiscount => promoId == 202; // ซื้อคู่ถูกกว่า
-  bool get _isMultiBundleDiscount => promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
+  bool get _isMultiBundleDiscount =>
+      promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
   bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต Demo
   bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
-  bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
+  bool get _isTradeInSpecialPrice =>
+      promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
   bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
   bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
@@ -58,6 +62,7 @@ class PromotionFieldsSection extends StatelessWidget {
         if (_shouldShowDiscount()) _discountFields(),
         if (_isBuyGetFree) _pairFields(),
         if (_isNextItemSpecialPrice) _stepUpPriceFields(),
+
         const SizedBox(height: 12),
         _bottomSection(),
       ],
@@ -121,44 +126,129 @@ class PromotionFieldsSection extends StatelessWidget {
     }
 
     // แบบมี (% / บาท) ที่ยังให้เลือกเอง
-    if (_isMemberDiscount || _isOtherDiscount) {
+    if (_isOtherDiscount) {
       return Row(
         children: [
           Expanded(
             flex: 2,
             child: _numberField(
               controller: discountController,
-              label: _isMemberDiscount
-                  ? "สมาชิคลิดราคา"
-                  : "ลดราคา",
+              label: "ลดราคา",
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(child: _dropdownPercentAndBath()),
+          Expanded(
+            child: _dropdownPercentAndBath(
+              value: discountUnitValue,
+              onChanged: onDiscountUnitChanged,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+      );
+    }
+    if (_isMemberDiscount) {
+      // return Row(
+      //   children: [
+      //     Expanded(
+      //       flex: 2,
+      //       child: _numberField(
+      //         controller: discountController,
+      //         label: _isMemberDiscount ? "สมาชิคลิดราคา" : "ลดราคา",
+      //       ),
+      //     ),
+      //     const SizedBox(width: 8),
+      //     Expanded(
+      //       child: _dropdownPercentAndBath(
+      //         value: discountUnitValue,
+      //         onChanged: onDiscountUnitChanged,
+      //       ),
+      //     ),
+      //     const SizedBox(height: 12),
+      //   ],
+      // );
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: discountController,
+                  label: "สมาชิคลิดราคา",
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _dropdownPercentAndBath(
+                  value: discountUnitValue,
+                  onChanged: onDiscountUnitChanged,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text("sfsf"),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: discountController,
+                  label: "จำนวน",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("ชิ้น"),
+            ],
+          ),
         ],
       );
     }
 
     //หน่วยเป็นบาท
-    if (_isDiscountPrice ||
-        _isSpecialSetPrice ||
-        _isTradeInSpecialPrice ||
-        _isBundleDiscount ||
+    if (_isTradeInSpecialPrice ||
+        _isTradeInQty ||
+        _isTradeInAmt ||
         _isMemberSpecial) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: discountController,
+                  label: "ราคา",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("บาท"),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text("sfsf"),
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: discountController,
+                  label: "จำนวน",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("ชิ้น"),
+            ],
+          ),
+        ],
+      );
+    } else if (_isDiscountPrice || _isSpecialSetPrice || _isBundleDiscount) {
       return Row(
         children: [
           Expanded(
-            flex: 2,
-            child: _numberField(
-              controller: discountController,
-              label: _isDiscountPrice || _isSpecialSetPrice
-                  ? "ลดเหลือ"
-                  : _isTradeInSpecialPrice
-                  ? "ราคา"
-                  : _isBundleDiscount
-                  ? "ซื้อคู่ในราคา"
-                  : "สมาชิกจ่าย",
-            ),
+            child: _numberField(controller: discountController, label: "ราคา"),
           ),
           const SizedBox(width: 8),
           _suffixBox("บาท"),
@@ -369,17 +459,15 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   Widget _suffixBox(String text) {
-    return SizedBox(
-      width: 150,
-      height: 59,
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Text(text, textAlign: TextAlign.center),
+    return Container(
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(vertical: 16, horizontal: 57),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey),
+        borderRadius: BorderRadius.circular(4),
       ),
+
+      child: Text(text, textAlign: TextAlign.center),
     );
   }
 
