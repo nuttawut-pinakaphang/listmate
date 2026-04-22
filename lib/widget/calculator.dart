@@ -93,9 +93,15 @@ PromotionResult _calculatePromotionByPromoId(
     case 303:
       return _noDiscountResultFromCart(items);
     case 401:
-      return _noDiscountResultFromCart(items);
+      return _calculateMemberSpecialPrice(
+        items,
+        conditionValue: conditionValue,
+      );
     case 402:
-      return _noDiscountResultFromCart(items);
+      return _calculateMemberDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 501:
       return _noDiscountResultFromCart(items);
     case 502:
@@ -162,6 +168,26 @@ class TradeInSpecialPriceCondition {
   const TradeInSpecialPriceCondition({
     required this.specialPrice,
     required this.maxRedeemQty,
+  });
+}
+
+class MemberSpecialPriceCondition {
+  final double specialPrice;
+  final int maxDiscountQty;
+  const MemberSpecialPriceCondition({
+    required this.specialPrice,
+    required this.maxDiscountQty,
+  });
+}
+
+class MemberDiscountCondition {
+  final int maxDiscountQty;
+  final double discountValue;
+  final String unit;
+  const MemberDiscountCondition({
+    required this.maxDiscountQty,
+    required this.discountValue,
+    required this.unit,
   });
 }
 
@@ -244,6 +270,46 @@ TradeInSpecialPriceCondition? _parseTradeInSpecialPriceCondition(
   return TradeInSpecialPriceCondition(
     specialPrice: specialPrice,
     maxRedeemQty: maxRedeemQty,
+  );
+}
+
+MemberSpecialPriceCondition? _parseMemberSpecialPriceCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 2) return null;
+
+  final specialPrice = double.tryParse(parts[0].trim());
+  final maxDiscountQty = int.tryParse(parts[1].trim());
+  if (specialPrice == null || specialPrice < 0) return null;
+  if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+
+  return MemberSpecialPriceCondition(
+    specialPrice: specialPrice,
+    maxDiscountQty: maxDiscountQty,
+  );
+}
+
+MemberDiscountCondition? _parseMemberDiscountCondition(String? conditionValue) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 3) return null;
+
+  final maxDiscountQty = int.tryParse(parts[0].trim());
+  final unit = parts[1].trim().toLowerCase();
+  final discountValue = double.tryParse(parts[2].trim());
+  if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+  if (discountValue == null || discountValue <= 0) return null;
+  if (unit != 'bath' && unit != 'pct') return null;
+  if (unit == 'pct' && discountValue > 100) return null;
+
+  return MemberDiscountCondition(
+    maxDiscountQty: maxDiscountQty,
+    discountValue: discountValue,
+    unit: unit,
   );
 }
 
@@ -529,6 +595,92 @@ PromotionResult _calculateTradeInSpecialPrice(
       );
     }
     remainingRedeemQty -= applyCount;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
+// 401 ราคาพิเศษสมาชิก (ราคา:จำนวนที่ลด)
+PromotionResult _calculateMemberSpecialPrice(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseMemberSpecialPriceCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+
+  var sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  int remainingQty = condition.maxDiscountQty;
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+
+  for (final item in sortedItems) {
+    if (remainingQty <= 0) break;
+    final applyCount = min(remainingQty, item.quantity);
+    final discountPerUnit = max<double>(0.0, item.price - condition.specialPrice);
+    final discountAmount = discountPerUnit * applyCount;
+    if (discountAmount > 0) {
+      totalDiscount += discountAmount;
+      discountDetails.add(
+        DiscountDetail(name: item.name, discountAmount: discountAmount),
+      );
+    }
+    remainingQty -= applyCount;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
+// 402 ส่วนลดสมาชิก (จำนวนที่ลด:bath/pct:มูลค่าส่วนลด)
+PromotionResult _calculateMemberDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseMemberDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+
+  var sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  int remainingQty = condition.maxDiscountQty;
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+
+  for (final item in sortedItems) {
+    if (remainingQty <= 0) break;
+    final applyCount = min(remainingQty, item.quantity);
+    final discountPerUnit = condition.unit == 'pct'
+        ? item.price * (condition.discountValue / 100)
+        : min<double>(condition.discountValue, item.price);
+    final discountAmount = discountPerUnit * applyCount;
+    if (discountAmount > 0) {
+      totalDiscount += discountAmount;
+      discountDetails.add(
+        DiscountDetail(name: item.name, discountAmount: discountAmount),
+      );
+    }
+    remainingQty -= applyCount;
   }
 
   return PromotionResult(

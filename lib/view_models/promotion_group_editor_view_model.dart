@@ -405,6 +405,20 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'โปรโมชัน 301 ต้องเป็นรูปแบบ เช่น 99:1 (ราคา:จำนวนที่แลกได้)',
       );
     }
+    if (selectedCatalogPromoId == 401 &&
+        !_isValidMemberSpecialPriceCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 401 ต้องเป็นรูปแบบ เช่น 99:2 (ราคา:จำนวนที่ลด)',
+      );
+    }
+    if (selectedCatalogPromoId == 402 &&
+        !_isValidMemberDiscountCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 402 ต้องเป็นรูปแบบ เช่น 2:pct:10 หรือ 2:bath:20',
+      );
+    }
     if (itemsInGroup.isEmpty) {
       return const SavePromotionGroupResult.error(
         'ข้อมูลไม่ครบ',
@@ -579,6 +593,33 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     final maxRedeemQty = int.tryParse(parts[1].trim());
     if (specialPrice == null || specialPrice < 0) return false;
     if (maxRedeemQty == null || maxRedeemQty <= 0) return false;
+    return true;
+  }
+
+  bool _isValidMemberSpecialPriceCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 2) return false;
+    final specialPrice = double.tryParse(parts[0].trim());
+    final maxDiscountQty = int.tryParse(parts[1].trim());
+    if (specialPrice == null || specialPrice < 0) return false;
+    if (maxDiscountQty == null || maxDiscountQty <= 0) return false;
+    return true;
+  }
+
+  bool _isValidMemberDiscountCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 3) return false;
+    final maxDiscountQty = int.tryParse(parts[0].trim());
+    final unit = parts[1].trim().toLowerCase();
+    final discountValue = double.tryParse(parts[2].trim());
+    if (maxDiscountQty == null || maxDiscountQty <= 0) return false;
+    if (discountValue == null || discountValue <= 0) return false;
+    if (unit != 'bath' && unit != 'pct') return false;
+    if (unit == 'pct' && discountValue > 100) return false;
     return true;
   }
 

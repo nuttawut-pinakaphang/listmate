@@ -192,7 +192,7 @@ class PromotionFieldsSection extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: _numberField(
-                  controller: discountController,
+                  controller: conditionController,
                   label: "จำนวน",
                 ),
               ),

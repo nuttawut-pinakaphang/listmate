@@ -229,6 +229,34 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _promoConditionController.text = parts[1].trim();
       _didHydrateConditionFromDb = true;
     }
+
+    if (promoId == 401) {
+      final parts = raw.split(':');
+      if (parts.length != 2) return;
+      final specialPrice = double.tryParse(parts[0].trim());
+      final maxDiscountQty = int.tryParse(parts[1].trim());
+      if (specialPrice == null || specialPrice < 0) return;
+      if (maxDiscountQty == null || maxDiscountQty <= 0) return;
+      _promoDiscountController.text = parts[0].trim();
+      _promoConditionController.text = parts[1].trim();
+      _didHydrateConditionFromDb = true;
+    }
+
+    if (promoId == 402) {
+      final parts = raw.split(':');
+      if (parts.length != 3) return;
+      final maxDiscountQty = int.tryParse(parts[0].trim());
+      final unitToken = parts[1].trim().toLowerCase();
+      final discountValue = double.tryParse(parts[2].trim());
+      if (maxDiscountQty == null || maxDiscountQty <= 0) return;
+      if (discountValue == null || discountValue <= 0) return;
+      if (unitToken != 'bath' && unitToken != 'pct') return;
+      if (unitToken == 'pct' && discountValue > 100) return;
+      _promoConditionController.text = parts[0].trim();
+      _promoDiscountController.text = parts[2].trim();
+      _selectedDiscountUnit = unitToken == 'bath' ? 'บาท' : '%';
+      _didHydrateConditionFromDb = true;
+    }
   }
 
   @override
@@ -1279,6 +1307,26 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
       return '$specialPriceRaw:$maxRedeemQtyRaw';
     }
+    if (_selectedCatalogPromoId == 401) {
+      final specialPriceRaw = _promoDiscountController.text.trim();
+      final maxDiscountQtyRaw = _promoConditionController.text.trim();
+      final specialPrice = double.tryParse(specialPriceRaw);
+      final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
+      if (specialPrice == null || specialPrice < 0) return null;
+      if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      return '$specialPriceRaw:$maxDiscountQtyRaw';
+    }
+    if (_selectedCatalogPromoId == 402) {
+      final maxDiscountQtyRaw = _promoConditionController.text.trim();
+      final discountRaw = _promoDiscountController.text.trim();
+      final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
+      final discountValue = double.tryParse(discountRaw);
+      if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      if (discountValue == null || discountValue <= 0) return null;
+      final unitToken = _selectedDiscountUnit == 'บาท' ? 'bath' : 'pct';
+      if (unitToken == 'pct' && discountValue > 100) return null;
+      return '$maxDiscountQtyRaw:$unitToken:$discountRaw';
+    }
     return '';
   }
 
@@ -1467,7 +1515,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   }
                                   if (newValue != 105 &&
                                       newValue != 106 &&
-                                      newValue != 203) {
+                                      newValue != 203 &&
+                                      newValue != 301 &&
+                                      newValue != 401 &&
+                                      newValue != 402) {
                                     _promoConditionController.clear();
                                   }
                                   if (newValue != 205) {
@@ -1493,6 +1544,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   } else if (newValue == 203) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit = 'ชิ้น';
+                                  } else if (newValue == 402) {
+                                    _selectedDiscountUnit ??= '%';
                                   }
                                   if (newValue == 201 ||
                                       newValue == 202 ||
@@ -1502,6 +1555,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 105 ||
                                       newValue == 203 ||
                                       newValue == 301 ||
+                                      newValue == 401 ||
+                                      newValue == 402 ||
                                       newValue == 205 ||
                                       newValue == 106) {
                                     _hydrateConditionFieldsFromExistingGroup();
