@@ -8,6 +8,10 @@ class PromotionFieldsSection extends StatelessWidget {
   final TextEditingController buyController;
   final TextEditingController freeController;
   final TextEditingController stepUpController;
+  final String? discountUnitValue;
+  final String? conditionUnitValue;
+  final ValueChanged<String?>? onDiscountUnitChanged;
+  final ValueChanged<String?>? onConditionUnitChanged;
 
   final VoidCallback? onMicPressed;
   final bool isListening;
@@ -20,6 +24,10 @@ class PromotionFieldsSection extends StatelessWidget {
     required this.buyController,
     required this.freeController,
     required this.stepUpController,
+    this.discountUnitValue,
+    this.conditionUnitValue,
+    this.onDiscountUnitChanged,
+    this.onConditionUnitChanged,
     this.onMicPressed,
     this.isListening = false,
   });
@@ -27,7 +35,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isDiscountPrice => promoId == 102; // ลดราคาจากราคาปกติ
   bool get _isDiscountPercent => promoId == 103; // ลดราคาเป็นเปอร์เซ็นต์
   bool get _isDiscountAmount => promoId == 104; // ลดราคาเป็นจำนวนเงิน
-  bool get _isDiscountQtyUnit => promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ชิ้น)
+  bool get _isDiscountWhenThresholdMet => promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข
   bool get _isDiscountQtyAmt => promoId == 106; // ลดราคาสินค้าเมื่อซื้อครบจำนวน (ราคา)
   bool get _isBuyGetFree => promoId == 201; // ซื้อแถม
   bool get _isBundleDiscount => promoId == 202; // ซื้อคู่ถูกกว่า
@@ -61,7 +69,7 @@ class PromotionFieldsSection extends StatelessWidget {
     return _isDiscountPrice ||
         _isDiscountPercent ||
         _isDiscountAmount ||
-        _isDiscountQtyUnit ||
+        _isDiscountWhenThresholdMet ||
         _isDiscountQtyAmt ||
         _isBundleDiscount ||
         _isSpecialSetPrice ||
@@ -159,7 +167,7 @@ class PromotionFieldsSection extends StatelessWidget {
     }
 
     //ลดราคาเมื่อซื้อครบจำนวน(ชิ้น และ ราคา)
-    if (_isDiscountQtyUnit ||
+    if (_isDiscountWhenThresholdMet ||
         _isDiscountQtyAmt ||
         _isVolumeQtyUnit ||
         _isVolumeQtyAmt) {
@@ -174,7 +182,12 @@ class PromotionFieldsSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: _dropdownPercentAndBath()),
+              Expanded(
+                child: _dropdownPercentAndBath(
+                  value: discountUnitValue,
+                  onChanged: onDiscountUnitChanged,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -187,7 +200,12 @@ class PromotionFieldsSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: _dropdownChinAndBath()),
+              Expanded(
+                child: _dropdownChinAndBath(
+                  value: conditionUnitValue,
+                  onChanged: onConditionUnitChanged,
+                ),
+              ),
             ],
           ),
         ],
@@ -299,8 +317,12 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   // Dropdown % และ บาท
-  Widget _dropdownPercentAndBath() {
+  Widget _dropdownPercentAndBath({
+    String? value,
+    ValueChanged<String?>? onChanged,
+  }) {
     return DropdownButtonFormField<String>(
+      value: value,
       decoration: const InputDecoration(
         labelText: 'เลือก',
         border: OutlineInputBorder(),
@@ -309,13 +331,17 @@ class PromotionFieldsSection extends StatelessWidget {
         '%',
         'บาท',
       ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-      onChanged: (value) {},
+      onChanged: onChanged,
     );
   }
 
   // Dropdown ชิ้น และ บาท
-  Widget _dropdownChinAndBath() {
+  Widget _dropdownChinAndBath({
+    String? value,
+    ValueChanged<String?>? onChanged,
+  }) {
     return DropdownButtonFormField<String>(
+      value: value,
       decoration: const InputDecoration(
         labelText: 'เลือก',
         border: OutlineInputBorder(),
@@ -324,7 +350,7 @@ class PromotionFieldsSection extends StatelessWidget {
         'ชิ้น',
         'บาท',
       ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-      onChanged: (value) {},
+      onChanged: onChanged,
     );
   }
 

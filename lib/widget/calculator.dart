@@ -53,7 +53,10 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
       );
     case 105:
-      return _noDiscountResultFromCart(items);
+      return _calculateConditionalThresholdDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 106:
       return _noDiscountResultFromCart(items);
     case 200:// ซื้อ 1 แถม 1
@@ -116,6 +119,19 @@ class TypedDiscountCondition {
   const TypedDiscountCondition({required this.value, required this.unit});
 }
 
+class ThresholdDiscountCondition {
+  final double discountValue;
+  final String discountUnit;
+  final double thresholdValue;
+  final String thresholdUnit;
+  const ThresholdDiscountCondition({
+    required this.discountValue,
+    required this.discountUnit,
+    required this.thresholdValue,
+    required this.thresholdUnit,
+  });
+}
+
 double? _parsePositiveNumber(String? rawValue) {
   final value = double.tryParse((rawValue ?? '').trim());
   if (value == null || value <= 0) return null;
@@ -131,6 +147,33 @@ TypedDiscountCondition? _parseTypedDiscountCondition(String? conditionValue) {
   final unit = parts[1].trim().toLowerCase();
   if (value == null || value <= 0 || unit.isEmpty) return null;
   return TypedDiscountCondition(value: value, unit: unit);
+}
+
+ThresholdDiscountCondition? _parseThresholdDiscountCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 4) return null;
+
+  final discountValue = double.tryParse(parts[0].trim());
+  final discountUnit = parts[1].trim().toLowerCase();
+  final thresholdValue = double.tryParse(parts[2].trim());
+  final thresholdUnit = parts[3].trim().toLowerCase();
+
+  if (discountValue == null || discountValue <= 0) return null;
+  if (thresholdValue == null || thresholdValue <= 0) return null;
+  if (discountUnit != 'pct' && discountUnit != 'bath') return null;
+  if (thresholdUnit != 'unit' && thresholdUnit != 'bath') return null;
+  if (discountUnit == 'pct' && discountValue > 100) return null;
+
+  return ThresholdDiscountCondition(
+    discountValue: discountValue,
+    discountUnit: discountUnit,
+    thresholdValue: thresholdValue,
+    thresholdUnit: thresholdUnit,
+  );
 }
 
 PromotionResult _calculatePerItemDiscount(
@@ -209,6 +252,49 @@ PromotionResult _calculateAmountDiscount(
       final discountPerUnit = min<double>(parsed.value, item.price);
       return discountPerUnit * item.quantity;
     },
+  );
+}
+
+// 105 ลดราคาสินค้าเมื่อซื้อครบเงื่อนไขจำนวน/ราคา
+PromotionResult _calculateConditionalThresholdDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseThresholdDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  int totalQuantity = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    totalQuantity += item.quantity;
+  }
+
+  final thresholdMetric = condition.thresholdUnit == 'bath'
+      ? totalBeforeDiscount
+      : totalQuantity.toDouble();
+  final thresholdHits = (thresholdMetric / condition.thresholdValue).floor();
+  if (thresholdHits <= 0) return _noDiscountResultFromCart(items);
+
+  final rawDiscount = condition.discountUnit == 'pct'
+      ? totalBeforeDiscount *
+            (condition.discountValue / 100) *
+            thresholdHits
+      : condition.discountValue * thresholdHits;
+  final totalDiscount = min<double>(rawDiscount, totalBeforeDiscount);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: totalDiscount > 0
+        ? [
+            DiscountDetail(
+              name: 'ส่วนลดโปรโมชัน',
+              discountAmount: totalDiscount,
+            ),
+          ]
+        : [],
   );
 }
 

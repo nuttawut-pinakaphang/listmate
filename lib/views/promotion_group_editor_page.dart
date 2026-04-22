@@ -46,6 +46,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   late TextEditingController _promoFreeController;
   late TextEditingController _promoConditionController;
   late TextEditingController _stepUpController;
+  String? _selectedDiscountUnit = '%';
+  String? _selectedConditionUnit = 'ชิ้น';
 
   List<Map<String, dynamic>> get _itemsInGroup => _viewModel.itemsInGroup;
   bool get _isGroupNameEmpty => _viewModel.isGroupNameEmpty;
@@ -167,6 +169,28 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       final value = double.tryParse(numericPart);
       if (value == null || value <= 0) return;
       _promoDiscountController.text = numericPart;
+      if (promoId == 103) _selectedDiscountUnit = '%';
+      if (promoId == 104) _selectedDiscountUnit = 'บาท';
+      _didHydrateConditionFromDb = true;
+    }
+
+    if (promoId == 105) {
+      final parts = raw.split(':');
+      if (parts.length != 4) return;
+      final discountValue = double.tryParse(parts[0].trim());
+      final discountUnitToken = parts[1].trim().toLowerCase();
+      final thresholdValue = double.tryParse(parts[2].trim());
+      final thresholdUnitToken = parts[3].trim().toLowerCase();
+      if (discountValue == null ||
+          discountValue <= 0 ||
+          thresholdValue == null ||
+          thresholdValue <= 0) {
+        return;
+      }
+      _promoDiscountController.text = parts[0].trim();
+      _promoConditionController.text = parts[2].trim();
+      _selectedDiscountUnit = discountUnitToken == 'bath' ? 'บาท' : '%';
+      _selectedConditionUnit = thresholdUnitToken == 'bath' ? 'บาท' : 'ชิ้น';
       _didHydrateConditionFromDb = true;
     }
   }
@@ -1157,6 +1181,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (value == null || value <= 0) return null;
       return '$raw:bath';
     }
+    if (_selectedCatalogPromoId == 105) {
+      final discountRaw = _promoDiscountController.text.trim();
+      final thresholdRaw = _promoConditionController.text.trim();
+      final discountValue = double.tryParse(discountRaw);
+      final thresholdValue = double.tryParse(thresholdRaw);
+      if (discountValue == null || discountValue <= 0) return null;
+      if (thresholdValue == null || thresholdValue <= 0) return null;
+      final discountUnitToken = _selectedDiscountUnit == 'บาท' ? 'bath' : 'pct';
+      final thresholdUnitToken = _selectedConditionUnit == 'บาท'
+          ? 'bath'
+          : 'unit';
+      return '$discountRaw:$discountUnitToken:$thresholdRaw:$thresholdUnitToken';
+    }
     if (_selectedCatalogPromoId == 201) {
       final buyQty = int.tryParse(_promoBuyController.text.trim());
       final freeQty = int.tryParse(_promoFreeController.text.trim());
@@ -1350,15 +1387,27 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _promoBuyController.clear();
                                     _promoFreeController.clear();
                                   }
+                                  if (newValue != 105) {
+                                    _promoConditionController.clear();
+                                  }
                                   if (newValue != 102 &&
                                       newValue != 103 &&
                                       newValue != 104) {
                                     _promoDiscountController.clear();
                                   }
+                                  if (newValue == 103) {
+                                    _selectedDiscountUnit = '%';
+                                  } else if (newValue == 104) {
+                                    _selectedDiscountUnit = 'บาท';
+                                  } else if (newValue == 105) {
+                                    _selectedDiscountUnit ??= '%';
+                                    _selectedConditionUnit ??= 'ชิ้น';
+                                  }
                                   if (newValue == 201 ||
                                       newValue == 102 ||
                                       newValue == 103 ||
-                                      newValue == 104) {
+                                      newValue == 104 ||
+                                      newValue == 105) {
                                     _hydrateConditionFieldsFromExistingGroup();
                                   }
                                 });
@@ -1384,6 +1433,18 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           stepUpController: _stepUpController,
                           buyController: _promoBuyController,
                           freeController: _promoFreeController,
+                          discountUnitValue: _selectedDiscountUnit,
+                          conditionUnitValue: _selectedConditionUnit,
+                          onDiscountUnitChanged: (value) {
+                            setState(() {
+                              _selectedDiscountUnit = value;
+                            });
+                          },
+                          onConditionUnitChanged: (value) {
+                            setState(() {
+                              _selectedConditionUnit = value;
+                            });
+                          },
                         ),
                       ],
                     ],

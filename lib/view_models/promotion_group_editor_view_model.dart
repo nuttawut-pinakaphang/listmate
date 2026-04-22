@@ -363,6 +363,13 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'โปรโมชัน 104 ต้องระบุรูปแบบ เช่น 10:bath',
       );
     }
+    if (selectedCatalogPromoId == 105 &&
+        !_isValidThresholdDiscountCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 105 ต้องเป็นรูปแบบ เช่น 20:pct:2:unit หรือ 20:bath:2:bath',
+      );
+    }
     if (itemsInGroup.isEmpty) {
       return const SavePromotionGroupResult.error(
         'ข้อมูลไม่ครบ',
@@ -445,5 +452,23 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (value == null || value <= 0) return false;
     if (maxValue != null && value > maxValue) return false;
     return unit == requiredUnit;
+  }
+
+  bool _isValidThresholdDiscountCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 4) return false;
+    final discountValue = double.tryParse(parts[0].trim());
+    final discountUnit = parts[1].trim().toLowerCase();
+    final thresholdValue = double.tryParse(parts[2].trim());
+    final thresholdUnit = parts[3].trim().toLowerCase();
+
+    if (discountValue == null || discountValue <= 0) return false;
+    if (thresholdValue == null || thresholdValue <= 0) return false;
+    if (discountUnit != 'pct' && discountUnit != 'bath') return false;
+    if (thresholdUnit != 'unit' && thresholdUnit != 'bath') return false;
+    if (discountUnit == 'pct' && discountValue > 100) return false;
+    return true;
   }
 }
