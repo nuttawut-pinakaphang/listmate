@@ -230,6 +230,37 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _didHydrateConditionFromDb = true;
     }
 
+    if (promoId == 302) {
+      final text = raw.trim();
+      if (text.isEmpty) {
+        _promoDiscountController.clear();
+        _didHydrateConditionFromDb = true;
+        return;
+      }
+      final freeQty = int.tryParse(text);
+      if (freeQty == null || freeQty <= 0) return;
+      _promoDiscountController.text = freeQty.toString();
+      _didHydrateConditionFromDb = true;
+    }
+
+    if (promoId == 303) {
+      final parts = raw.split(':');
+      if (parts.length != 3) return;
+      final freeQtyRaw = parts[0].trim();
+      final thresholdRaw = parts[1].trim();
+      final unitToken = parts[2].trim().toLowerCase();
+      final freeQty = freeQtyRaw.isEmpty ? null : int.tryParse(freeQtyRaw);
+      final threshold = double.tryParse(thresholdRaw);
+      if (freeQtyRaw.isNotEmpty && (freeQty == null || freeQty <= 0)) return;
+      if (threshold == null || threshold <= 0) return;
+      if (unitToken != 'unit' && unitToken != 'bath') return;
+
+      _promoDiscountController.text = freeQtyRaw;
+      _promoConditionController.text = thresholdRaw;
+      _selectedConditionUnit = unitToken == 'bath' ? 'บาท' : 'ชิ้น';
+      _didHydrateConditionFromDb = true;
+    }
+
     if (promoId == 401) {
       final parts = raw.split(':');
       if (parts.length != 2) return;
@@ -1307,6 +1338,27 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
       return '$specialPriceRaw:$maxRedeemQtyRaw';
     }
+    if (_selectedCatalogPromoId == 302) {
+      final freeQtyRaw = _promoDiscountController.text.trim();
+      if (freeQtyRaw.isEmpty) return '';
+      final freeQty = int.tryParse(freeQtyRaw);
+      if (freeQty == null || freeQty <= 0) return null;
+      return freeQtyRaw;
+    }
+    if (_selectedCatalogPromoId == 303) {
+      final freeQtyRaw = _promoDiscountController.text.trim();
+      final thresholdRaw = _promoConditionController.text.trim();
+      final freeQty = freeQtyRaw.isEmpty ? null : int.tryParse(freeQtyRaw);
+      final threshold = double.tryParse(thresholdRaw);
+      if (freeQtyRaw.isNotEmpty && (freeQty == null || freeQty <= 0)) {
+        return null;
+      }
+      if (threshold == null || threshold <= 0) return null;
+      final thresholdUnitToken = _selectedConditionUnit == 'บาท'
+          ? 'bath'
+          : 'unit';
+      return '$freeQtyRaw:$thresholdRaw:$thresholdUnitToken';
+    }
     if (_selectedCatalogPromoId == 401) {
       final specialPriceRaw = _promoDiscountController.text.trim();
       final maxDiscountQtyRaw = _promoConditionController.text.trim();
@@ -1517,6 +1569,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 106 &&
                                       newValue != 203 &&
                                       newValue != 301 &&
+                                      newValue != 303 &&
                                       newValue != 401 &&
                                       newValue != 402) {
                                     _promoConditionController.clear();
@@ -1544,6 +1597,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   } else if (newValue == 203) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit = 'ชิ้น';
+                                  } else if (newValue == 303) {
+                                    _selectedConditionUnit ??= 'ชิ้น';
                                   } else if (newValue == 402) {
                                     _selectedDiscountUnit ??= '%';
                                   }
@@ -1555,6 +1610,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 105 ||
                                       newValue == 203 ||
                                       newValue == 301 ||
+                                      newValue == 302 ||
+                                      newValue == 303 ||
                                       newValue == 401 ||
                                       newValue == 402 ||
                                       newValue == 205 ||

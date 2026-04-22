@@ -43,10 +43,8 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต Demo
   bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
   bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
-  bool get _isTradeInQty => promoId == 302; // รับฟรีแบบไม่มีเงื่อนไข
-  bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
-  bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีแบบไม่มีเงื่อนไข
-  bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีแบบมีเงื่อนไข
+  bool get _isTradeInFreeNoCondition => promoId == 302; // แลกซื้อฟรีแบบไม่มีเงื่อนไข
+  bool get _isTradeInFreeWhenThreshold => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบเงื่อนไข
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
   bool get _isMemberDiscount => promoId == 402; // ลดราคาสินค้าสำหรับสมาชิก
   bool get _isVolumeQtyUnit => promoId == 501; // ลดราคาเมื่อซื้อครบจำนวน (ชิ้น)
@@ -83,8 +81,8 @@ class PromotionFieldsSection extends StatelessWidget {
         _isVolumeQtyAmt ||
         _isOtherDiscount ||
         _isMultiBundleDiscount ||
-        _isTradeInQty ||
-        _isTradeInAmt ||
+        _isTradeInFreeNoCondition ||
+        _isTradeInFreeWhenThreshold ||
         _isNextItemSpecialPrice;
   }
 
@@ -175,7 +173,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 flex: 2,
                 child: _numberField(
                   controller: discountController,
-                  label: "สมาชิคลิดราคา",
+                  label: "สมาชิคลดราคา",
                 ),
               ),
               const SizedBox(width: 8),
@@ -348,7 +346,7 @@ class PromotionFieldsSection extends StatelessWidget {
 
     //แลกซื้อฟรีเมื่อซื้อครบจำนวนและราคา
 
-    if (_isTradeInQty) {
+    if (_isTradeInFreeNoCondition) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -369,7 +367,7 @@ class PromotionFieldsSection extends StatelessWidget {
           ),
         ],
       );
-    } else if (_isTradeInAmt) {
+    } else if (_isTradeInFreeWhenThreshold) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
 

@@ -405,6 +405,20 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'โปรโมชัน 301 ต้องเป็นรูปแบบ เช่น 99:1 (ราคา:จำนวนที่แลกได้)',
       );
     }
+    if (selectedCatalogPromoId == 302 &&
+        !_isValidTradeInFreeNoCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 302 ต้องเป็นค่าว่าง (ไม่จำกัด) หรือจำนวนเต็มบวก เช่น 2',
+      );
+    }
+    if (selectedCatalogPromoId == 303 &&
+        !_isValidTradeInFreeWhenThreshold(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 303 ต้องเป็นรูปแบบ เช่น :3:unit หรือ 2:500:bath',
+      );
+    }
     if (selectedCatalogPromoId == 401 &&
         !_isValidMemberSpecialPriceCondition(normalizedCondition)) {
       return const SavePromotionGroupResult.error(
@@ -593,6 +607,30 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     final maxRedeemQty = int.tryParse(parts[1].trim());
     if (specialPrice == null || specialPrice < 0) return false;
     if (maxRedeemQty == null || maxRedeemQty <= 0) return false;
+    return true;
+  }
+
+  bool _isValidTradeInFreeNoCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return true;
+    final freeQty = int.tryParse(text);
+    return freeQty != null && freeQty > 0;
+  }
+
+  bool _isValidTradeInFreeWhenThreshold(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 3) return false;
+    final freeQtyRaw = parts[0].trim();
+    final thresholdValue = double.tryParse(parts[1].trim());
+    final thresholdUnit = parts[2].trim().toLowerCase();
+    if (freeQtyRaw.isNotEmpty) {
+      final freeQty = int.tryParse(freeQtyRaw);
+      if (freeQty == null || freeQty <= 0) return false;
+    }
+    if (thresholdValue == null || thresholdValue <= 0) return false;
+    if (thresholdUnit != 'unit' && thresholdUnit != 'bath') return false;
     return true;
   }
 

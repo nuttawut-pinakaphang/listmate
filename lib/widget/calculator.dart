@@ -89,9 +89,15 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
       );
     case 302:
-      return _noDiscountResultFromCart(items);
+      return _calculateTradeInFreeNoCondition(
+        items,
+        conditionValue: conditionValue,
+      );
     case 303:
-      return _noDiscountResultFromCart(items);
+      return _calculateTradeInFreeWhenThreshold(
+        items,
+        conditionValue: conditionValue,
+      );
     case 401:
       return _calculateMemberSpecialPrice(
         items,
@@ -188,6 +194,17 @@ class MemberDiscountCondition {
     required this.maxDiscountQty,
     required this.discountValue,
     required this.unit,
+  });
+}
+
+class TradeInFreeWhenThresholdCondition {
+  final int? freeQty;
+  final double thresholdValue;
+  final String thresholdUnit;
+  const TradeInFreeWhenThresholdCondition({
+    required this.freeQty,
+    required this.thresholdValue,
+    required this.thresholdUnit,
   });
 }
 
@@ -310,6 +327,31 @@ MemberDiscountCondition? _parseMemberDiscountCondition(String? conditionValue) {
     maxDiscountQty: maxDiscountQty,
     discountValue: discountValue,
     unit: unit,
+  );
+}
+
+TradeInFreeWhenThresholdCondition? _parseTradeInFreeWhenThresholdCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 3) return null;
+
+  final freeQtyRaw = parts[0].trim();
+  final thresholdValue = double.tryParse(parts[1].trim());
+  final thresholdUnit = parts[2].trim().toLowerCase();
+  if (freeQtyRaw.isNotEmpty) {
+    final freeQty = int.tryParse(freeQtyRaw);
+    if (freeQty == null || freeQty <= 0) return null;
+  }
+  if (thresholdValue == null || thresholdValue <= 0) return null;
+  if (thresholdUnit != 'unit' && thresholdUnit != 'bath') return null;
+
+  return TradeInFreeWhenThresholdCondition(
+    freeQty: freeQtyRaw.isEmpty ? null : int.parse(freeQtyRaw),
+    thresholdValue: thresholdValue,
+    thresholdUnit: thresholdUnit,
   );
 }
 
@@ -681,6 +723,100 @@ PromotionResult _calculateMemberDiscount(
       );
     }
     remainingQty -= applyCount;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
+// 302 รับฟรีแบบไม่มีเงื่อนไข (จำนวนที่รับฟรี, ว่าง=ไม่จำกัด)
+PromotionResult _calculateTradeInFreeNoCondition(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  double totalBeforeDiscount = 0;
+  int totalQuantity = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    totalQuantity += item.quantity;
+  }
+  if (totalQuantity <= 0) return _noDiscountResultFromCart(items);
+
+  final freeQtyRaw = (conditionValue ?? '').trim();
+  final maxFreeQty = freeQtyRaw.isEmpty ? totalQuantity : int.tryParse(freeQtyRaw);
+  if (maxFreeQty == null || maxFreeQty <= 0) return _noDiscountResultFromCart(items);
+
+  int remainingFreeQty = min(maxFreeQty, totalQuantity);
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+  final sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  for (final item in sortedItems) {
+    if (remainingFreeQty <= 0) break;
+    final applyCount = min(remainingFreeQty, item.quantity);
+    final discountAmount = item.price * applyCount;
+    if (discountAmount > 0) {
+      totalDiscount += discountAmount;
+      discountDetails.add(
+        DiscountDetail(name: item.name, discountAmount: discountAmount),
+      );
+    }
+    remainingFreeQty -= applyCount;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
+// 303 รับฟรีเมื่อซื้อครบเงื่อนไข (ฟรีQty(ว่างได้):threshold:unit/bath)
+PromotionResult _calculateTradeInFreeWhenThreshold(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseTradeInFreeWhenThresholdCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  int totalQuantity = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    totalQuantity += item.quantity;
+  }
+  if (totalQuantity <= 0) return _noDiscountResultFromCart(items);
+
+  final metric = condition.thresholdUnit == 'bath'
+      ? totalBeforeDiscount
+      : totalQuantity.toDouble();
+  if (metric < condition.thresholdValue) return _noDiscountResultFromCart(items);
+
+  int remainingFreeQty = condition.freeQty == null
+      ? totalQuantity
+      : min(condition.freeQty!, totalQuantity);
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+  final sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  for (final item in sortedItems) {
+    if (remainingFreeQty <= 0) break;
+    final applyCount = min(remainingFreeQty, item.quantity);
+    final discountAmount = item.price * applyCount;
+    if (discountAmount > 0) {
+      totalDiscount += discountAmount;
+      discountDetails.add(
+        DiscountDetail(name: item.name, discountAmount: discountAmount),
+      );
+    }
+    remainingFreeQty -= applyCount;
   }
 
   return PromotionResult(
