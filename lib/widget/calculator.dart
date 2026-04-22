@@ -79,7 +79,10 @@ PromotionResult _calculatePromotionByPromoId(
     case 204:
       return _noDiscountResultFromCart(items);
     case 205:
-      return _noDiscountResultFromCart(items);
+      return _calculateNextItemSpecialPrice(
+        items,
+        conditionValue: conditionValue,
+      );
     case 301:
       return _noDiscountResultFromCart(items);
     case 302:
@@ -141,6 +144,15 @@ class ThresholdDiscountCondition {
   });
 }
 
+class NextItemSpecialPriceCondition {
+  final int nthItem;
+  final double specialPrice;
+  const NextItemSpecialPriceCondition({
+    required this.nthItem,
+    required this.specialPrice,
+  });
+}
+
 double? _parsePositiveNumber(String? rawValue) {
   final value = double.tryParse((rawValue ?? '').trim());
   if (value == null || value <= 0) return null;
@@ -182,6 +194,25 @@ ThresholdDiscountCondition? _parseThresholdDiscountCondition(
     discountUnit: discountUnit,
     thresholdValue: thresholdValue,
     thresholdUnit: thresholdUnit,
+  );
+}
+
+NextItemSpecialPriceCondition? _parseNextItemSpecialPriceCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 2) return null;
+
+  final nthItem = int.tryParse(parts[0].trim());
+  final specialPrice = double.tryParse(parts[1].trim());
+  if (nthItem == null || nthItem <= 1) return null;
+  if (specialPrice == null || specialPrice < 0) return null;
+
+  return NextItemSpecialPriceCondition(
+    nthItem: nthItem,
+    specialPrice: specialPrice,
   );
 }
 
@@ -385,6 +416,53 @@ PromotionResult _calculatePackPriceDiscount(
             ),
           ]
         : [],
+  );
+}
+
+// 205 ชิ้นที่ n ในราคาพิเศษ
+PromotionResult _calculateNextItemSpecialPrice(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseNextItemSpecialPriceCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  int totalQuantity = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    totalQuantity += item.quantity;
+  }
+
+  final eligibleCount = totalQuantity ~/ condition.nthItem;
+  if (eligibleCount <= 0) return _noDiscountResultFromCart(items);
+
+  var sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  int remainingEligible = eligibleCount;
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+
+  for (final item in sortedItems) {
+    if (remainingEligible <= 0) break;
+    final applyCount = min(remainingEligible, item.quantity);
+    final discountPerUnit = max<double>(0.0, item.price - condition.specialPrice);
+    final discountAmount = discountPerUnit * applyCount;
+    if (discountAmount > 0) {
+      totalDiscount += discountAmount;
+      discountDetails.add(
+        DiscountDetail(name: item.name, discountAmount: discountAmount),
+      );
+    }
+    remainingEligible -= applyCount;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
   );
 }
 

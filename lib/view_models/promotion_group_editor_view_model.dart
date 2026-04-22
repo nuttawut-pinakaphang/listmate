@@ -384,6 +384,13 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'โปรโมชัน 203 ต้องเป็นรูปแบบ เช่น 250:bath:3:unit',
       );
     }
+    if (selectedCatalogPromoId == 205 &&
+        !_isValidNextItemSpecialPriceCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 205 ต้องเป็นรูปแบบ เช่น 2:1 (ชิ้นที่:ราคา)',
+      );
+    }
     if (selectedCatalogPromoId == 106 &&
         !_isValidPriceWhenThresholdMetCondition(normalizedCondition)) {
       return const SavePromotionGroupResult.error(
@@ -541,6 +548,18 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (priceUnit != 'bath') return false;
     if (thresholdValue == null || thresholdValue <= 0) return false;
     if (thresholdUnit != 'unit') return false;
+    return true;
+  }
+
+  bool _isValidNextItemSpecialPriceCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 2) return false;
+    final nth = int.tryParse(parts[0].trim());
+    final specialPrice = double.tryParse(parts[1].trim());
+    if (nth == null || nth <= 1) return false;
+    if (specialPrice == null || specialPrice < 0) return false;
     return true;
   }
 }

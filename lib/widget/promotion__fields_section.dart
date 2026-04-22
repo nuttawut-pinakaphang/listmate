@@ -40,8 +40,8 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isBuyGetFree => promoId == 201; // ซื้อแถม
   bool get _isBundleDiscount => promoId == 202; // ซื้อคู่ถูกกว่า
   bool get _isMultiBundleDiscount => promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
-  bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต
-  bool get _isStepUpPrice => promoId == 205; // ขั้นถัดไดในราคาพิเศษ
+  bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต Demo
+  bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
   bool get _isTradeInSpecial => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
   bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
   bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
@@ -57,7 +57,7 @@ class PromotionFieldsSection extends StatelessWidget {
       children: [
         if (_shouldShowDiscount()) _discountFields(),
         if (_isBuyGetFree) _pairFields(),
-        if (_isStepUpPrice) _stepUpPriceFields(),
+        if (_isNextItemSpecialPrice) _stepUpPriceFields(),
         const SizedBox(height: 12),
         _bottomSection(),
       ],
@@ -82,7 +82,7 @@ class PromotionFieldsSection extends StatelessWidget {
         _isMultiBundleDiscount ||
         _isTradeInQty ||
         _isTradeInAmt ||
-        _isStepUpPrice;
+        _isNextItemSpecialPrice;
   }
 
   Widget _discountFields() {
@@ -288,7 +288,7 @@ class PromotionFieldsSection extends StatelessWidget {
 
         Expanded(
           flex: 2,
-          child: _numberField(controller: stepUpController, label: "ในราคา"),
+          child: _numberField(controller: discountController, label: "ในราคา"),
         ),
         const SizedBox(width: 8),
         _suffixBox("บาท"),

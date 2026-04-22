@@ -204,6 +204,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedDiscountUnit = 'บาท';
       _didHydrateConditionFromDb = true;
     }
+
+    if (promoId == 205) {
+      final parts = raw.split(':');
+      if (parts.length != 2) return;
+      final nth = int.tryParse(parts[0].trim());
+      final specialPrice = double.tryParse(parts[1].trim());
+      if (nth == null || nth <= 1 || specialPrice == null || specialPrice < 0) {
+        return;
+      }
+      _stepUpController.text = nth.toString();
+      _promoDiscountController.text = parts[1].trim();
+      _didHydrateConditionFromDb = true;
+    }
   }
 
   @override
@@ -1220,6 +1233,15 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (thresholdValue == null || thresholdValue <= 0) return null;
       return '$targetPriceRaw:bath:$thresholdRaw:unit';
     }
+    if (_selectedCatalogPromoId == 205) {
+      final nthRaw = _stepUpController.text.trim();
+      final specialPriceRaw = _promoDiscountController.text.trim();
+      final nth = int.tryParse(nthRaw);
+      final specialPrice = double.tryParse(specialPriceRaw);
+      if (nth == null || nth <= 1) return null;
+      if (specialPrice == null || specialPrice < 0) return null;
+      return '$nthRaw:$specialPriceRaw';
+    }
     if (_selectedCatalogPromoId == 106) {
       final targetPriceRaw = _promoDiscountController.text.trim();
       final thresholdRaw = _promoConditionController.text.trim();
@@ -1427,6 +1449,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 203) {
                                     _promoConditionController.clear();
                                   }
+                                  if (newValue != 205) {
+                                    _stepUpController.clear();
+                                  }
                                   if (newValue != 102 &&
                                       newValue != 103 &&
                                       newValue != 104) {
@@ -1455,6 +1480,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 104 ||
                                       newValue == 105 ||
                                       newValue == 203 ||
+                                      newValue == 205 ||
                                       newValue == 106) {
                                     _hydrateConditionFieldsFromExistingGroup();
                                   }
