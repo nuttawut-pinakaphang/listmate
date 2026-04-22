@@ -174,7 +174,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _didHydrateConditionFromDb = true;
     }
 
-    if (promoId == 105 || promoId == 106) {
+    if (promoId == 105 || promoId == 106 || promoId == 203) {
       final parts = raw.split(':');
       if (parts.length != 4) return;
       final discountValue = double.tryParse(parts[0].trim());
@@ -193,6 +193,15 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedConditionUnit = promoId == 106
           ? 'ชิ้น'
           : (thresholdUnitToken == 'bath' ? 'บาท' : 'ชิ้น');
+      _didHydrateConditionFromDb = true;
+    }
+    if (promoId == 202) {
+      final parts = raw.split(':');
+      if (parts.length != 4) return;
+      final targetPrice = double.tryParse(parts[0].trim());
+      if (targetPrice == null || targetPrice <= 0) return;
+      _promoDiscountController.text = parts[0].trim();
+      _selectedDiscountUnit = 'บาท';
       _didHydrateConditionFromDb = true;
     }
   }
@@ -1196,6 +1205,21 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           : 'unit';
       return '$discountRaw:$discountUnitToken:$thresholdRaw:$thresholdUnitToken';
     }
+    if (_selectedCatalogPromoId == 202) {
+      final targetPriceRaw = _promoDiscountController.text.trim();
+      final targetPrice = double.tryParse(targetPriceRaw);
+      if (targetPrice == null || targetPrice <= 0) return null;
+      return '$targetPriceRaw:bath:2:unit';
+    }
+    if (_selectedCatalogPromoId == 203) {
+      final targetPriceRaw = _promoDiscountController.text.trim();
+      final thresholdRaw = _promoConditionController.text.trim();
+      final targetPrice = double.tryParse(targetPriceRaw);
+      final thresholdValue = double.tryParse(thresholdRaw);
+      if (targetPrice == null || targetPrice <= 0) return null;
+      if (thresholdValue == null || thresholdValue <= 0) return null;
+      return '$targetPriceRaw:bath:$thresholdRaw:unit';
+    }
     if (_selectedCatalogPromoId == 106) {
       final targetPriceRaw = _promoDiscountController.text.trim();
       final thresholdRaw = _promoConditionController.text.trim();
@@ -1398,7 +1422,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _promoBuyController.clear();
                                     _promoFreeController.clear();
                                   }
-                                  if (newValue != 105 && newValue != 106) {
+                                  if (newValue != 105 &&
+                                      newValue != 106 &&
+                                      newValue != 203) {
                                     _promoConditionController.clear();
                                   }
                                   if (newValue != 102 &&
@@ -1416,12 +1442,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   } else if (newValue == 106) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit ??= 'ชิ้น';
+                                  } else if (newValue == 202) {
+                                    _selectedDiscountUnit = 'บาท';
+                                  } else if (newValue == 203) {
+                                    _selectedDiscountUnit = 'บาท';
+                                    _selectedConditionUnit = 'ชิ้น';
                                   }
                                   if (newValue == 201 ||
+                                      newValue == 202 ||
                                       newValue == 102 ||
                                       newValue == 103 ||
                                       newValue == 104 ||
                                       newValue == 105 ||
+                                      newValue == 203 ||
                                       newValue == 106) {
                                     _hydrateConditionFieldsFromExistingGroup();
                                   }

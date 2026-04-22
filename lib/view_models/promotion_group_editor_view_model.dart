@@ -370,6 +370,20 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'โปรโมชัน 105 ต้องเป็นรูปแบบ เช่น 20:pct:2:unit หรือ 20:bath:2:bath',
       );
     }
+    if (selectedCatalogPromoId == 202 &&
+        !_isValidPairSpecialPriceCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 202 ต้องเป็นรูปแบบ เช่น 180:bath:2:unit',
+      );
+    }
+    if (selectedCatalogPromoId == 203 &&
+        !_isValidMultiBundleSpecialPriceCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 203 ต้องเป็นรูปแบบ เช่น 250:bath:3:unit',
+      );
+    }
     if (selectedCatalogPromoId == 106 &&
         !_isValidPriceWhenThresholdMetCondition(normalizedCondition)) {
       return const SavePromotionGroupResult.error(
@@ -492,6 +506,40 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (targetPrice == null || targetPrice <= 0) return false;
     if (thresholdValue == null || thresholdValue <= 0) return false;
     if (priceUnit != 'bath') return false;
+    if (thresholdUnit != 'unit') return false;
+    return true;
+  }
+
+  bool _isValidPairSpecialPriceCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 4) return false;
+    final targetPrice = double.tryParse(parts[0].trim());
+    final priceUnit = parts[1].trim().toLowerCase();
+    final thresholdValue = double.tryParse(parts[2].trim());
+    final thresholdUnit = parts[3].trim().toLowerCase();
+
+    if (targetPrice == null || targetPrice <= 0) return false;
+    if (priceUnit != 'bath') return false;
+    if (thresholdValue != 2) return false;
+    if (thresholdUnit != 'unit') return false;
+    return true;
+  }
+
+  bool _isValidMultiBundleSpecialPriceCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 4) return false;
+    final targetPrice = double.tryParse(parts[0].trim());
+    final priceUnit = parts[1].trim().toLowerCase();
+    final thresholdValue = double.tryParse(parts[2].trim());
+    final thresholdUnit = parts[3].trim().toLowerCase();
+
+    if (targetPrice == null || targetPrice <= 0) return false;
+    if (priceUnit != 'bath') return false;
+    if (thresholdValue == null || thresholdValue <= 0) return false;
     if (thresholdUnit != 'unit') return false;
     return true;
   }

@@ -67,9 +67,15 @@ PromotionResult _calculatePromotionByPromoId(
     case 201:
       return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
     case 202:
-      return _noDiscountResultFromCart(items);
+      return _calculatePairSpecialPrice(
+        items,
+        conditionValue: conditionValue,
+      );
     case 203:
-      return _noDiscountResultFromCart(items);
+      return _calculateMultiBundleSpecialPrice(
+        items,
+        conditionValue: conditionValue,
+      );
     case 204:
       return _noDiscountResultFromCart(items);
     case 205:
@@ -311,24 +317,55 @@ PromotionResult _calculatePriceWhenThresholdMet(
   if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
   if (condition.thresholdUnit != 'unit') return _noDiscountResultFromCart(items);
 
-  double totalBeforeDiscount = 0;
-  int totalQuantity = 0;
-  for (final item in items) {
-    totalBeforeDiscount += item.quantity * item.price;
-    totalQuantity += item.quantity;
-  }
+  return _calculatePackPriceDiscount(items, condition: condition);
+}
 
-  final thresholdQty = condition.thresholdValue;
-  if (thresholdQty <= 0) return _noDiscountResultFromCart(items);
+// 202 ซื้อครบคู่ จ่ายราคาแพ็กที่กำหนด
+PromotionResult _calculatePairSpecialPrice(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseThresholdDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit != 'unit') return _noDiscountResultFromCart(items);
+  if (condition.thresholdValue != 2) return _noDiscountResultFromCart(items);
+  return _calculatePackPriceDiscount(items, condition: condition);
+}
 
-  final hitCount = (totalQuantity / thresholdQty).floor();
-  if (hitCount <= 0) {
+// 203 ซื้อหลายชิ้นครบ N จ่ายราคาแพ็กที่กำหนด
+PromotionResult _calculateMultiBundleSpecialPrice(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseThresholdDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit != 'unit') return _noDiscountResultFromCart(items);
+  return _calculatePackPriceDiscount(items, condition: condition);
+}
+
+PromotionResult _calculatePackPriceDiscount(
+  List<CartItem> items, {
+  required ThresholdDiscountCondition condition,
+}) {
+  final packSize = condition.thresholdValue;
+  final packSizeInt = packSize.toInt();
+  if (packSizeInt <= 0 || packSizeInt.toDouble() != packSize) {
     return _noDiscountResultFromCart(items);
   }
 
-  // คิดแบบเป็นรอบแพ็ก: เกินจากรอบที่ครบ คิดราคาปกติจนกว่าจะครบอีกรอบ
-  final averageUnitPrice = totalBeforeDiscount / totalQuantity;
-  final normalTotalForQualifiedPacks = averageUnitPrice * thresholdQty * hitCount;
+  final unitPrices = _expandUnitPrices(items);
+  final totalQuantity = unitPrices.length;
+  final totalBeforeDiscount = unitPrices.fold<double>(0.0, (sum, p) => sum + p);
+  final hitCount = totalQuantity ~/ packSizeInt;
+  if (hitCount <= 0) return _noDiscountResultFromCart(items);
+
+  unitPrices.sort((a, b) => b.compareTo(a));
+  final qualifiedUnitCount = hitCount * packSizeInt;
+  final normalTotalForQualifiedPacks = unitPrices
+      .take(qualifiedUnitCount)
+      .fold<double>(0.0, (sum, p) => sum + p);
   final promoTotalForQualifiedPacks = condition.discountValue * hitCount;
   final rawDiscount = normalTotalForQualifiedPacks - promoTotalForQualifiedPacks;
   final totalDiscount = min<double>(
@@ -349,6 +386,17 @@ PromotionResult _calculatePriceWhenThresholdMet(
           ]
         : [],
   );
+}
+
+List<double> _expandUnitPrices(List<CartItem> items) {
+  final prices = <double>[];
+  for (final item in items) {
+    if (item.quantity <= 0) continue;
+    for (var i = 0; i < item.quantity; i++) {
+      prices.add(item.price);
+    }
+  }
+  return prices;
 }
 
 //200 ซื้อ 1 แถม 1

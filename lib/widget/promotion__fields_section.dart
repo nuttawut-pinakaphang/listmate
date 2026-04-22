@@ -249,7 +249,11 @@ class PromotionFieldsSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: _dropdownChinAndBath()),
+              if (_isMultiBundleDiscount) ...[
+                _suffixBox("ชิ้น"),
+              ] else ...[
+                Expanded(child: _dropdownChinAndBath()),
+              ],
             ],
           ),
         ],
