@@ -42,15 +42,11 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isMultiBundleDiscount => promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
   bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต Demo
   bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
-<<<<<<< Updated upstream
-  bool get _isTradeInSpecialPrice =>
-      promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
-  bool get _isTradeInQty => promoId == 302; // รับฟรีแบบไม่มีเงื่อนไข
-=======
   bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
-  bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
->>>>>>> Stashed changes
-  bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
+  bool get _isTradeInQty => promoId == 302; // รับฟรีแบบไม่มีเงื่อนไข
+  bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
+  bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีแบบไม่มีเงื่อนไข
+  bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีแบบมีเงื่อนไข
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
   bool get _isMemberDiscount => promoId == 402; // ลดราคาสินค้าสำหรับสมาชิก
   bool get _isVolumeQtyUnit => promoId == 501; // ลดราคาเมื่อซื้อครบจำนวน (ชิ้น)
