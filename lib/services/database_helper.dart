@@ -1787,6 +1787,23 @@ WHERE i.name = ? AND i.history_id = ?
     return results.isNotEmpty ? results.first : null;
   }
 
+  Future<Map<String, dynamic>?> getLatestItemTemplateByBarcode(
+    String barcode,
+  ) async {
+    final db = await database;
+    final results = await db.rawQuery(
+      '''
+      SELECT name, price
+      FROM Items
+      WHERE barcode = ?
+      ORDER BY item_id DESC
+      LIMIT 1
+      ''',
+      [barcode],
+    );
+    return results.isNotEmpty ? results.first : null;
+  }
+
   Future<void> resetDatabase() async {
     final path = join(await getDatabasesPath(), dbName);
     await deleteDatabase(path);

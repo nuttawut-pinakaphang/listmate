@@ -342,13 +342,21 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         },
       );
     } else {
-      await _showAddItemDialog(initialBarcode: result);
+      final templateItem = await _viewModel.findLatestItemTemplateByBarcode(
+        result,
+      );
+      if (!mounted) return;
+      await _showAddItemDialog(
+        initialBarcode: result,
+        initialTemplate: templateItem,
+      );
     }
   }
 
   Future<void> _showAddItemDialog({
     Map<String, dynamic>? itemToEdit,
     String? initialBarcode,
+    Map<String, dynamic>? initialTemplate,
   }) async {
     final _dialogFormKey = GlobalKey<FormState>();
     final _barcodeController = TextEditingController();
@@ -366,6 +374,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _quantityController.text = (itemToEdit['quantity'] ?? 1).toString();
     } else if (initialBarcode != null) {
       _barcodeController.text = initialBarcode;
+      if (initialTemplate != null) {
+        _nameController.text = (initialTemplate['name'] ?? '').toString();
+        _priceController.text = (initialTemplate['price'] ?? '').toString();
+      }
     }
 
     Future<String?> _scanBarcodeDialog(BuildContext context) async {
@@ -483,8 +495,21 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     'คุณเคยเพิ่มบาร์โค้ด “$barcode” แล้ว\nตอนนี้มีอยู่ในรายการสินค้าปัจจุบัน',
                                   );
                                 } else {
+                                  final templateItem = await _viewModel
+                                      .findLatestItemTemplateByBarcode(barcode);
+                                  if (!mounted) return;
                                   setDialogState(
-                                    () => _barcodeController.text = barcode,
+                                    () {
+                                      _barcodeController.text = barcode;
+                                      if (templateItem != null) {
+                                        _nameController.text =
+                                            (templateItem['name'] ?? '')
+                                                .toString();
+                                        _priceController.text =
+                                            (templateItem['price'] ?? '')
+                                                .toString();
+                                      }
+                                    },
                                   );
                                 }
                               },

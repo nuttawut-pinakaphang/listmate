@@ -70,6 +70,12 @@ class AddItemViewModel extends ChangeNotifier {
     return _itemRepository.getItemByBarcodeAndTitleId(barcode, titleId!);
   }
 
+  Future<Map<String, dynamic>?> findLatestItemTemplateByBarcode(
+    String barcode,
+  ) {
+    return _itemRepository.getLatestItemTemplateByBarcode(barcode);
+  }
+
   bool isSameEditingItem({
     required bool isEditing,
     required Map<String, dynamic>? itemInDb,

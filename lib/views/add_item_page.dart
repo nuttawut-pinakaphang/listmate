@@ -220,7 +220,15 @@ class _AddItemPageState extends State<AddItemPage> {
         },
       );
     } else {
+      final templateItem = await _viewModel.findLatestItemTemplateByBarcode(
+        result,
+      );
+
       _barcodeController.text = result;
+      if (templateItem != null) {
+        _nameController.text = (templateItem['name'] ?? '').toString();
+        _priceController.text = (templateItem['price'] ?? '').toString();
+      }
     }
   }
 

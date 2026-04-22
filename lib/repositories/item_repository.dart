@@ -32,6 +32,9 @@ class ItemRepository {
     String barcode,
     int titleId,
   ) => _dbHelper.getItemByBarcodeAndTitleId(barcode, titleId);
+  Future<Map<String, dynamic>?> getLatestItemTemplateByBarcode(
+    String barcode,
+  ) => _dbHelper.getLatestItemTemplateByBarcode(barcode);
 
   Future<bool> itemExistsWithNameInHistory(
     String name,

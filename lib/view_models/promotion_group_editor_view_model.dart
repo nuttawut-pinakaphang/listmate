@@ -256,6 +256,12 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     return _itemRepository.getItemByBarcodeAndTitleId(barcode, listId);
   }
 
+  Future<Map<String, dynamic>?> findLatestItemTemplateByBarcode(
+    String barcode,
+  ) {
+    return _itemRepository.getLatestItemTemplateByBarcode(barcode);
+  }
+
   String? _catalogPromoLabelForSave() {
     if (selectedCatalogPromoId == null) return null;
     for (final p in availablePromotions) {
