@@ -35,19 +35,21 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isDiscountPrice => promoId == 102; // ลดราคาจากราคาตามป้าย
   bool get _isDiscountPercent => promoId == 103; // ลดราคาเป็นเปอร์เซ็นต์
   bool get _isDiscountAmount => promoId == 104; // ลดราคาเป็นจำนวนเงิน
-  bool get _isDiscountWhenThresholdMet =>
-      promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข
-  bool get _isPriceTagWhenThresholdMet =>
-      promoId == 106; // ลดตามป้ายเมื่อซื้อครบเงื่อนไข
+  bool get _isDiscountWhenThresholdMet => promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข
+  bool get _isPriceTagWhenThresholdMet => promoId == 106; // ลดตามป้ายเมื่อซื้อครบเงื่อนไข
   bool get _isBuyGetFree => promoId == 201; // ซื้อแถม
   bool get _isBundleDiscount => promoId == 202; // ซื้อคู่ถูกกว่า
-  bool get _isMultiBundleDiscount =>
-      promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
+  bool get _isMultiBundleDiscount => promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
   bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต Demo
   bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
+<<<<<<< Updated upstream
   bool get _isTradeInSpecialPrice =>
       promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
   bool get _isTradeInQty => promoId == 302; // รับฟรีแบบไม่มีเงื่อนไข
+=======
+  bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
+  bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
+>>>>>>> Stashed changes
   bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
   bool get _isMemberDiscount => promoId == 402; // ลดราคาสินค้าสำหรับสมาชิก
