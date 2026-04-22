@@ -84,7 +84,10 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
       );
     case 301:
-      return _noDiscountResultFromCart(items);
+      return _calculateTradeInSpecialPrice(
+        items,
+        conditionValue: conditionValue,
+      );
     case 302:
       return _noDiscountResultFromCart(items);
     case 303:
@@ -153,6 +156,15 @@ class NextItemSpecialPriceCondition {
   });
 }
 
+class TradeInSpecialPriceCondition {
+  final double specialPrice;
+  final int maxRedeemQty;
+  const TradeInSpecialPriceCondition({
+    required this.specialPrice,
+    required this.maxRedeemQty,
+  });
+}
+
 double? _parsePositiveNumber(String? rawValue) {
   final value = double.tryParse((rawValue ?? '').trim());
   if (value == null || value <= 0) return null;
@@ -213,6 +225,25 @@ NextItemSpecialPriceCondition? _parseNextItemSpecialPriceCondition(
   return NextItemSpecialPriceCondition(
     nthItem: nthItem,
     specialPrice: specialPrice,
+  );
+}
+
+TradeInSpecialPriceCondition? _parseTradeInSpecialPriceCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 2) return null;
+
+  final specialPrice = double.tryParse(parts[0].trim());
+  final maxRedeemQty = int.tryParse(parts[1].trim());
+  if (specialPrice == null || specialPrice < 0) return null;
+  if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
+
+  return TradeInSpecialPriceCondition(
+    specialPrice: specialPrice,
+    maxRedeemQty: maxRedeemQty,
   );
 }
 
@@ -456,6 +487,48 @@ PromotionResult _calculateNextItemSpecialPrice(
       );
     }
     remainingEligible -= applyCount;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
+// 301 สิทธิ์แลกซื้อสินค้าในราคาพิเศษ (ราคา:จำนวนที่แลกได้)
+PromotionResult _calculateTradeInSpecialPrice(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseTradeInSpecialPriceCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+
+  var sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  int remainingRedeemQty = condition.maxRedeemQty;
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+
+  for (final item in sortedItems) {
+    if (remainingRedeemQty <= 0) break;
+    final applyCount = min(remainingRedeemQty, item.quantity);
+    final discountPerUnit = max<double>(0.0, item.price - condition.specialPrice);
+    final discountAmount = discountPerUnit * applyCount;
+    if (discountAmount > 0) {
+      totalDiscount += discountAmount;
+      discountDetails.add(
+        DiscountDetail(name: item.name, discountAmount: discountAmount),
+      );
+    }
+    remainingRedeemQty -= applyCount;
   }
 
   return PromotionResult(

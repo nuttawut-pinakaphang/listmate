@@ -217,6 +217,18 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _promoDiscountController.text = parts[1].trim();
       _didHydrateConditionFromDb = true;
     }
+
+    if (promoId == 301) {
+      final parts = raw.split(':');
+      if (parts.length != 2) return;
+      final specialPrice = double.tryParse(parts[0].trim());
+      final maxRedeemQty = int.tryParse(parts[1].trim());
+      if (specialPrice == null || specialPrice < 0) return;
+      if (maxRedeemQty == null || maxRedeemQty <= 0) return;
+      _promoDiscountController.text = parts[0].trim();
+      _promoConditionController.text = parts[1].trim();
+      _didHydrateConditionFromDb = true;
+    }
   }
 
   @override
@@ -1258,6 +1270,15 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (buyQty <= 0 || freeQty <= 0) return null;
       return '$buyQty:$freeQty';
     }
+    if (_selectedCatalogPromoId == 301) {
+      final specialPriceRaw = _promoDiscountController.text.trim();
+      final maxRedeemQtyRaw = _promoConditionController.text.trim();
+      final specialPrice = double.tryParse(specialPriceRaw);
+      final maxRedeemQty = int.tryParse(maxRedeemQtyRaw);
+      if (specialPrice == null || specialPrice < 0) return null;
+      if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
+      return '$specialPriceRaw:$maxRedeemQtyRaw';
+    }
     return '';
   }
 
@@ -1480,6 +1501,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 104 ||
                                       newValue == 105 ||
                                       newValue == 203 ||
+                                      newValue == 301 ||
                                       newValue == 205 ||
                                       newValue == 106) {
                                     _hydrateConditionFieldsFromExistingGroup();
