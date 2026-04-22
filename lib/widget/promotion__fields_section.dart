@@ -47,7 +47,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
   bool get _isTradeInSpecialPrice =>
       promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
-  bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
+  bool get _isTradeInQty => promoId == 302; // รับฟรีแบบไม่มีเงื่อนไข
   bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
   bool get _isMemberDiscount => promoId == 402; // ลดราคาสินค้าสำหรับสมาชิก
@@ -208,11 +208,8 @@ class PromotionFieldsSection extends StatelessWidget {
       );
     }
 
-    //หน่วยเป็นบาท
-    if (_isTradeInSpecialPrice ||
-        _isTradeInQty ||
-        _isTradeInAmt ||
-        _isMemberSpecial) {
+    //หน่วยเป็นบาท ชิ้น
+    if (_isTradeInSpecialPrice || _isMemberSpecial) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -235,9 +232,7 @@ class PromotionFieldsSection extends StatelessWidget {
               Expanded(
                 child: _numberField(
                   controller: conditionController,
-                  label: _isTradeInQty || _isTradeInAmt
-                      ? "เมื่อซื้อครบ"
-                      : "จำนวน",
+                  label: "จำนวน",
                 ),
               ),
               const SizedBox(width: 8),
@@ -313,8 +308,8 @@ class PromotionFieldsSection extends StatelessWidget {
         ],
       );
     }
-    //แลกซื้อฟรีเมื่อซื้อครบจำนวนและราคา
-    if (_isMultiBundleDiscount || _isTradeInQty || _isTradeInAmt) {
+
+    if (_isMultiBundleDiscount) {
       return Column(
         children: [
           Row(
@@ -341,11 +336,79 @@ class PromotionFieldsSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (_isMultiBundleDiscount) ...[
-                _suffixBox("ชิ้น"),
-              ] else ...[
-                Expanded(child: _dropdownChinAndBath()),
-              ],
+              Expanded(
+                child: _dropdownChinAndBath(
+                  value: conditionUnitValue,
+                  onChanged: onConditionUnitChanged,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    //แลกซื้อฟรีเมื่อซื้อครบจำนวนและราคา
+
+    if (_isTradeInQty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 10),
+          const Text("ไม่ต้องระบุหากไม่จำกัดจำนวน"),
+          SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: conditionController,
+                  label: "รับฟรีจำนวน",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("ชิ้น"),
+            ],
+          ),
+        ],
+      );
+    } else if (_isTradeInAmt) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          const SizedBox(height: 10),
+          const Text("ไม่ต้องระบุหากไม่จำกัดจำนวน"),
+          SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: conditionController,
+                  label: "รับฟรีจำนวน",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("ชิ้น"),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: conditionController,
+                  label: "เมื่อซื้อครบ",
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _dropdownChinAndBath(
+                  value: conditionUnitValue,
+                  onChanged: onConditionUnitChanged,
+                ),
+              ),
             ],
           ),
         ],
