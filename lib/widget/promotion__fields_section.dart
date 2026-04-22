@@ -42,7 +42,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isMultiBundleDiscount => promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
   bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต Demo
   bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
-  bool get _isTradeInSpecial => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
+  bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
   bool get _isTradeInQty => promoId == 302; // แลกซื้อฟรีเมื่อซื้อครบจำนวน
   bool get _isTradeInAmt => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบราคา
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
@@ -73,7 +73,7 @@ class PromotionFieldsSection extends StatelessWidget {
         _isPriceTagWhenThresholdMet ||
         _isBundleDiscount ||
         _isSpecialSetPrice ||
-        _isTradeInSpecial ||
+        _isTradeInSpecialPrice ||
         _isMemberSpecial ||
         _isMemberDiscount ||
         _isVolumeQtyUnit ||
@@ -142,7 +142,7 @@ class PromotionFieldsSection extends StatelessWidget {
     //หน่วยเป็นบาท
     if (_isDiscountPrice ||
         _isSpecialSetPrice ||
-        _isTradeInSpecial ||
+        _isTradeInSpecialPrice ||
         _isBundleDiscount ||
         _isMemberSpecial) {
       return Row(
@@ -153,7 +153,7 @@ class PromotionFieldsSection extends StatelessWidget {
               controller: discountController,
               label: _isDiscountPrice || _isSpecialSetPrice
                   ? "ลดเหลือ"
-                  : _isTradeInSpecial
+                  : _isTradeInSpecialPrice
                   ? "ราคา"
                   : _isBundleDiscount
                   ? "ซื้อคู่ในราคา"

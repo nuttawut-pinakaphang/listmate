@@ -562,4 +562,5 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (specialPrice == null || specialPrice < 0) return false;
     return true;
   }
+
 }
