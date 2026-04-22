@@ -58,7 +58,10 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
       );
     case 106:
-      return _noDiscountResultFromCart(items);
+      return _calculatePriceWhenThresholdMet(
+        items,
+        conditionValue: conditionValue,
+      );
     case 200:// ซื้อ 1 แถม 1
       return _calculateBogoForGroup(items);
     case 201:
@@ -282,6 +285,56 @@ PromotionResult _calculateConditionalThresholdDiscount(
             thresholdHits
       : condition.discountValue * thresholdHits;
   final totalDiscount = min<double>(rawDiscount, totalBeforeDiscount);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: totalDiscount > 0
+        ? [
+            DiscountDetail(
+              name: 'ส่วนลดโปรโมชัน',
+              discountAmount: totalDiscount,
+            ),
+          ]
+        : [],
+  );
+}
+
+// 106 ลดเหลือราคาเป้าหมาย เมื่อซื้อครบเงื่อนไขชิ้น/บาท
+PromotionResult _calculatePriceWhenThresholdMet(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseThresholdDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit != 'unit') return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  int totalQuantity = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    totalQuantity += item.quantity;
+  }
+
+  final thresholdQty = condition.thresholdValue;
+  if (thresholdQty <= 0) return _noDiscountResultFromCart(items);
+
+  final hitCount = (totalQuantity / thresholdQty).floor();
+  if (hitCount <= 0) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  // คิดแบบเป็นรอบแพ็ก: เกินจากรอบที่ครบ คิดราคาปกติจนกว่าจะครบอีกรอบ
+  final averageUnitPrice = totalBeforeDiscount / totalQuantity;
+  final normalTotalForQualifiedPacks = averageUnitPrice * thresholdQty * hitCount;
+  final promoTotalForQualifiedPacks = condition.discountValue * hitCount;
+  final rawDiscount = normalTotalForQualifiedPacks - promoTotalForQualifiedPacks;
+  final totalDiscount = min<double>(
+    max<double>(0.0, rawDiscount),
+    totalBeforeDiscount,
+  );
 
   return PromotionResult(
     totalBeforeDiscount: totalBeforeDiscount,
