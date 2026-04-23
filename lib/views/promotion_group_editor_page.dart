@@ -537,10 +537,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       setDialogState(() => _isListening = true),
                   onResult: (parsedResult) {
                     setDialogState(() {
-                      _nameController.text = parsedResult['name'] ?? '';
-                      _priceController.text = parsedResult['price'] ?? '';
-                      _quantityController.text =
-                          parsedResult['quantity'] ?? '1';
+                      if (parsedResult.containsKey('name')) {
+                        _nameController.text = parsedResult['name'] ?? '';
+                      }
+                      if (parsedResult.containsKey('price')) {
+                        _priceController.text = parsedResult['price'] ?? '';
+                      }
+                      if (parsedResult.containsKey('quantity')) {
+                        _quantityController.text =
+                            parsedResult['quantity'] ?? '1';
+                      }
                     });
                   },
                 );
@@ -936,10 +942,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       setDialogState(() => _isListening = true),
                   onResult: (parsedResult) {
                     setDialogState(() {
-                      _nameController.text = parsedResult['name'] ?? '';
-                      _priceController.text = parsedResult['price'] ?? '';
-                      _quantityController.text =
-                          parsedResult['quantity'] ?? '1';
+                      if (parsedResult.containsKey('name')) {
+                        _nameController.text = parsedResult['name'] ?? '';
+                      }
+                      if (parsedResult.containsKey('price')) {
+                        _priceController.text = parsedResult['price'] ?? '';
+                      }
+                      if (parsedResult.containsKey('quantity')) {
+                        _quantityController.text =
+                            parsedResult['quantity'] ?? '1';
+                      }
                     });
                   },
                 );

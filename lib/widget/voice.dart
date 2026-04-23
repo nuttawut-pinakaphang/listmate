@@ -8,6 +8,34 @@ class SpeechWrapper {
   bool get isListening => _isListening;
   bool get isInitialized => _isInitialized;
 
+  String? _extractPrice(String text) {
+    final bahtSatangRegex = RegExp(
+      r'([0-9]+)\s*บาท(?:\s*([0-9]{1,2})\s*สตางค์)?',
+      caseSensitive: false,
+    );
+    final bahtSatangMatch = bahtSatangRegex.firstMatch(text);
+    if (bahtSatangMatch != null) {
+      final baht = bahtSatangMatch.group(1) ?? '0';
+      final satang = bahtSatangMatch.group(2)?.padLeft(2, '0') ?? '00';
+      return '$baht.$satang';
+    }
+
+    final satangOnlyRegex = RegExp(r'([0-9]{1,2})\s*สตางค์', caseSensitive: false);
+    final satangOnlyMatch = satangOnlyRegex.firstMatch(text);
+    if (satangOnlyMatch != null) {
+      final satang = satangOnlyMatch.group(1)?.padLeft(2, '0') ?? '00';
+      return '0.$satang';
+    }
+
+    final simplePriceRegex = RegExp(r'ราคา\s?([0-9\.]+)', caseSensitive: false);
+    final simplePriceMatch = simplePriceRegex.firstMatch(text);
+    if (simplePriceMatch != null) {
+      return simplePriceMatch.group(1)?.replaceAll(',', '');
+    }
+
+    return null;
+  }
+
   Future<void> initializeIfNeeded({
     required void Function() onListeningStatusChange,
   }) async {
@@ -46,70 +74,59 @@ class SpeechWrapper {
       localeId: 'th_TH',
       onResult: (result) {
         if (result.finalResult) {
-          final text = result.recognizedWords;
+          final text = result.recognizedWords.trim();
+          if (text.isEmpty) return;
 
           //รูปแบบ Regex
-          final nameRegex = RegExp(r'^(.*?)\s?(?:ราคา|จำนวน|บาท|สตางค์)',caseSensitive: false);
-          final qtyRegex = RegExp(r'จำนวน\s?([0-9\.]+)', caseSensitive: false);
-          final promoRegex = RegExp(r'1\s?แถม\s?1', caseSensitive: false);
-
-          //รูปแบบการรับราคาทศนิยม
-          String itemPrice = '0';
-          // รูปแบบที่ 1: พูดบาทหรือสตางค์
-          final bahtSatangRegex = RegExp(
-            r'([0-9]+)\s*บาท(?:\s*([0-9]{1,2})\s*สตางค์)?',
+          final nameRegex = RegExp(
+            r'^(.*?)\s?(?:ราคา|จำนวน|บาท|สตางค์)',
             caseSensitive: false,
           );
-          final bahtSatangMatch = bahtSatangRegex.firstMatch(text);
+          final namedFieldRegex = RegExp(
+            r'ชื่อ(?:สินค้า)?\s+(.+)$',
+            caseSensitive: false,
+          );
+          final qtyRegex = RegExp(r'จำนวน\s?([0-9\.]+)', caseSensitive: false);
+          final promoRegex = RegExp(r'1\s?แถม\s?1', caseSensitive: false);
+          final hasPriceKeyword = RegExp(r'ราคา|บาท|สตางค์', caseSensitive: false)
+              .hasMatch(text);
+          final hasQtyKeyword = RegExp(r'จำนวน', caseSensitive: false).hasMatch(text);
 
-          if (bahtSatangMatch != null) {
-            // ถ้ามีสตางค์ ให้เติม 0 ข้างหน้าหากเป็นเลขหลักเดียว (เช่น 5 สตางค์ -> .05)
-            final baht = bahtSatangMatch.group(1) ?? '0';
-            final satang = bahtSatangMatch.group(2)?.padLeft(2, '0') ?? '00';
-            itemPrice = '$baht.$satang';
+          final parsedResult = <String, String>{};
+
+          final explicitName = namedFieldRegex.firstMatch(text)?.group(1)?.trim();
+          if (explicitName != null && explicitName.isNotEmpty) {
+            parsedResult['name'] = explicitName;
           } else {
-            // รูปแบบที่ 2: ถ้าไม่เจอบาทให้ลองหาสตางค์อย่างเดียว
-            final satangOnlyRegex = RegExp(
-              r'([0-9]{1,2})\s*สตางค์',
-              caseSensitive: false,
-            );
-            final satangOnlyMatch = satangOnlyRegex.firstMatch(text);
-
-            if (satangOnlyMatch != null) {
-              final satang = satangOnlyMatch.group(1)?.padLeft(2, '0') ?? '00';
-              itemPrice = '0.$satang';
-            } else {
-              // รูปแบบที่ 3: ถ้าไม่เจอทั้งบาทและสตางค์ ให้หาตัวเลขหลังคำว่าราคา
-              final simplePriceRegex = RegExp(
-                r'ราคา\s?([0-9\.]+)',
-                caseSensitive: false,
-              );
-              final simplePriceMatch = simplePriceRegex.firstMatch(text);
-              if (simplePriceMatch != null) {
-                itemPrice =
-                    simplePriceMatch.group(1)?.replaceAll(',', '') ?? '0';
-              }
+            final nameMatch = nameRegex.firstMatch(text);
+            final guessedName = nameMatch?.group(1)?.trim();
+            if (guessedName != null && guessedName.isNotEmpty) {
+              parsedResult['name'] = guessedName;
+            } else if (!hasPriceKeyword && !hasQtyKeyword) {
+              parsedResult['name'] = text;
             }
           }
 
-          final nameMatch = nameRegex.firstMatch(text);
-          final qtyMatch = qtyRegex.firstMatch(text);
-          final itemName = nameMatch?.group(1)?.trim() ?? text;
-          String itemQty = qtyMatch?.group(1)?.replaceAll(',', '') ?? '1';
-
-          if (itemQty.isEmpty || double.tryParse(itemQty) == 0) {
-            itemQty = '1';
+          final price = _extractPrice(text);
+          if (price != null && price.isNotEmpty) {
+            parsedResult['price'] = price;
           }
-          final promotion = promoRegex.hasMatch(text) ? '1' : '0';
 
-          final parsedResult = {
-            'name': itemName.trim(),
-            'price': itemPrice,
-            'quantity': itemQty,
-            'promotion': promotion,
-          };
+          final qty = qtyRegex.firstMatch(text)?.group(1)?.replaceAll(',', '');
+          if (qty != null && qty.isNotEmpty) {
+            final qtyValue = double.tryParse(qty);
+            if (qtyValue != null && qtyValue > 0) {
+              parsedResult['quantity'] = qty;
+            }
+          }
 
-          onResult(parsedResult);
+          if (promoRegex.hasMatch(text)) {
+            parsedResult['promotion'] = '1';
+          }
+
+          if (parsedResult.isNotEmpty) {
+            onResult(parsedResult);
+          }
         }
       },
     );

@@ -252,9 +252,15 @@ class _AddItemPageState extends State<AddItemPage> {
         onListeningStatusChange: () => setState(() => _isListening = true),
         onResult: (parsedResult) {
           setState(() {
-            _nameController.text = parsedResult['name'] ?? '';
-            _priceController.text = parsedResult['price'] ?? '';
-            _quantityController.text = parsedResult['quantity'] ?? '';
+            if (parsedResult.containsKey('name')) {
+              _nameController.text = parsedResult['name'] ?? '';
+            }
+            if (parsedResult.containsKey('price')) {
+              _priceController.text = parsedResult['price'] ?? '';
+            }
+            if (parsedResult.containsKey('quantity')) {
+              _quantityController.text = parsedResult['quantity'] ?? '';
+            }
           });
         },
       );

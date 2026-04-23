@@ -184,9 +184,15 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
         onResult: (parsedResult) {
           if (mounted) {
             setState(() {
-              promoNameController.text = parsedResult['name'] ?? '';
-              promoPriceController.text = parsedResult['price'] ?? '';
-              promoQuantityController.text = parsedResult['quantity'] ?? '1';
+              if (parsedResult.containsKey('name')) {
+                promoNameController.text = parsedResult['name'] ?? '';
+              }
+              if (parsedResult.containsKey('price')) {
+                promoPriceController.text = parsedResult['price'] ?? '';
+              }
+              if (parsedResult.containsKey('quantity')) {
+                promoQuantityController.text = parsedResult['quantity'] ?? '1';
+              }
             });
           }
         },
