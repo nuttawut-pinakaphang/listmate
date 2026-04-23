@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/services/database_helper.dart';
 import 'package:listmate/views/add_item_page.dart';
 import 'package:listmate/models/scan_mode.dart';
+import 'package:listmate/views/barcode_scanner_page.dart';
 
 class BarcodeService {
   final DBHelper _dbHelper = DBHelper();
@@ -14,12 +14,7 @@ class BarcodeService {
     int? historyId,
   }) async {
     try {
-      final res = await Navigator.push<String>(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const SimpleBarcodeScannerPage(), //เปิดหน้าสแกน
-        ),
-      );
+      final res = await BarcodeScannerPage.scan(context);
 
       if (res == null || res == '-1' || !context.mounted) {
         //สแกนไม่สําเร็จได้ค่าเป็น -1 / null
@@ -86,7 +81,10 @@ class BarcodeService {
     int? historyId,
   ) async {
     try {
-      final item = await _dbHelper.getItemByBarcodeAndTitleId(barcode, listId);
+      final item =
+          historyId != null
+              ? await _dbHelper.getItemByBarcodeAndHistoryId(barcode, historyId)
+              : await _dbHelper.getItemByBarcodeAndTitleId(barcode, listId);
 
       if (item == null) {
         return {'status': 'not_found', 'barcode': barcode};//ไม่เจอที่สแกนจากหน้าหลัก

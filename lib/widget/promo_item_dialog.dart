@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/widget/voice.dart';
+import 'package:listmate/views/barcode_scanner_page.dart';
 
 class PromoItemDialog extends StatefulWidget {
   final Map<String, dynamic>? initialData;
@@ -82,10 +82,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
   }
 
   Future<void> _scanBarcode(TextEditingController controller) async {
-    final result = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (context) => const SimpleBarcodeScannerPage()),
-    );
+    final result = await BarcodeScannerPage.scan(context);
 
     if (result == null || result.isEmpty || result == '-1' || !mounted) return;
 

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/view_models/promotion_group_editor_view_model.dart';
 import 'dart:developer';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'dart:math';
+import 'package:listmate/views/barcode_scanner_page.dart';
 
 class PromotionGroupEditorPage extends StatefulWidget {
   final int listId;
@@ -383,93 +383,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   Future<void> _scanAndShowDialog() async {
-    final result = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (context) => const SimpleBarcodeScannerPage()),
-    );
-    if (!mounted || result == null || result.isEmpty || result == '-1') return;
-
-    final exists = await _viewModel.barcodeExists(
-      barcode: result,
-      listId: widget.listId,
-      historyId: widget.historyId,
-    );
-
-    if (!mounted) return;
-    if (exists) {
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return Dialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20.0),
-            ),
-            backgroundColor: Colors.transparent,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE6E6FA),
-                    borderRadius: BorderRadius.circular(20.0),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        'เพิ่มบาร์โค้ดซ้ำ',
-                        style: GoogleFonts.kanit(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'คุณเคยเพิ่มบาร์โค้ด “$result” แล้ว\nตอนนี้มีอยู่ในรายการสินค้าปัจจุบัน',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.kanit(fontSize: 16),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: -18,
-                  right: -18,
-                  child: GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.red,
-                      ),
-                      child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    } else {
-      final templateItem = await _viewModel.findLatestItemTemplateByBarcode(
-        result,
-      );
-      if (!mounted) return;
-      await _showAddItemDialog(
-        initialBarcode: result,
-        initialTemplate: templateItem,
-      );
-    }
+    await _showAddItemDialog();
   }
 
   Future<void> _showAddItemDialog({
@@ -500,12 +414,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     }
 
     Future<String?> _scanBarcodeDialog(BuildContext context) async {
-      final result = await Navigator.push<String>(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const SimpleBarcodeScannerPage(),
-        ),
-      );
+      final result = await BarcodeScannerPage.scan(context);
       if (result == null || result.isEmpty || result == '-1') return null;
       return result;
     }

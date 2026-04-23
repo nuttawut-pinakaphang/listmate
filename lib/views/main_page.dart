@@ -10,7 +10,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:listmate/services/google_places_service.dart';
 import 'package:listmate/models/place.dart';
-import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/view_models/main_view_model.dart';
 import 'package:listmate/config/app_config.dart';

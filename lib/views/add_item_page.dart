@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:listmate/views/promotion_group_editor_page.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/view_models/add_item_view_model.dart';
 import 'dart:developer';
 import 'package:uuid/uuid.dart';
+import 'package:listmate/views/barcode_scanner_page.dart';
 
 // หน้าเพิ่มสินค้า (ปกติ)
 class AddItemPage extends StatefulWidget {
@@ -120,10 +120,7 @@ class _AddItemPageState extends State<AddItemPage> {
 
   // START: MODIFIED - อัปเกรดฟังก์ชัน _scanBarcode
   Future<void> _scanBarcode() async {
-    final result = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (context) => const SimpleBarcodeScannerPage()),
-    );
+    final result = await BarcodeScannerPage.scan(context);
 
     if (result == null || result.isEmpty || result == '-1' || !mounted) return;
 

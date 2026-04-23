@@ -25,6 +25,10 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
     with SingleTickerProviderStateMixin {
   final BarcodeService _barcodeService = BarcodeService();
   final MobileScannerController _scannerController = MobileScannerController();
+  bool _isTorchOn = false;
+  bool _isFrontCamera = false;
+  double _currentZoomScale = 0.0;
+  double _baseZoomScale = 0.0;
 
   bool _isProcessing = false;
 
@@ -122,9 +126,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
       });
     }
 
-    _overlayTimer = Timer(const Duration(seconds: 5), () {
-      _resumeScanningFromTap();
-    });
+    _overlayTimer?.cancel();
   }
 
   void _resumeScanningFromTap() {
@@ -137,6 +139,57 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
         });
       }
     }
+  }
+
+  Future<void> _toggleTorch() async {
+    try {
+      await _scannerController.toggleTorch();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _isTorchOn = !_isTorchOn;
+    });
+  }
+
+  Future<void> _switchCamera() async {
+    try {
+      await _scannerController.switchCamera();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _isFrontCamera = !_isFrontCamera;
+    });
+  }
+
+  Future<void> _setFocusPoint(Offset localPosition, Size size) async {
+    if (size.width <= 0 || size.height <= 0) return;
+    final point = Offset(
+      localPosition.dx / size.width,
+      localPosition.dy / size.height,
+    );
+    try {
+      await _scannerController.setFocusPoint(point);
+    } catch (_) {}
+  }
+
+  void _handleScaleStart(ScaleStartDetails details) {
+    _baseZoomScale = _currentZoomScale;
+  }
+
+  Future<void> _handleScaleUpdate(ScaleUpdateDetails details) async {
+    final nextZoom = (_baseZoomScale + ((details.scale - 1) * 0.5)).clamp(
+      0.0,
+      1.0,
+    );
+    if ((nextZoom - _currentZoomScale).abs() < 0.01) return;
+    _currentZoomScale = nextZoom;
+    try {
+      await _scannerController.setZoomScale(_currentZoomScale);
+    } catch (_) {}
   }
 
   @override
@@ -155,59 +208,85 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
         title: Text('สแกนเพิ่มสินค้า', style: GoogleFonts.kanit()),
         backgroundColor: const Color(0xFF65558F),
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            onPressed: _switchCamera,
+            icon: Icon(_isFrontCamera ? Icons.camera_front : Icons.camera_rear),
+            tooltip: 'สลับกล้อง',
+          ),
+          IconButton(
+            onPressed: _toggleTorch,
+            icon: Icon(_isTorchOn ? Icons.flash_on : Icons.flash_off),
+            tooltip: _isTorchOn ? 'ปิดแฟลช' : 'เปิดแฟลช',
+          ),
+        ],
       ),
-      body: GestureDetector(
-        onTap: _resumeScanningFromTap,
-        child: Stack(
-          children: [
-            MobileScanner(
-              controller: _scannerController,
-              onDetect: _onBarcodeDetected,
-              scanWindow: scanWindow,
-            ),
-            CustomPaint(
-              painter: ScannerOverlayPainter(scanWindow),
-              child: Container(),
-            ),
-            AnimatedBuilder(
-              animation: _laserAnimation,
-              builder: (context, child) {
-                return Positioned(
-                  top:
-                      scanWindow.top +
-                      (scanWindow.height * _laserAnimation.value),
-                  left: scanWindow.left,
-                  child: Container(
-                    height: 2.0,
-                    width: scanWindow.width,
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.red.withOpacity(0.7),
-                          blurRadius: 4.0,
-                          spreadRadius: 1.0,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) {
+              if (_showScanOverlay) {
+                _resumeScanningFromTap();
+                return;
+              }
+              _setFocusPoint(details.localPosition, size);
+            },
+            onScaleStart: _handleScaleStart,
+            onScaleUpdate: _handleScaleUpdate,
+            child: Stack(
+              children: [
+                MobileScanner(
+                  controller: _scannerController,
+                  onDetect: _onBarcodeDetected,
+                  scanWindow: scanWindow,
+                ),
+                CustomPaint(
+                  painter: ScannerOverlayPainter(scanWindow),
+                  child: Container(),
+                ),
+                AnimatedBuilder(
+                  animation: _laserAnimation,
+                  builder: (context, child) {
+                    return Positioned(
+                      top:
+                          scanWindow.top +
+                          (scanWindow.height * _laserAnimation.value),
+                      left: scanWindow.left,
+                      child: Container(
+                        height: 2.0,
+                        width: scanWindow.width,
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.red.withOpacity(0.7),
+                              blurRadius: 4.0,
+                              spreadRadius: 1.0,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+                    );
+                  },
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    color: Colors.black.withOpacity(0.5),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [_buildResultDisplay(), const SizedBox(height: 16)],
                     ),
                   ),
-                );
-              },
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                color: Colors.black.withOpacity(0.5),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [_buildResultDisplay(), const SizedBox(height: 16)],
                 ),
-              ),
+                if (_showScanOverlay) _buildScanOverlayNotification(),
+              ],
             ),
-            if (_showScanOverlay) _buildScanOverlayNotification(),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
