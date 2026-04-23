@@ -35,21 +35,28 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isDiscountPrice => promoId == 102; // ลดราคาจากราคาตามป้าย
   bool get _isDiscountPercent => promoId == 103; // ลดราคาเป็นเปอร์เซ็นต์
   bool get _isDiscountAmount => promoId == 104; // ลดราคาเป็นจำนวนเงิน
-  bool get _isDiscountWhenThresholdMet => promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข
-  bool get _isPriceTagWhenThresholdMet => promoId == 106; // ลดตามป้ายเมื่อซื้อครบเงื่อนไข
+  bool get _isDiscountWhenThresholdMet =>
+      promoId == 105; // ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข
+  bool get _isPriceTagWhenThresholdMet =>
+      promoId == 106; // ลดตามป้ายเมื่อซื้อครบเงื่อนไข
   bool get _isBuyGetFree => promoId == 201; // ซื้อแถม
   bool get _isBundleDiscount => promoId == 202; // ซื้อคู่ถูกกว่า
-  bool get _isMultiBundleDiscount => promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
+  bool get _isMultiBundleDiscount =>
+      promoId == 203; // ราคาพิเศษเมื่อซื้อหลายชิ้น
   bool get _isSpecialSetPrice => promoId == 204; // ราคาพิเศษเมื่อเป็นเซต Demo
   bool get _isNextItemSpecialPrice => promoId == 205; // ชิ้นถัดไปในราคาพิเศษ
-  bool get _isTradeInSpecialPrice => promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
-  bool get _isTradeInFreeNoCondition => promoId == 302; // แลกซื้อฟรีแบบไม่มีเงื่อนไข
-  bool get _isTradeInFreeWhenThreshold => promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบเงื่อนไข
+  bool get _isTradeInSpecialPrice =>
+      promoId == 301; // สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
+  bool get _isTradeInFreeNoCondition =>
+      promoId == 302; // แลกซื้อฟรีแบบไม่มีเงื่อนไข
+  bool get _isTradeInFreeWhenThreshold =>
+      promoId == 303; // แลกซื้อฟรีเมื่อซื้อครบเงื่อนไข
   bool get _isMemberSpecial => promoId == 401; // ราคาพิเศษสำหรับสมาชิก
   bool get _isMemberDiscount => promoId == 402; // ลดราคาสินค้าสำหรับสมาชิก
   bool get _isVolumeQtyUnit => promoId == 501; // ลดราคาเมื่อซื้อครบจำนวน (ชิ้น)
   bool get _isVolumeQtyAmt => promoId == 502; // ลดราคาเมื่อซื้อครบจำนวน (ราคา)
   bool get _isOtherDiscount => promoId == 503; // ลดราคาจากเงื่อนไขอื่นๆ
+  bool get _isPercentDiscount => promoId == 504; // ลดราคาเป็นเปอร์เซ้นต์
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +87,7 @@ class PromotionFieldsSection extends StatelessWidget {
         _isVolumeQtyUnit ||
         _isVolumeQtyAmt ||
         _isOtherDiscount ||
+        _isPercentDiscount ||
         _isMultiBundleDiscount ||
         _isTradeInFreeNoCondition ||
         _isTradeInFreeWhenThreshold ||
@@ -123,26 +131,40 @@ class PromotionFieldsSection extends StatelessWidget {
 
     // แบบมี (% / บาท) ที่ยังให้เลือกเอง
     if (_isOtherDiscount) {
-      return Row(
+      return Column(
         children: [
-          Expanded(
-            flex: 2,
-            child: _numberField(
-              controller: discountController,
-              label: "ลดราคา",
-            ),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: discountController,
+                  label: "ลดราคา",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("บาท"),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _dropdownPercentAndBath(
-              value: discountUnitValue,
-              onChanged: onDiscountUnitChanged,
-            ),
+          const SizedBox(height: 10),
+
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: discountController,
+                  label: "เมื่อซื้อครบ",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("บาท"),
+            ],
           ),
-          const SizedBox(height: 12),
         ],
       );
     }
+
     if (_isMemberDiscount) {
       // return Row(
       //   children: [
@@ -252,8 +274,7 @@ class PromotionFieldsSection extends StatelessWidget {
     //ลดราคาเมื่อซื้อครบจำนวน(ชิ้น และ ราคา)
     if (_isDiscountWhenThresholdMet ||
         _isPriceTagWhenThresholdMet ||
-        _isVolumeQtyUnit ||
-        _isVolumeQtyAmt) {
+        _isVolumeQtyUnit) {
       return Column(
         children: [
           Row(
@@ -299,6 +320,83 @@ class PromotionFieldsSection extends StatelessWidget {
                   ),
                 ),
               ],
+            ],
+          ),
+        ],
+      );
+    }
+
+    if (_isVolumeQtyAmt) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: discountController,
+                  label: "ลดราคา",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("%"),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: conditionController,
+                  label: "ลดสูงสุด",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("บาท"),
+            ],
+          ),
+        ],
+      );
+    }
+
+    if (_isPercentDiscount) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: discountController,
+                  label: "ลดราคา",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("%"),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: conditionController,
+                  label: "เมื่อซื้อครบ",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("บาท"),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _numberField(
+                  controller: conditionController,
+                  label: "ลดสูงสุด",
+                ),
+              ),
+              const SizedBox(width: 8),
+              _suffixBox("บาท"),
             ],
           ),
         ],
@@ -522,7 +620,8 @@ class PromotionFieldsSection extends StatelessWidget {
   Widget _suffixBox(String text) {
     return Container(
       alignment: Alignment.center,
-      padding: EdgeInsets.symmetric(vertical: 16, horizontal: 57),
+      padding: EdgeInsets.symmetric(vertical: 16),
+      width: 100,
       decoration: BoxDecoration(
         border: Border.all(color: Colors.grey),
         borderRadius: BorderRadius.circular(4),
