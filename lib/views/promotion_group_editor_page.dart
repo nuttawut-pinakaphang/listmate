@@ -62,6 +62,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _viewModel.availablePromotions;
   bool get _isHistoryMode => _viewModel.isHistoryMode;
   bool get _isLoading => _viewModel.isLoading;
+  bool get _isBillLevelPromo501To504 =>
+      _selectedCatalogPromoId == 501 ||
+      _selectedCatalogPromoId == 502 ||
+      _selectedCatalogPromoId == 503 ||
+      _selectedCatalogPromoId == 504;
   bool _didHydrateConditionFromDb = false;
 
   @override
@@ -286,6 +291,54 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _promoConditionController.text = parts[0].trim();
       _promoDiscountController.text = parts[2].trim();
       _selectedDiscountUnit = unitToken == 'bath' ? 'บาท' : '%';
+      _didHydrateConditionFromDb = true;
+    }
+
+    if (promoId == 501) {
+      final amount = double.tryParse(raw);
+      if (amount == null || amount <= 0) return;
+      _promoDiscountController.text = raw;
+      _didHydrateConditionFromDb = true;
+    }
+
+    if (promoId == 502) {
+      final parts = raw.split(':');
+      if (parts.length != 1 && parts.length != 2) return;
+      final percent = double.tryParse(parts[0].trim());
+      if (percent == null || percent <= 0 || percent > 100) return;
+      _promoDiscountController.text = parts[0].trim();
+      if (parts.length == 2) {
+        final maxCapRaw = parts[1].trim();
+        if (maxCapRaw.isNotEmpty) {
+          final maxCap = double.tryParse(maxCapRaw);
+          if (maxCap == null || maxCap <= 0) return;
+          _promoConditionController.text = maxCapRaw;
+        }
+      }
+      _didHydrateConditionFromDb = true;
+    }
+
+    if (promoId == 503) {
+      final parts = raw.split(':');
+      if (parts.length != 2) return;
+      final amount = double.tryParse(parts[0].trim());
+      final threshold = double.tryParse(parts[1].trim());
+      if (amount == null || amount <= 0) return;
+      if (threshold == null || threshold <= 0) return;
+      _promoDiscountController.text = parts[0].trim();
+      _promoConditionController.text = parts[1].trim();
+      _didHydrateConditionFromDb = true;
+    }
+
+    if (promoId == 504) {
+      final parts = raw.split(':');
+      if (parts.length != 2 && parts.length != 3) return;
+      final percent = double.tryParse(parts[0].trim());
+      final threshold = double.tryParse(parts[1].trim());
+      if (percent == null || percent <= 0 || percent > 100) return;
+      if (threshold == null || threshold <= 0) return;
+      _promoDiscountController.text = parts[0].trim();
+      _promoConditionController.text = parts[1].trim();
       _didHydrateConditionFromDb = true;
     }
   }
@@ -1300,6 +1353,40 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (unitToken == 'pct' && discountValue > 100) return null;
       return '$maxDiscountQtyRaw:$unitToken:$discountRaw';
     }
+    if (_selectedCatalogPromoId == 501) {
+      final amountRaw = _promoDiscountController.text.trim();
+      final amount = double.tryParse(amountRaw);
+      if (amount == null || amount <= 0) return null;
+      return amountRaw;
+    }
+    if (_selectedCatalogPromoId == 502) {
+      final percentRaw = _promoDiscountController.text.trim();
+      final maxCapRaw = _promoConditionController.text.trim();
+      final percent = double.tryParse(percentRaw);
+      if (percent == null || percent <= 0 || percent > 100) return null;
+      if (maxCapRaw.isEmpty) return percentRaw;
+      final maxCap = double.tryParse(maxCapRaw);
+      if (maxCap == null || maxCap <= 0) return null;
+      return '$percentRaw:$maxCapRaw';
+    }
+    if (_selectedCatalogPromoId == 503) {
+      final amountRaw = _promoDiscountController.text.trim();
+      final thresholdRaw = _promoConditionController.text.trim();
+      final amount = double.tryParse(amountRaw);
+      final threshold = double.tryParse(thresholdRaw);
+      if (amount == null || amount <= 0) return null;
+      if (threshold == null || threshold <= 0) return null;
+      return '$amountRaw:$thresholdRaw';
+    }
+    if (_selectedCatalogPromoId == 504) {
+      final percentRaw = _promoDiscountController.text.trim();
+      final thresholdRaw = _promoConditionController.text.trim();
+      final percent = double.tryParse(percentRaw);
+      final threshold = double.tryParse(thresholdRaw);
+      if (percent == null || percent <= 0 || percent > 100) return null;
+      if (threshold == null || threshold <= 0) return null;
+      return '$percentRaw:$thresholdRaw';
+    }
     return '';
   }
 
@@ -1492,7 +1579,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 301 &&
                                       newValue != 303 &&
                                       newValue != 401 &&
-                                      newValue != 402) {
+                                      newValue != 402 &&
+                                      newValue != 502 &&
+                                      newValue != 503 &&
+                                      newValue != 504) {
                                     _promoConditionController.clear();
                                   }
                                   if (newValue != 205) {
@@ -1522,6 +1612,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _selectedConditionUnit ??= 'ชิ้น';
                                   } else if (newValue == 402) {
                                     _selectedDiscountUnit ??= '%';
+                                  } else if (newValue == 502) {
+                                    _selectedDiscountUnit = '%';
+                                  } else if (newValue == 501 ||
+                                      newValue == 503 ||
+                                      newValue == 504) {
+                                    _selectedDiscountUnit = 'บาท';
                                   }
                                   if (newValue == 201 ||
                                       newValue == 202 ||
@@ -1535,6 +1631,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 303 ||
                                       newValue == 401 ||
                                       newValue == 402 ||
+                                      newValue == 501 ||
+                                      newValue == 502 ||
+                                      newValue == 503 ||
+                                      newValue == 504 ||
                                       newValue == 205 ||
                                       newValue == 106) {
                                     _hydrateConditionFieldsFromExistingGroup();
@@ -1580,147 +1680,151 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 8.0,
-                ),
-                child: Center(
-                  child: Text(
-                    'สินค้าในกลุ่ม (${_itemsInGroup.length} รายการ)',
-                    style: GoogleFonts.kanit(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+              if (!_isBillLevelPromo501To504) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 8.0,
+                  ),
+                  child: Center(
+                    child: Text(
+                      'สินค้าในกลุ่ม (${_itemsInGroup.length} รายการ)',
+                      style: GoogleFonts.kanit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const Divider(height: 1, indent: 16, endIndent: 16),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _itemsInGroup.isEmpty
-                    ? Center(
-                        child: Text(
-                          'ยังไม่มีสินค้าในกลุ่มนี้\nกดปุ่ม + เพื่อเพิ่มสินค้า',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.kanit(
-                            fontSize: 16,
-                            color: Colors.grey[600],
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                Expanded(
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _itemsInGroup.isEmpty
+                      ? Center(
+                          child: Text(
+                            'ยังไม่มีสินค้าในกลุ่มนี้\nกดปุ่ม + เพื่อเพิ่มสินค้า',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.kanit(
+                              fontSize: 16,
+                              color: Colors.grey[600],
+                            ),
                           ),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(8.0),
-                        itemCount: _itemsInGroup.length,
-                        itemBuilder: (context, index) {
-                          final item = _itemsInGroup[index];
-                          final String name = item['name'] ?? 'ไม่มีชื่อ';
-                          final String quantity = (item['quantity'] ?? 1)
-                              .toString();
-                          final String price = (item['price'] ?? 0.0)
-                              .toStringAsFixed(2);
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(8.0),
+                          itemCount: _itemsInGroup.length,
+                          itemBuilder: (context, index) {
+                            final item = _itemsInGroup[index];
+                            final String name = item['name'] ?? 'ไม่มีชื่อ';
+                            final String quantity = (item['quantity'] ?? 1)
+                                .toString();
+                            final String price = (item['price'] ?? 0.0)
+                                .toStringAsFixed(2);
 
-                          return Card(
-                            elevation: 2,
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 8.0,
-                              vertical: 4.0,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.only(
-                                left: 16.0,
-                                right: 8.0,
+                            return Card(
+                              elevation: 2,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 8.0,
+                                vertical: 4.0,
                               ),
-                              title: Text(
-                                name,
-                                style: GoogleFonts.kanit(
-                                  fontWeight: FontWeight.bold,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.only(
+                                  left: 16.0,
+                                  right: 8.0,
+                                ),
+                                title: Text(
+                                  name,
+                                  style: GoogleFonts.kanit(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  'x$quantity ฿$price',
+                                  style: GoogleFonts.kanit(),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit,
+                                        color: Colors.blueGrey,
+                                      ),
+                                      onPressed: () {
+                                        if (item['barcode'] != null &&
+                                            item['barcode'].isNotEmpty) {
+                                          _showAddItemDialog(itemToEdit: item);
+                                        } else {
+                                          _showNoBarcodeDialog(itemToEdit: item);
+                                        }
+                                      },
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete,
+                                        color: Colors.red,
+                                      ),
+                                      onPressed: () {
+                                        _deleteItem(item['item_id'], name);
+                                      },
+                                    ),
+                                  ],
                                 ),
                               ),
-                              subtitle: Text(
-                                'x$quantity ฿$price',
-                                style: GoogleFonts.kanit(),
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.edit,
-                                      color: Colors.blueGrey,
-                                    ),
-                                    onPressed: () {
-                                      if (item['barcode'] != null &&
-                                          item['barcode'].isNotEmpty) {
-                                        _showAddItemDialog(itemToEdit: item);
-                                      } else {
-                                        _showNoBarcodeDialog(itemToEdit: item);
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.delete,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () {
-                                      _deleteItem(item['item_id'], name);
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        floatingActionButton: _isBillLevelPromo501To504
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(bottom: 60.0),
+                child: SpeedDial(
+                  icon: Icons.add,
+                  activeIcon: Icons.close,
+                  backgroundColor: const Color(0xFF65558F),
+                  foregroundColor: Colors.white,
+                  buttonSize: const Size(56.0, 56.0),
+                  overlayColor: Colors.black,
+                  overlayOpacity: 0.4,
+                  spacing: 8,
+                  children: [
+                    SpeedDialChild(
+                      child: Image.asset(
+                        'assets/images/barcode.png',
+                        width: 24,
+                        height: 24,
+                        color: Colors.white,
                       ),
-              ),
-            ],
-          ),
-        ),
-        floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 60.0),
-          child: SpeedDial(
-            icon: Icons.add,
-            activeIcon: Icons.close,
-            backgroundColor: const Color(0xFF65558F),
-            foregroundColor: Colors.white,
-            buttonSize: const Size(56.0, 56.0),
-            overlayColor: Colors.black,
-            overlayOpacity: 0.4,
-            spacing: 8,
-            children: [
-              SpeedDialChild(
-                child: Image.asset(
-                  'assets/images/barcode.png',
-                  width: 24,
-                  height: 24,
-                  color: Colors.white,
+                      backgroundColor: const Color(0xFF65558F),
+                      foregroundColor: Colors.white,
+                      label: 'สแกนบาร์โค้ด',
+                      onTap: !_isInputUnlocked ? null : _scanAndShowDialog,
+                    ),
+                    SpeedDialChild(
+                      child: Image.asset(
+                        'assets/images/nobarcode.png',
+                        width: 24,
+                        height: 24,
+                        color: Colors.white,
+                      ),
+                      backgroundColor: const Color(0xFF65558F),
+                      foregroundColor: Colors.white,
+                      label: 'ไม่มีบาร์โค้ด',
+                      onTap: !_isInputUnlocked ? null : _showNoBarcodeDialog,
+                    ),
+                  ],
                 ),
-                backgroundColor: const Color(0xFF65558F),
-                foregroundColor: Colors.white,
-                label: 'สแกนบาร์โค้ด',
-                onTap: !_isInputUnlocked ? null : _scanAndShowDialog,
               ),
-              SpeedDialChild(
-                child: Image.asset(
-                  'assets/images/nobarcode.png',
-                  width: 24,
-                  height: 24,
-                  color: Colors.white,
-                ),
-                backgroundColor: const Color(0xFF65558F),
-                foregroundColor: Colors.white,
-                label: 'ไม่มีบาร์โค้ด',
-                onTap: !_isInputUnlocked ? null : _showNoBarcodeDialog,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -109,11 +109,25 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
       );
     case 501:
-      return _noDiscountResultFromCart(items);
+      return _calculateGroupAmountDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 502:
-      return _noDiscountResultFromCart(items); //สินค้าปกติ
+      return _calculateGroupPercentDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 503:
-      return _calculatePlaceholderPromotion(items, promoId: promoId);
+      return _calculateGroupAmountDiscountWhenThreshold(
+        items,
+        conditionValue: conditionValue,
+      );
+    case 504:
+      return _calculateGroupPercentDiscountWhenThreshold(
+        items,
+        conditionValue: conditionValue,
+      );
     default:
       return _noDiscountResultFromCart(items);
   }
@@ -205,6 +219,35 @@ class TradeInFreeWhenThresholdCondition {
     required this.freeQty,
     required this.thresholdValue,
     required this.thresholdUnit,
+  });
+}
+
+class GroupPercentDiscountCondition {
+  final double percent;
+  final double? maxDiscount;
+  const GroupPercentDiscountCondition({
+    required this.percent,
+    required this.maxDiscount,
+  });
+}
+
+class GroupAmountWhenThresholdCondition {
+  final double amount;
+  final double thresholdAmount;
+  const GroupAmountWhenThresholdCondition({
+    required this.amount,
+    required this.thresholdAmount,
+  });
+}
+
+class GroupPercentWhenThresholdCondition {
+  final double percent;
+  final double thresholdAmount;
+  final double? maxDiscount;
+  const GroupPercentWhenThresholdCondition({
+    required this.percent,
+    required this.thresholdAmount,
+    required this.maxDiscount,
   });
 }
 
@@ -352,6 +395,80 @@ TradeInFreeWhenThresholdCondition? _parseTradeInFreeWhenThresholdCondition(
     freeQty: freeQtyRaw.isEmpty ? null : int.parse(freeQtyRaw),
     thresholdValue: thresholdValue,
     thresholdUnit: thresholdUnit,
+  );
+}
+
+GroupPercentDiscountCondition? _parseGroupPercentDiscountCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 1 && parts.length != 2) return null;
+
+  final percent = double.tryParse(parts[0].trim());
+  if (percent == null || percent <= 0 || percent > 100) return null;
+
+  double? maxDiscount;
+  if (parts.length == 2) {
+    final maxRaw = parts[1].trim();
+    if (maxRaw.isNotEmpty) {
+      maxDiscount = double.tryParse(maxRaw);
+      if (maxDiscount == null || maxDiscount <= 0) return null;
+    }
+  }
+
+  return GroupPercentDiscountCondition(
+    percent: percent,
+    maxDiscount: maxDiscount,
+  );
+}
+
+GroupAmountWhenThresholdCondition? _parseGroupAmountWhenThresholdCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 2) return null;
+
+  final amount = double.tryParse(parts[0].trim());
+  final thresholdAmount = double.tryParse(parts[1].trim());
+  if (amount == null || amount <= 0) return null;
+  if (thresholdAmount == null || thresholdAmount <= 0) return null;
+
+  return GroupAmountWhenThresholdCondition(
+    amount: amount,
+    thresholdAmount: thresholdAmount,
+  );
+}
+
+GroupPercentWhenThresholdCondition? _parseGroupPercentWhenThresholdCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 2 && parts.length != 3) return null;
+
+  final percent = double.tryParse(parts[0].trim());
+  final thresholdAmount = double.tryParse(parts[1].trim());
+  if (percent == null || percent <= 0 || percent > 100) return null;
+  if (thresholdAmount == null || thresholdAmount <= 0) return null;
+
+  double? maxDiscount;
+  if (parts.length == 3) {
+    final maxRaw = parts[2].trim();
+    if (maxRaw.isNotEmpty) {
+      maxDiscount = double.tryParse(maxRaw);
+      if (maxDiscount == null || maxDiscount <= 0) return null;
+    }
+  }
+
+  return GroupPercentWhenThresholdCondition(
+    percent: percent,
+    thresholdAmount: thresholdAmount,
+    maxDiscount: maxDiscount,
   );
 }
 
@@ -952,6 +1069,138 @@ PromotionResult _calculateBuyXGetYForGroup(
   );
 }
 
+// 501 ลดทั้งกลุ่มเป็นจำนวนเงิน (บาท)
+PromotionResult _calculateGroupAmountDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final amount = _parsePositiveNumber(conditionValue);
+  if (amount == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+  final totalDiscount = min<double>(amount, totalBeforeDiscount);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: totalDiscount > 0
+        ? [
+            DiscountDetail(
+              name: 'ส่วนลดโปรโมชัน',
+              discountAmount: totalDiscount,
+            ),
+          ]
+        : [],
+  );
+}
+
+// 502 ลดทั้งกลุ่มเป็นเปอร์เซ็นต์ (มีเพดานลดได้)
+PromotionResult _calculateGroupPercentDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseGroupPercentDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+
+  double totalDiscount = totalBeforeDiscount * (condition.percent / 100);
+  if (condition.maxDiscount != null) {
+    totalDiscount = min<double>(totalDiscount, condition.maxDiscount!);
+  }
+  totalDiscount = min<double>(totalDiscount, totalBeforeDiscount);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: totalDiscount > 0
+        ? [
+            DiscountDetail(
+              name: 'ส่วนลดโปรโมชัน',
+              discountAmount: totalDiscount,
+            ),
+          ]
+        : [],
+  );
+}
+
+// 503 ลดทั้งกลุ่มเป็นจำนวนเงินเมื่อถึงยอดขั้นต่ำ
+PromotionResult _calculateGroupAmountDiscountWhenThreshold(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseGroupAmountWhenThresholdCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+  if (totalBeforeDiscount < condition.thresholdAmount) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  final totalDiscount = min<double>(condition.amount, totalBeforeDiscount);
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: totalDiscount > 0
+        ? [
+            DiscountDetail(
+              name: 'ส่วนลดโปรโมชัน',
+              discountAmount: totalDiscount,
+            ),
+          ]
+        : [],
+  );
+}
+
+// 504 ลดทั้งกลุ่มเป็นเปอร์เซ็นต์เมื่อถึงยอดขั้นต่ำ (มีเพดานลดได้)
+PromotionResult _calculateGroupPercentDiscountWhenThreshold(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseGroupPercentWhenThresholdCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+  if (totalBeforeDiscount < condition.thresholdAmount) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  double totalDiscount = totalBeforeDiscount * (condition.percent / 100);
+  if (condition.maxDiscount != null) {
+    totalDiscount = min<double>(totalDiscount, condition.maxDiscount!);
+  }
+  totalDiscount = min<double>(totalDiscount, totalBeforeDiscount);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: totalDiscount > 0
+        ? [
+            DiscountDetail(
+              name: 'ส่วนลดโปรโมชัน',
+              discountAmount: totalDiscount,
+            ),
+          ]
+        : [],
+  );
+}
+
 PromotionResult _calculatePlaceholderPromotion(
   List<CartItem> items, {
   required int? promoId,
@@ -972,6 +1221,45 @@ PromotionResult _noDiscountResultFromCart(List<CartItem> items) {
     netTotal: totalBeforeDiscount,
     discountDetails: [],
   );
+}
+
+double _calculateBillLevelDiscountByPromoId(
+  int? promoId, {
+  required double currentSubtotal,
+  required String? conditionValue,
+}) {
+  if (currentSubtotal <= 0) return 0;
+
+  switch (promoId) {
+    case 501:
+      final amount = _parsePositiveNumber(conditionValue);
+      if (amount == null) return 0;
+      return min<double>(amount, currentSubtotal);
+    case 502:
+      final condition = _parseGroupPercentDiscountCondition(conditionValue);
+      if (condition == null) return 0;
+      var discount = currentSubtotal * (condition.percent / 100);
+      if (condition.maxDiscount != null) {
+        discount = min<double>(discount, condition.maxDiscount!);
+      }
+      return min<double>(discount, currentSubtotal);
+    case 503:
+      final condition = _parseGroupAmountWhenThresholdCondition(conditionValue);
+      if (condition == null) return 0;
+      if (currentSubtotal < condition.thresholdAmount) return 0;
+      return min<double>(condition.amount, currentSubtotal);
+    case 504:
+      final condition = _parseGroupPercentWhenThresholdCondition(conditionValue);
+      if (condition == null) return 0;
+      if (currentSubtotal < condition.thresholdAmount) return 0;
+      var discount = currentSubtotal * (condition.percent / 100);
+      if (condition.maxDiscount != null) {
+        discount = min<double>(discount, condition.maxDiscount!);
+      }
+      return min<double>(discount, currentSubtotal);
+    default:
+      return 0;
+  }
 }
 
 Map<String, dynamic> calculateTotals(
@@ -1049,6 +1337,34 @@ Map<String, dynamic> calculateTotals(
       }
     }
   });
+
+  // 501-504 เป็นโปรลดทั้งบิล: คิดหลังจากรวมยอดโปรรายกลุ่มแล้ว
+  for (final group in allGroups) {
+    final groupId = group['promo_group_id']?.toString();
+    if (groupId == null || groupId.isEmpty) continue;
+
+    final promoId = promoIdByGroupId[groupId];
+    if (promoId != 501 && promoId != 502 && promoId != 503 && promoId != 504) {
+      continue;
+    }
+
+    final currentSubtotal = totalBeforeDiscount - totalDiscount;
+    final billLevelDiscount = _calculateBillLevelDiscountByPromoId(
+      promoId,
+      currentSubtotal: currentSubtotal,
+      conditionValue: conditionValueByGroupId[groupId],
+    );
+    if (billLevelDiscount <= 0) continue;
+
+    totalDiscount += billLevelDiscount;
+    itemLevelPromoDetails.add({
+      'name': promoDetailsMap[groupId]?['name'] ?? 'ส่วนลดทั้งบิล',
+      'discount': billLevelDiscount,
+    });
+    if (promoDetailsMap.containsKey(groupId)) {
+      promoDetailsMap[groupId]!['discount'] = billLevelDiscount;
+    }
+  }
 
   final double netTotal = totalBeforeDiscount - totalDiscount;
 

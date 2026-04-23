@@ -433,7 +433,39 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'โปรโมชัน 402 ต้องเป็นรูปแบบ เช่น 2:pct:10 หรือ 2:bath:20',
       );
     }
-    if (itemsInGroup.isEmpty) {
+    if (selectedCatalogPromoId == 501 &&
+        !_isValidGroupAmountDiscountCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 501 ต้องเป็นจำนวนเงิน เช่น 50',
+      );
+    }
+    if (selectedCatalogPromoId == 502 &&
+        !_isValidGroupPercentDiscountCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 502 ต้องเป็นรูปแบบ เช่น 10 หรือ 10:100',
+      );
+    }
+    if (selectedCatalogPromoId == 503 &&
+        !_isValidGroupAmountWhenThresholdCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 503 ต้องเป็นรูปแบบ เช่น 50:500',
+      );
+    }
+    if (selectedCatalogPromoId == 504 &&
+        !_isValidGroupPercentWhenThresholdCondition(normalizedCondition)) {
+      return const SavePromotionGroupResult.error(
+        'ข้อมูลไม่ครบ',
+        'โปรโมชัน 504 ต้องเป็นรูปแบบ เช่น 10:500 หรือ 10:500:100',
+      );
+    }
+    final isBillLevelPromo = selectedCatalogPromoId == 501 ||
+        selectedCatalogPromoId == 502 ||
+        selectedCatalogPromoId == 503 ||
+        selectedCatalogPromoId == 504;
+    if (!isBillLevelPromo && itemsInGroup.isEmpty) {
       return const SavePromotionGroupResult.error(
         'ข้อมูลไม่ครบ',
         'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้',
@@ -658,6 +690,59 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (discountValue == null || discountValue <= 0) return false;
     if (unit != 'bath' && unit != 'pct') return false;
     if (unit == 'pct' && discountValue > 100) return false;
+    return true;
+  }
+
+  bool _isValidGroupAmountDiscountCondition(String? raw) {
+    final value = double.tryParse((raw ?? '').trim());
+    return value != null && value > 0;
+  }
+
+  bool _isValidGroupPercentDiscountCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 1 && parts.length != 2) return false;
+    final percent = double.tryParse(parts[0].trim());
+    if (percent == null || percent <= 0 || percent > 100) return false;
+    if (parts.length == 2) {
+      final maxCapRaw = parts[1].trim();
+      if (maxCapRaw.isNotEmpty) {
+        final maxCap = double.tryParse(maxCapRaw);
+        if (maxCap == null || maxCap <= 0) return false;
+      }
+    }
+    return true;
+  }
+
+  bool _isValidGroupAmountWhenThresholdCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 2) return false;
+    final amount = double.tryParse(parts[0].trim());
+    final threshold = double.tryParse(parts[1].trim());
+    if (amount == null || amount <= 0) return false;
+    if (threshold == null || threshold <= 0) return false;
+    return true;
+  }
+
+  bool _isValidGroupPercentWhenThresholdCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 2 && parts.length != 3) return false;
+    final percent = double.tryParse(parts[0].trim());
+    final threshold = double.tryParse(parts[1].trim());
+    if (percent == null || percent <= 0 || percent > 100) return false;
+    if (threshold == null || threshold <= 0) return false;
+    if (parts.length == 3) {
+      final maxCapRaw = parts[2].trim();
+      if (maxCapRaw.isNotEmpty) {
+        final maxCap = double.tryParse(maxCapRaw);
+        if (maxCap == null || maxCap <= 0) return false;
+      }
+    }
     return true;
   }
 
