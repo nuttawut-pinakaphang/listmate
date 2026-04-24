@@ -13,6 +13,7 @@ class PromotionFieldsSection extends StatelessWidget {
   final String? conditionUnitValue;
   final ValueChanged<String?>? onDiscountUnitChanged;
   final ValueChanged<String?>? onConditionUnitChanged;
+  final bool showRequiredValidation;
 
   final VoidCallback? onMicPressed;
   final bool isListening;
@@ -30,6 +31,7 @@ class PromotionFieldsSection extends StatelessWidget {
     this.conditionUnitValue,
     this.onDiscountUnitChanged,
     this.onConditionUnitChanged,
+    this.showRequiredValidation = false,
     this.onMicPressed,
     this.isListening = false,
   });
@@ -195,6 +197,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 child: _numberField(
                   controller: conditionController,
                   label: "จำนวน",
+                  required: false,
                 ),
               ),
               const SizedBox(width: 8),
@@ -230,6 +233,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 child: _numberField(
                   controller: conditionController,
                   label: "จำนวน",
+                  required: false,
                 ),
               ),
               const SizedBox(width: 8),
@@ -341,6 +345,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 child: _numberField(
                   controller: maxCapController,
                   label: "ลดสูงสุด",
+                  required: false,
                 ),
               ),
               const SizedBox(width: 8),
@@ -386,6 +391,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 child: _numberField(
                   controller: maxCapController,
                   label: "ลดสูงสุด",
+                  required: false,
                 ),
               ),
               const SizedBox(width: 8),
@@ -450,6 +456,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 child: _numberField(
                   controller: discountController,
                   label: "รับฟรีจำนวน",
+                  required: false,
                 ),
               ),
               const SizedBox(width: 8),
@@ -472,6 +479,7 @@ class PromotionFieldsSection extends StatelessWidget {
                 child: _numberField(
                   controller: discountController,
                   label: "รับฟรีจำนวน",
+                  required: false,
                 ),
               ),
               const SizedBox(width: 8),
@@ -580,10 +588,20 @@ class PromotionFieldsSection extends StatelessWidget {
   Widget _numberField({
     required TextEditingController controller,
     required String label,
+    bool required = true,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: TextInputType.number,
+      validator: (_) {
+        if (!showRequiredValidation || !required) {
+          return null;
+        }
+        if (controller.text.trim().isEmpty) {
+          return 'กรุณากรอกข้อมูล';
+        }
+        return null;
+      },
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -644,31 +662,68 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   Widget _speechHint() {
-    String hintText = 'พูดตัวเลขตามลำดับฟิลด์ที่แสดง';
-    if (_isBuyGetFree) {
-      hintText = 'เช่น ซื้อ 1 แถม 1';
-    } else if (_isNextItemSpecialPrice) {
-      hintText = 'เช่น ชิ้นที่ 2 ราคา 50 บาท';
-    } else if (_isDiscountWhenThresholdMet ||
-        _isPriceTagWhenThresholdMet ||
-        _isMultiBundleDiscount ||
-        _isTradeInSpecialPrice ||
-        _isTradeInFreeWhenThreshold ||
-        _isGroupAmountDiscountWhenThresholdMet ||
-        _isGroupPercentDiscountWhenThresholdMet) {
-      hintText = 'เช่น ลด 20 บาท เมื่อซื้อครบ 500 บาท';
-    } else if (_isDiscountPercent || _isGroupPercentDiscount) {
-      hintText = 'เช่น ลด 10 เปอร์เซ็นต์';
-    } else if (_isDiscountPrice) {
-      hintText = '1. ลดเหลือ + ราคา\n2. ราคา';
-    } else if (_isDiscountAmount ||
-        _isBundleDiscount ||
-        _isSpecialSetPrice ||
-        _isMemberSpecial ||
-        _isMemberDiscount ||
-        _isGroupAmountDiscount ||
-        _isTradeInFreeNoCondition) {
-      hintText = 'เช่น ลด 20 บาท';
+    String hintText = '';
+    switch (promoId) {
+      case 102:
+        hintText = '1. ลดเหลือ 35 บาท\n2. ราคา 35 บาท';
+        break;
+      case 103:
+        hintText = 'ลด 10 เปอร์เซ็นต์';
+        break;
+      case 104:
+        hintText = '1. ลด 20 บาท \n2. ลดราคา 20 บาท';
+        break;
+      case 105:
+        hintText = '1. ลด 20 บาท + เมื่อซื้อครบ 5 ชิ้น\n2. ลด 10 เปอร์เซ็นต์ + เมื่อซื้อครบ 200 บาท\n3. ลดราคา 20 บาท + เมื่อซื้อครบ 5 ชิ้น\n4. ลดราคา 10 เปอร์เซ็นต์ + เมื่อซื้อครบ 200 บาท\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 106:
+        hintText = '1. ลดเหลือ 80 บาท + เมื่อซื้อครบ 2 ชิ้น\n2. ราคา 80 บาท + เมื่อซื้อครบ 2 ชิ้น\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 201:
+        hintText = 'ซื้อ 2 แถม 1';
+        break;
+      case 202:
+        hintText = '1. ซื้อคู่ 180 บาท\n2. ราคา 180 บาท\n3. ลดเหลือ 180 บาท';
+        break;
+      case 203:
+        hintText = 'ราคา 250 บาท เมื่อซื้อครบ 3 ชิ้น\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 204:
+        hintText = 'ราคา 299 บาท';
+        break;
+      case 205:
+        hintText = 'ชิ้นที่ 2 ในราคา 1 บาท\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 301:
+        hintText = '1. ราคา 99 บาท\n2. ราคา 99 บาท + จำนวน 1 ชิ้น\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 302:
+        hintText = '1. รับฟรี 2 ชิ้น\n2. รับฟรีจำนวน 2 ชิ้น';
+        break;
+      case 303:
+        hintText = '1. รับฟรี 2 ชิ้น + เมื่อซื้อครบ 500 บาท\n2. รับฟรี 2 ชิ้น + เมื่อซื้อครบ 5 ชิ้น\n3. รับฟรีจำนวน 2 ชิ้น + เมื่อซื้อครบ 500 บาท\n4. รับฟรีจำนวน 2 ชิ้น + เมื่อซื้อครบ 5 ชิ้น\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 401:
+        hintText = '1. ราคา 99 บาท\n2. ราคา 99 บาท จำนวน 1 ชิ้น\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 402:
+        hintText = '1. ลด 99 บาท\n2. ราคา 10 เปอร์เซ็นต์\n3. ลดราคา 99 บาท + จำนวน 1 ชิ้น\n4. ลดราคา 10 เปอร์เซ็นต์ + จำนวน 1 ชิ้น\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 501:
+        hintText = '1. ลด 100 บาท \n2. ลดราคา 100 บาท';
+        break;
+      case 502:
+        hintText = '1. ลด 10 + เปอร์เซ็นต์ + สูงสุด 100 บาท\n2. ลด 10 + เปอร์เซ็นต์ + ลดสูงสุด 100 บาท\n3. ลดราคา 10 + เปอร์เซ็นต์ + สูงสุด 100 บาท\n4. ลดราคา 10 + เปอร์เซ็นต์ + ลดสูงสุด 100 บาท\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 503:
+        hintText = '1. ลด 100 บาท + เมื่อซื้อครบ 100 บาท\n2. ลดราคา 100 บาท + เมื่อซื้อครบ 100 บาท\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 504:
+        hintText = '1. ลด 10 เปอร์เซ็นต์ + เมื่อซื้อครบ 1000 บาท + ลดสูงสุด 100 บาท\n2. ลด 10 เปอร์เซ็นต์ + เมื่อซื้อครบ 1000 บาท + ลดสูงสุด 100 บาท\n3. ลดราคา 10 เปอร์เซ็นต์ + เมื่อซื้อครบ 1000 บาท + ลดสูงสุด 100 บาท\n4. ลดราคา 10 เปอร์เซ็นต์ + เมื่อซื้อครบ 1000 บาท + ลดสูงสุด 100 บาท\n*สามารถพูดทีละส่วนได้';
+        break;
+      default:
+        hintText = '';
+        break;
     }
 
     return Container(
@@ -682,7 +737,7 @@ class PromotionFieldsSection extends StatelessWidget {
         TextSpan(
           children: [
             TextSpan(
-              text: 'รูปแบบการพูด\n',
+              text: 'ตัวอย่างการพูด\n',
               style: GoogleFonts.kanit(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,

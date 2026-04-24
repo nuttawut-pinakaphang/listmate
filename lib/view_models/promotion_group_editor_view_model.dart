@@ -327,35 +327,27 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required int? historyId,
     String? conditionValue,
   }) async {
+    const incompleteResult = SavePromotionGroupResult.error(
+      'ข้อมูลไม่ครบ',
+      'กรุณากรอกข้อมูลให้ครบถ้วน',
+    );
     final selectedPromoTypeName = _selectedPromoTypeName();
     if (selectedPromoTypeName == null || selectedPromoTypeName.trim().isEmpty) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'กรุณาเลือกประเภทโปรโมชัน',
-      );
+      return incompleteResult;
     }
     if (availablePromotions.isNotEmpty &&
         selectedCatalogPromoId == null) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'กรุณาเลือกโปรโมชัน',
-      );
+      return incompleteResult;
     }
     final normalizedCondition = conditionValue?.trim();
     if (selectedCatalogPromoId == 201) {
       if (normalizedCondition == null || normalizedCondition.isEmpty) {
-        return const SavePromotionGroupResult.error(
-          'ข้อมูลไม่ครบ',
-          'โปรโมชันซื้อแถมต้องระบุเงื่อนไข "ซื้อ:แถม" เช่น 2:1',
-        );
+        return incompleteResult;
       }
     }
     if (selectedCatalogPromoId == 102 &&
         !_isValidPriceOverrideCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 102 ต้องระบุ "ราคาหลังลด" เป็นตัวเลขมากกว่า 0',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 103 &&
         !_isValidTypedDiscountCondition(
@@ -363,118 +355,70 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
           requiredUnit: 'pct',
           maxValue: 100,
         )) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 103 ต้องระบุรูปแบบ เช่น 10:pct (1-100)',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 104 &&
         !_isValidTypedDiscountCondition(
           normalizedCondition,
           requiredUnit: 'bath',
         )) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 104 ต้องระบุรูปแบบ เช่น 10:bath',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 105 &&
         !_isValidThresholdDiscountCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 105 ต้องเป็นรูปแบบ เช่น 20:pct:2:unit หรือ 20:bath:2:bath',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 202 &&
         !_isValidPairSpecialPriceCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 202 ต้องเป็นรูปแบบ เช่น 180:bath:2:unit',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 203 &&
         !_isValidMultiBundleSpecialPriceCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 203 ต้องเป็นรูปแบบ เช่น 250:bath:3:unit',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 205 &&
         !_isValidNextItemSpecialPriceCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 205 ต้องเป็นรูปแบบ เช่น 2:1 (ชิ้นที่:ราคา)',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 106 &&
         !_isValidPriceWhenThresholdMetCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 106 ต้องเป็นรูปแบบ เช่น 80:bath:2:unit หรือ 80:bath:500:bath',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 301 &&
         !_isValidTradeInSpecialPriceCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 301 ต้องเป็นรูปแบบ เช่น 99:1 (ราคา:จำนวนที่แลกได้)',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 302 &&
         !_isValidTradeInFreeNoCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 302 ต้องเป็นค่าว่าง (ไม่จำกัด) หรือจำนวนเต็มบวก เช่น 2',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 303 &&
         !_isValidTradeInFreeWhenThreshold(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 303 ต้องเป็นรูปแบบ เช่น :3:unit หรือ 2:500:bath',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 401 &&
         !_isValidMemberSpecialPriceCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 401 ต้องเป็นรูปแบบ เช่น 99:2 (ราคา:จำนวนที่ลด)',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 402 &&
         !_isValidMemberDiscountCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 402 ต้องเป็นรูปแบบ เช่น 2:pct:10 หรือ 2:bath:20',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 501 &&
         !_isValidGroupAmountDiscountCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 501 ต้องเป็นจำนวนเงิน เช่น 50',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 502 &&
         !_isValidGroupPercentDiscountCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 502 ต้องเป็นรูปแบบ เช่น 10 หรือ 10:100',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 503 &&
         !_isValidGroupAmountWhenThresholdCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 503 ต้องเป็นรูปแบบ เช่น 50:500',
-      );
+      return incompleteResult;
     }
     if (selectedCatalogPromoId == 504 &&
         !_isValidGroupPercentWhenThresholdCondition(normalizedCondition)) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'โปรโมชัน 504 ต้องเป็นรูปแบบ เช่น 10:500 หรือ 10:500:100',
-      );
+      return incompleteResult;
     }
     final isBillLevelPromo = selectedCatalogPromoId == 501 ||
         selectedCatalogPromoId == 502 ||

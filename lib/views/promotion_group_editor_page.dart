@@ -73,6 +73,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedCatalogPromoId == 503 ||
       _selectedCatalogPromoId == 504;
   bool _didHydrateConditionFromDb = false;
+  bool _didAttemptSave = false;
 
   @override
   void initState() {
@@ -1193,7 +1194,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   Future<bool> _saveChanges() async {
+    setState(() {
+      _didAttemptSave = true;
+    });
     if (!_formKey.currentState!.validate()) {
+      _showErrorDialog(context, 'ข้อมูลไม่ครบ', 'กรุณากรอกข้อมูลให้ครบถ้วน');
       return false;
     }
     final groupName = _groupNameController.text.trim();
@@ -1207,10 +1212,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       );
       if (!result.success) {
         if (mounted) {
+          final isIncompleteError = result.errorTitle == 'ข้อมูลไม่ครบ';
+          final isMissingItemsError =
+              result.errorMessage == 'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้';
           _showErrorDialog(
             context,
-            result.errorTitle ?? 'เกิดข้อผิดพลาด',
-            result.errorMessage ?? 'ไม่สามารถบันทึกข้อมูลได้',
+            isIncompleteError
+                ? 'ข้อมูลไม่ครบ'
+                : (result.errorTitle ?? 'เกิดข้อผิดพลาด'),
+            isIncompleteError
+                ? (isMissingItemsError
+                      ? 'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้'
+                      : 'กรุณากรอกข้อมูลให้ครบถ้วน')
+                : (result.errorMessage ?? 'ไม่สามารถบันทึกข้อมูลได้'),
           );
         }
         return false;
@@ -1352,6 +1366,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         ),
         body: Form(
           key: _formKey,
+          autovalidateMode: _didAttemptSave
+              ? AutovalidateMode.always
+              : AutovalidateMode.disabled,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1526,6 +1543,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         const SizedBox(height: 12),
                         PromotionFieldsSection(
                           promoId: _selectedCatalogPromoId,
+                          showRequiredValidation: _didAttemptSave,
                           discountController: _promoDiscountController,
                           conditionController: _promoConditionController,
                           maxCapController: _promoMaxCapController,
