@@ -61,6 +61,7 @@ class SpeechWrapper {
   Future<void> startListening({
     required void Function() onListeningStatusChange,
     required void Function(Map<String, String>) onResult,
+    void Function(String)? onRawText,
   }) async {
     if (_isListening || !_isInitialized) return;
 
@@ -76,6 +77,7 @@ class SpeechWrapper {
         if (result.finalResult) {
           final text = result.recognizedWords.trim();
           if (text.isEmpty) return;
+          onRawText?.call(text);
 
           //รูปแบบ Regex
           final nameRegex = RegExp(

@@ -5,6 +5,7 @@ class PromotionFieldsSection extends StatelessWidget {
   final int? promoId;
   final TextEditingController discountController;
   final TextEditingController conditionController;
+  final TextEditingController maxCapController;
   final TextEditingController buyController;
   final TextEditingController freeController;
   final TextEditingController stepUpController;
@@ -21,6 +22,7 @@ class PromotionFieldsSection extends StatelessWidget {
     required this.promoId,
     required this.discountController,
     required this.conditionController,
+    required this.maxCapController,
     required this.buyController,
     required this.freeController,
     required this.stepUpController,
@@ -51,6 +53,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isGroupPercentDiscount => promoId == 502; //ลดราคาเป็นเปอร์เซ็นต์
   bool get _isGroupAmountDiscountWhenThresholdMet => promoId == 503; //ลดราคาเป็นจำนวนเงินเมื่อซื้อครบเงื่อนไข
   bool get _isGroupPercentDiscountWhenThresholdMet => promoId == 504; //ลดราคาเป็นเปอร์เซ็นต์เมื่อซื้อครบเงื่อนไข
+  bool get _shouldHideMicForPromo => promoId == 101 || promoId == 200;
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +63,10 @@ class PromotionFieldsSection extends StatelessWidget {
         if (_isBuyGetFree) _pairFields(),
         if (_isNextItemSpecialPrice) _stepUpPriceFields(),
 
-        const SizedBox(height: 12),
-        _bottomSection(),
+        if (!_shouldHideMicForPromo) ...[
+          const SizedBox(height: 12),
+          _bottomSection(),
+        ],
       ],
     );
   }
@@ -147,7 +152,7 @@ class PromotionFieldsSection extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: _numberField(
-                  controller: discountController,
+                  controller: conditionController,
                   label: "เมื่อซื้อครบ",
                 ),
               ),
@@ -160,26 +165,6 @@ class PromotionFieldsSection extends StatelessWidget {
     }
 
     if (_isMemberDiscount) {
-      // return Row(
-      //   children: [
-      //     Expanded(
-      //       flex: 2,
-      //       child: _numberField(
-      //         controller: discountController,
-      //         label: _isMemberDiscount ? "สมาชิคลิดราคา" : "ลดราคา",
-      //       ),
-      //     ),
-      //     const SizedBox(width: 8),
-      //     Expanded(
-      //       child: _dropdownPercentAndBath(
-      //         value: discountUnitValue,
-      //         onChanged: onDiscountUnitChanged,
-      //       ),
-      //     ),
-      //     const SizedBox(height: 12),
-      //   ],
-      // );
-
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -354,7 +339,7 @@ class PromotionFieldsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: _numberField(
-                  controller: conditionController,
+                  controller: maxCapController,
                   label: "ลดสูงสุด",
                 ),
               ),
@@ -463,7 +448,7 @@ class PromotionFieldsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: _numberField(
-                  controller: conditionController,
+                  controller: discountController,
                   label: "รับฟรีจำนวน",
                 ),
               ),
@@ -485,7 +470,7 @@ class PromotionFieldsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: _numberField(
-                  controller: conditionController,
+                  controller: discountController,
                   label: "รับฟรีจำนวน",
                 ),
               ),
@@ -555,18 +540,37 @@ class PromotionFieldsSection extends StatelessWidget {
 
   Widget _bottomSection() {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(flex: 3, child: _speechHint()),
         const SizedBox(width: 12),
         Expanded(
-          child: ElevatedButton(
-            onPressed: onMicPressed,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isListening ? Colors.grey : Colors.red,
-              shape: const CircleBorder(),
-              padding: const EdgeInsets.all(18),
-            ),
-            child: Icon(isListening ? Icons.stop : Icons.mic, size: 28),
+          child: Column(
+            children: [
+              ElevatedButton(
+                onPressed: onMicPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isListening
+                      ? const Color.fromARGB(255, 150, 150, 150)
+                      : Colors.red,
+                  foregroundColor: Colors.white,
+                  shape: const CircleBorder(),
+                  padding: const EdgeInsets.all(20),
+                ),
+                child: Icon(isListening ? Icons.stop : Icons.mic, size: 30),
+              ),
+              if (isListening)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8.0),
+                  child: Text(
+                    'กำลังฟัง...',
+                    style: GoogleFonts.kanit(
+                      color: Colors.deepPurple,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
@@ -640,6 +644,33 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   Widget _speechHint() {
+    String hintText = 'พูดตัวเลขตามลำดับฟิลด์ที่แสดง';
+    if (_isBuyGetFree) {
+      hintText = 'เช่น ซื้อ 1 แถม 1';
+    } else if (_isNextItemSpecialPrice) {
+      hintText = 'เช่น ชิ้นที่ 2 ราคา 50 บาท';
+    } else if (_isDiscountWhenThresholdMet ||
+        _isPriceTagWhenThresholdMet ||
+        _isMultiBundleDiscount ||
+        _isTradeInSpecialPrice ||
+        _isTradeInFreeWhenThreshold ||
+        _isGroupAmountDiscountWhenThresholdMet ||
+        _isGroupPercentDiscountWhenThresholdMet) {
+      hintText = 'เช่น ลด 20 บาท เมื่อซื้อครบ 500 บาท';
+    } else if (_isDiscountPercent || _isGroupPercentDiscount) {
+      hintText = 'เช่น ลด 10 เปอร์เซ็นต์';
+    } else if (_isDiscountPrice) {
+      hintText = '1. ลดเหลือ + ราคา\n2. ราคา';
+    } else if (_isDiscountAmount ||
+        _isBundleDiscount ||
+        _isSpecialSetPrice ||
+        _isMemberSpecial ||
+        _isMemberDiscount ||
+        _isGroupAmountDiscount ||
+        _isTradeInFreeNoCondition) {
+      hintText = 'เช่น ลด 20 บาท';
+    }
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
@@ -658,7 +689,7 @@ class PromotionFieldsSection extends StatelessWidget {
               ),
             ),
             TextSpan(
-              //text: '1. ลด + จำนวน\n2. ซื้อ + แถม',
+              text: hintText,
               style: GoogleFonts.kanit(color: Colors.white70),
             ),
           ],

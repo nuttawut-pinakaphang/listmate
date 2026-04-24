@@ -39,12 +39,15 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   final PromotionGroupEditorViewModel _viewModel =
       PromotionGroupEditorViewModel();
   final _formKey = GlobalKey<FormState>();
+  final SpeechWrapper _promoSpeech = SpeechWrapper();
+  bool _isListeningPromoFields = false;
 
   late TextEditingController _groupNameController;
   late TextEditingController _promoDiscountController;
   late TextEditingController _promoBuyController;
   late TextEditingController _promoFreeController;
   late TextEditingController _promoConditionController;
+  late TextEditingController _promoMaxCapController;
   late TextEditingController _stepUpController;
   String? _selectedDiscountUnit = '%';
   String? _selectedConditionUnit = 'ชิ้น';
@@ -84,6 +87,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _promoBuyController = TextEditingController();
     _promoFreeController = TextEditingController();
     _promoConditionController = TextEditingController();
+    _promoMaxCapController = TextEditingController();
     _stepUpController = TextEditingController();
     _groupNameController.addListener(_validateGroupName);
 
@@ -343,8 +347,993 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     }
   }
 
+  String _normalizePromoVoiceText(String text) {
+    return text
+        .toLowerCase()
+        .replaceAll(',', '')
+        .replaceAll('เปอร์เซ็น', 'เปอร์เซ็นต์')
+        .replaceAll('เปอเซ็นต์', 'เปอร์เซ็นต์')
+        .replaceAll('เปอเซ็น', 'เปอร์เซ็นต์')
+        .replaceAll('บาทถ้วน', 'บาท')
+        .trim();
+  }
+
+  List<String> _extractNumbersFromPromoSpeech(String text) {
+    final matches = RegExp(r'\d+(?:\.\d+)?').allMatches(text);
+    return matches.map((match) => match.group(0)!).toList();
+  }
+
+  String? _extractPriceWithBahtSatang(String text) {
+    final bahtSatangRegex = RegExp(
+      r'([0-9]+)\s*บาท(?:\s*([0-9]{1,2})\s*สตางค์)?',
+      caseSensitive: false,
+    );
+    final bahtSatangMatch = bahtSatangRegex.firstMatch(text);
+    if (bahtSatangMatch != null) {
+      final baht = bahtSatangMatch.group(1) ?? '0';
+      final satang = bahtSatangMatch.group(2)?.padLeft(2, '0') ?? '00';
+      return '$baht.$satang';
+    }
+
+    final satangOnlyRegex = RegExp(
+      r'([0-9]{1,2})\s*สตางค์',
+      caseSensitive: false,
+    );
+    final satangOnlyMatch = satangOnlyRegex.firstMatch(text);
+    if (satangOnlyMatch != null) {
+      final satang = satangOnlyMatch.group(1)?.padLeft(2, '0') ?? '00';
+      return '0.$satang';
+    }
+
+    final numberRegex = RegExp(r'\d+(?:\.\d+)?');
+    final numberMatch = numberRegex.firstMatch(text);
+    return numberMatch?.group(0);
+  }
+
+  String? _extractDiscountPriceFromSpeech(String normalizedText) {
+    // Promo 102 accepts only these speech styles:
+    // - "ลดเหลือ <ราคา>"
+    // - "ราคา <ราคา>"
+    // - "<ราคา>"
+    final hasAllowedKeyword = normalizedText.contains('ลดเหลือ') ||
+        normalizedText.contains('ราคา');
+
+    if (hasAllowedKeyword) {
+      return _extractPriceWithBahtSatang(normalizedText);
+    }
+
+    // Fallback: accept plain number only, e.g. "79" / "79.50"
+    final plainNumberOnly = RegExp(
+      r'^\s*(?:\d+(?:\.\d+)?(?:\s*บาท(?:\s*\d{1,2}\s*สตางค์)?)?|\d{1,2}\s*สตางค์)\s*$',
+    ).hasMatch(normalizedText);
+    if (!plainNumberOnly) return null;
+
+    return _extractPriceWithBahtSatang(normalizedText);
+  }
+
+  String? _extractDiscountPercentFromSpeech(String normalizedText) {
+    // Promo 103 accepts:
+    // - "ลด 35 %"
+    // - "ลด 35"
+    // - "35"
+    // - "35%"
+    final hasAllowedShape = normalizedText.contains('ลด') ||
+        normalizedText.contains('%') ||
+        normalizedText.contains('เปอร์เซ็นต์') ||
+        RegExp(r'^\s*\d+(?:\.\d+)?\s*$').hasMatch(normalizedText);
+    if (!hasAllowedShape) return null;
+
+    final numberMatch = RegExp(r'\d+(?:\.\d+)?').firstMatch(normalizedText);
+    return numberMatch?.group(0);
+  }
+
+  String? _extractDiscountAmountFromSpeech(String normalizedText) {
+    // Discount-amount field (promo 104): accept discount wording or plain amount.
+    final hasAllowedKeyword = normalizedText.contains('ลดราคา') ||
+        normalizedText.contains('ลด') ||
+        normalizedText.contains('บาท');
+    if (hasAllowedKeyword) {
+      return _extractPriceWithBahtSatang(normalizedText);
+    }
+    final plainNumberOnly = RegExp(
+      r'^\s*(?:\d+(?:\.\d+)?(?:\s*บาท(?:\s*\d{1,2}\s*สตางค์)?)?|\d{1,2}\s*สตางค์)\s*$',
+    ).hasMatch(normalizedText);
+    if (!plainNumberOnly) return null;
+    return _extractPriceWithBahtSatang(normalizedText);
+  }
+
+  String? _extractBundlePriceFromSpeech(String normalizedText) {
+    // Promo 202 accepts:
+    // - "99"
+    // - "ลดเหลือ 99"
+    // - "ราคา 99"
+    // - "ซื้อคู่ 99"
+    final hasAllowedKeyword = normalizedText.contains('ลดเหลือ') ||
+        normalizedText.contains('ราคา') ||
+        normalizedText.contains('ซื้อคู่');
+
+    if (hasAllowedKeyword) {
+      return _extractPriceWithBahtSatang(normalizedText);
+    }
+
+    final plainNumberOnly = RegExp(r'^\s*\d+(?:\.\d+)?\s*$').hasMatch(
+      normalizedText,
+    );
+    if (!plainNumberOnly) return null;
+
+    final numberMatch = RegExp(r'\d+(?:\.\d+)?').firstMatch(normalizedText);
+    return numberMatch?.group(0);
+  }
+
+  Map<String, String>? _extractMultiBundlePriceFromSpeech(String normalizedText) {
+    // Promo 203 accepts keyword-based format:
+    // "ราคา 20 บาท เมื่อซื้อครบ 50 ชิ้น" or "ราคา 20 บาท เมื่อซื้อครบ 50 บาท"
+    if (!normalizedText.contains('ราคา') ||
+        !normalizedText.contains('เมื่อซื้อครบ')) {
+      return null;
+    }
+
+    final parts = normalizedText.split('เมื่อซื้อครบ');
+    if (parts.length < 2) return null;
+    final discountPart = parts.first.trim();
+    final conditionPart = parts.sublist(1).join(' ').trim();
+
+    final discountValue =
+        _extractPriceWithBahtSatang(discountPart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+    if (discountValue == null) return null;
+
+    String? conditionValue;
+    if (conditionPart.contains('บาท') || conditionPart.contains('สตางค์')) {
+      conditionValue = _extractPriceWithBahtSatang(conditionPart);
+    } else {
+      conditionValue =
+          RegExp(r'\d+(?:\.\d+)?').firstMatch(conditionPart)?.group(0);
+    }
+    if (conditionValue == null) return null;
+
+    final afterThresholdKeyword = normalizedText.split('เมื่อซื้อครบ').last;
+    String conditionUnit = 'ชิ้น';
+    if (afterThresholdKeyword.contains('บาท')) {
+      conditionUnit = 'บาท';
+    } else if (afterThresholdKeyword.contains('ชิ้น')) {
+      conditionUnit = 'ชิ้น';
+    }
+
+    return {
+      'discount': discountValue,
+      'condition': conditionValue,
+      'discountUnit': 'บาท',
+      'conditionUnit': conditionUnit,
+    };
+  }
+
+  String? _extractSpecialSetPriceFromSpeech(String normalizedText) {
+    // Promo 204 accepts:
+    // - "20"
+    // - "ราคา 20"
+    if (normalizedText.contains('ราคา')) {
+      return _extractPriceWithBahtSatang(normalizedText);
+    }
+
+    final plainNumberOnly = RegExp(r'^\s*\d+(?:\.\d+)?\s*$').hasMatch(
+      normalizedText,
+    );
+    if (!plainNumberOnly) return null;
+
+    final numberMatch = RegExp(r'\d+(?:\.\d+)?').firstMatch(normalizedText);
+    return numberMatch?.group(0);
+  }
+
+  Map<String, String>? _extractPriceWhenThresholdMetFromSpeech(
+    String normalizedText,
+  ) {
+    final parts = normalizedText.split('เมื่อซื้อครบ');
+    if (parts.length < 2) return null;
+
+    final discountPart = parts.first.trim();
+    final conditionPart = parts.sublist(1).join(' ').trim();
+
+    final discountValue =
+        _extractPriceWithBahtSatang(discountPart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+    if (discountValue == null) return null;
+
+    final conditionValue =
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(conditionPart)?.group(0);
+    if (conditionValue == null) return null;
+
+    return {
+      'discount': discountValue,
+      'condition': conditionValue,
+      'discountUnit': 'บาท',
+      'conditionUnit': 'ชิ้น',
+    };
+  }
+
+  Map<String, String>? _extractNextItemSpecialPriceFromSpeech(
+    String normalizedText,
+  ) {
+    // Promo 205 accepts:
+    // "ชิ้นที่ 2 ในราคา 50 บาท" (price supports satang)
+    if (!normalizedText.contains('ชิ้นที่') ||
+        !normalizedText.contains('ในราคา')) {
+      return null;
+    }
+
+    final itemPart = normalizedText.split('ในราคา').first.trim();
+    final pricePart = normalizedText.split('ในราคา').sublist(1).join(' ').trim();
+
+    final stepUp =
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(itemPart)?.group(0);
+    final price =
+        _extractPriceWithBahtSatang(pricePart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(pricePart)?.group(0);
+
+    if (stepUp == null || price == null) return null;
+
+    return {
+      'stepUp': stepUp,
+      'discount': price,
+      'discountUnit': 'บาท',
+    };
+  }
+
+  Map<String, String>? _extractTradeInSpecialPriceFromSpeech(
+    String normalizedText,
+  ) {
+    // Promo 301 accepts:
+    // "ราคา 20 จำนวน 20" (price supports satang)
+    if (!normalizedText.contains('ราคา') || !normalizedText.contains('จำนวน')) {
+      return null;
+    }
+
+    final parts = normalizedText.split('จำนวน');
+    if (parts.length < 2) return null;
+    final pricePart = parts.first.trim();
+    final qtyPart = parts.sublist(1).join(' ').trim();
+
+    final price =
+        _extractPriceWithBahtSatang(pricePart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(pricePart)?.group(0);
+    final quantity = RegExp(r'\d+').firstMatch(qtyPart)?.group(0);
+
+    if (price == null || quantity == null) return null;
+
+    return {
+      'discount': price,
+      'condition': quantity,
+      'discountUnit': 'บาท',
+    };
+  }
+
+  Map<String, String>? _extractMemberSpecialPriceFromSpeech(
+    String normalizedText,
+  ) {
+    // Promo 401 accepts:
+    // "ราคา 100 บาท จำนวน 1"
+    if (!normalizedText.contains('ราคา') || !normalizedText.contains('จำนวน')) {
+      return null;
+    }
+
+    final parts = normalizedText.split('จำนวน');
+    if (parts.length < 2) return null;
+    final pricePart = parts.first.trim();
+    final qtyPart = parts.sublist(1).join(' ').trim();
+
+    final price =
+        _extractPriceWithBahtSatang(pricePart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(pricePart)?.group(0);
+    final quantity = RegExp(r'\d+').firstMatch(qtyPart)?.group(0);
+    if (price == null || quantity == null) return null;
+
+    return {
+      'discount': price,
+      'condition': quantity,
+      'discountUnit': 'บาท',
+    };
+  }
+
+  Map<String, String>? _extractMemberDiscountFromSpeech(String normalizedText) {
+    // Promo 402 accepts:
+    // - "ลดราคา 25 บาท/% จำนวน 2 ชิ้น"
+    // - "ลด 25 บาท/% จำนวน 2 ชิ้น"
+    if (!(normalizedText.contains('ลดราคา') || normalizedText.contains('ลด')) ||
+        !normalizedText.contains('จำนวน')) {
+      return null;
+    }
+
+    final parts = normalizedText.split('จำนวน');
+    if (parts.length < 2) return null;
+    final discountPart = parts.first.trim();
+    final qtyPart = parts.sublist(1).join(' ').trim();
+
+    String? discountValue;
+    if (discountPart.contains('บาท') || discountPart.contains('สตางค์')) {
+      discountValue = _extractPriceWithBahtSatang(discountPart);
+    } else {
+      discountValue =
+          RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+    }
+    final quantity = RegExp(r'\d+').firstMatch(qtyPart)?.group(0);
+    if (discountValue == null || quantity == null) return null;
+
+    String discountUnit = 'บาท';
+    if (discountPart.contains('%') || discountPart.contains('เปอร์เซ็นต์')) {
+      discountUnit = '%';
+    }
+
+    return {
+      'discount': discountValue,
+      'condition': quantity,
+      'discountUnit': discountUnit,
+    };
+  }
+
+  String? _extractMaxDiscountCapFromSpeech(String normalizedText) {
+    if (!(normalizedText.contains('ลดสูงสุด') ||
+        normalizedText.contains('สูงสุด'))) {
+      return null;
+    }
+    final capPart = normalizedText.split('สูงสุด').last.trim();
+    return _extractPriceWithBahtSatang(capPart);
+  }
+
+  Map<String, String>? _extractGroupPercentDiscountFromSpeech(
+    String normalizedText,
+  ) {
+    // Promo 502 accepts:
+    // "ลดราคา 10 % ลดสูงสุด 2 บาท"
+    // "ลด 10 % สูงสุด 2 บาท"
+    if (!(normalizedText.contains('ลด') ||
+            normalizedText.contains('ลดราคา')) ||
+        !(normalizedText.contains('ลดสูงสุด') ||
+            normalizedText.contains('สูงสุด'))) {
+      return null;
+    }
+
+    final parts = normalizedText.split('สูงสุด');
+    if (parts.length < 2) return null;
+    final discountPart = parts.first.trim();
+    final capPart = parts.sublist(1).join(' ').trim();
+
+    final discountValue =
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+    final maxCapValue = _extractPriceWithBahtSatang(capPart);
+    if (discountValue == null || maxCapValue == null) return null;
+
+    return {
+      'discount': discountValue,
+      'condition': maxCapValue,
+      'discountUnit': '%',
+      'conditionUnit': 'บาท',
+    };
+  }
+
+  Map<String, String>? _extractGroupAmountDiscountWhenThresholdFromSpeech(
+    String normalizedText,
+  ) {
+    // Promo 503 accepts:
+    // - "ลด 100 บาท เมื่อซื้อครบ 1000 บาท"
+    // - "ลดราคา 100 บาท เมื่อซื้อครบ 1000 บาท"
+    if (!(normalizedText.contains('ลด') ||
+            normalizedText.contains('ลดราคา')) ||
+        !normalizedText.contains('เมื่อซื้อครบ')) {
+      return null;
+    }
+
+    final parts = normalizedText.split('เมื่อซื้อครบ');
+    if (parts.length < 2) return null;
+    final discountPart = parts.first.trim();
+    final thresholdPart = parts.sublist(1).join(' ').trim();
+
+    final discountValue =
+        _extractPriceWithBahtSatang(discountPart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+    final thresholdValue =
+        _extractPriceWithBahtSatang(thresholdPart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(thresholdPart)?.group(0);
+    if (discountValue == null || thresholdValue == null) return null;
+
+    return {
+      'discount': discountValue,
+      'condition': thresholdValue,
+      'discountUnit': 'บาท',
+      'conditionUnit': 'บาท',
+    };
+  }
+
+  Map<String, String>? _extractGroupPercentWhenThresholdFromSpeech(
+    String normalizedText,
+  ) {
+    // Promo 504:
+    // - discount: "ลด 10 %" / "ลดราคา 10 %"
+    // - threshold: "เมื่อซื้อครบ 100 บาท"
+    // - max cap: "ลดสูงสุด 10 บาท" / "สูงสุด 10 บาท"
+    if (!(normalizedText.contains('ลด') || normalizedText.contains('ลดราคา')) ||
+        !normalizedText.contains('เมื่อซื้อครบ')) {
+      return null;
+    }
+
+    final thresholdParts = normalizedText.split('เมื่อซื้อครบ');
+    if (thresholdParts.length < 2) return null;
+    final discountPart = thresholdParts.first.trim();
+    final afterThresholdPart = thresholdParts.sublist(1).join(' ').trim();
+
+    String thresholdPart = afterThresholdPart;
+    String maxCapPart = '';
+    if (afterThresholdPart.contains('สูงสุด')) {
+      final pieces = afterThresholdPart.split('สูงสุด');
+      thresholdPart = pieces.first.trim();
+      maxCapPart = pieces.sublist(1).join(' ').trim();
+    }
+
+    final discountValue =
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+    final thresholdValue =
+        _extractPriceWithBahtSatang(thresholdPart) ??
+        RegExp(r'\d+(?:\.\d+)?').firstMatch(thresholdPart)?.group(0);
+    if (discountValue == null || thresholdValue == null) return null;
+
+    String? maxCapValue;
+    if (maxCapPart.isNotEmpty) {
+      maxCapValue =
+          _extractPriceWithBahtSatang(maxCapPart) ??
+          RegExp(r'\d+(?:\.\d+)?').firstMatch(maxCapPart)?.group(0);
+    }
+
+    return {
+      'discount': discountValue,
+      'condition': thresholdValue,
+      'discountUnit': '%',
+      'conditionUnit': 'บาท',
+      if (maxCapValue != null) 'maxCap': maxCapValue,
+    };
+  }
+
+  String? _extractGroupAmountDiscountFromSpeech(String normalizedText) {
+    // Promo 501 accepts:
+    // - "20"
+    // - "ลด 20"
+    // - "ลดราคา 20"
+    if (normalizedText.contains('ลดราคา') || normalizedText.contains('ลด ')) {
+      return _extractPriceWithBahtSatang(normalizedText);
+    }
+
+    final plainNumberOnly = RegExp(
+      r'^\s*(?:\d+(?:\.\d+)?(?:\s*บาท(?:\s*\d{1,2}\s*สตางค์)?)?|\d{1,2}\s*สตางค์)\s*$',
+    ).hasMatch(
+      normalizedText,
+    );
+    if (!plainNumberOnly) return null;
+
+    return _extractPriceWithBahtSatang(normalizedText);
+  }
+
+  String? _extractFreeQuantityFromSpeech(String normalizedText) {
+    // Promo 302 accepts:
+    // - "รับฟรีจำนวน 2 ชิ้น"
+    // - "2 ชิ้น"
+    // - "2"
+    if (normalizedText.contains('รับฟรีจำนวน') ||
+        normalizedText.contains('รับฟรี') ||
+        normalizedText.contains('ชิ้น')) {
+      final qtyMatch = RegExp(r'\d+').firstMatch(normalizedText);
+      return qtyMatch?.group(0);
+    }
+
+    final plainNumberOnly = RegExp(r'^\s*\d+\s*$').hasMatch(normalizedText);
+    if (!plainNumberOnly) return null;
+
+    final qtyMatch = RegExp(r'\d+').firstMatch(normalizedText);
+    return qtyMatch?.group(0);
+  }
+
+  Map<String, String>? _extractTradeInFreeWhenThresholdFromSpeech(
+    String normalizedText,
+  ) {
+    // Promo 303 accepts:
+    // - "รับฟรีจำนวน 2 ชิ้น เมื่อซื้อครบ 50 ชิ้น/บาท"
+    // - "รับฟรี 2 ชิ้น เมื่อซื้อครบ 50 ชิ้น/บาท"
+    if (!(normalizedText.contains('รับฟรี') ||
+            normalizedText.contains('รับฟร')) ||
+        !normalizedText.contains('เมื่อซื้อครบ')) {
+      return null;
+    }
+
+    final parts = normalizedText.split('เมื่อซื้อครบ');
+    if (parts.length < 2) return null;
+    final freePart = parts.first.trim();
+    final conditionPart = parts.sublist(1).join(' ').trim();
+
+    final freeQtyFromKeyword = RegExp(
+      r'รับฟร\S*(?:\s*จำนวน)?\s*(\d+)',
+    ).firstMatch(normalizedText)?.group(1);
+    final freeQty =
+        freeQtyFromKeyword ??
+        RegExp(r'\d+').firstMatch(freePart)?.group(0);
+    if (freeQty == null) return null;
+
+    String? conditionValue;
+    String conditionUnit = 'ชิ้น';
+    if (conditionPart.contains('บาท') || conditionPart.contains('สตางค์')) {
+      conditionValue = _extractPriceWithBahtSatang(conditionPart);
+      conditionUnit = 'บาท';
+    } else {
+      conditionValue =
+          RegExp(r'\d+(?:\.\d+)?').firstMatch(conditionPart)?.group(0);
+      conditionUnit = 'ชิ้น';
+    }
+    if (conditionValue == null) return null;
+
+    return {
+      'discount': freeQty,
+      'condition': conditionValue,
+      'conditionUnit': conditionUnit,
+    };
+  }
+
+  Map<String, String>? _extractVoiceInputByPromo(
+    int promoId,
+    String normalizedText,
+  ) {
+    final numbers = _extractNumbersFromPromoSpeech(normalizedText);
+    String first() => numbers[0];
+    String second() => numbers.length > 1 ? numbers[1] : '';
+
+    switch (promoId) {
+      case 102:
+        final discount = _extractDiscountPriceFromSpeech(normalizedText);
+        if (discount == null) return null;
+        return {'discount': discount, 'discountUnit': 'บาท'};
+      case 103:
+        final discount = _extractDiscountPercentFromSpeech(normalizedText);
+        if (discount == null) return null;
+        return {'discount': discount, 'discountUnit': '%'};
+      case 104:
+        final discount = _extractDiscountAmountFromSpeech(normalizedText);
+        if (discount == null) return null;
+        return {'discount': discount, 'discountUnit': 'บาท'};
+      case 105:
+        if (numbers.length < 2) return null;
+        return {'discount': first(), 'condition': second()};
+      case 504:
+        final parsed504 = _extractGroupPercentWhenThresholdFromSpeech(
+          normalizedText,
+        );
+        if (parsed504 == null) return null;
+        return parsed504;
+      case 503:
+        final parsed503 = _extractGroupAmountDiscountWhenThresholdFromSpeech(
+          normalizedText,
+        );
+        if (parsed503 == null) return null;
+        return parsed503;
+      case 203:
+        return _extractMultiBundlePriceFromSpeech(normalizedText);
+      case 106:
+        final parsed106 = _extractPriceWhenThresholdMetFromSpeech(normalizedText);
+        if (parsed106 != null) return parsed106;
+        if (numbers.length < 2) return null;
+        return {
+          'discount': first(),
+          'condition': second(),
+          'discountUnit': 'บาท',
+          'conditionUnit': 'ชิ้น',
+        };
+      case 201:
+        if (numbers.length < 2) return null;
+        return {'buy': first(), 'free': second()};
+      case 202:
+        final discount = _extractBundlePriceFromSpeech(normalizedText);
+        if (discount == null) return null;
+        return {'discount': discount, 'discountUnit': 'บาท'};
+      case 204:
+        final discount = _extractSpecialSetPriceFromSpeech(normalizedText);
+        if (discount == null) return null;
+        return {'discount': discount, 'discountUnit': 'บาท'};
+      case 501:
+        final discount = _extractGroupAmountDiscountFromSpeech(normalizedText);
+        if (discount == null) return null;
+        return {'discount': discount, 'discountUnit': 'บาท'};
+      case 302:
+        final freeQty = _extractFreeQuantityFromSpeech(normalizedText);
+        if (freeQty == null) return null;
+        return {'discount': freeQty};
+      case 205:
+        final parsed205 = _extractNextItemSpecialPriceFromSpeech(normalizedText);
+        if (parsed205 == null) return null;
+        return parsed205;
+      case 301:
+        final parsed301 = _extractTradeInSpecialPriceFromSpeech(normalizedText);
+        if (parsed301 == null) return null;
+        return parsed301;
+      case 401:
+        final parsed401 = _extractMemberSpecialPriceFromSpeech(normalizedText);
+        if (parsed401 == null) return null;
+        return parsed401;
+      case 402:
+        final parsed402 = _extractMemberDiscountFromSpeech(normalizedText);
+        if (parsed402 == null) return null;
+        return parsed402;
+      case 303:
+        final parsed303 = _extractTradeInFreeWhenThresholdFromSpeech(
+          normalizedText,
+        );
+        if (parsed303 == null) return null;
+        return parsed303;
+      case 502:
+        final parsed502 = _extractGroupPercentDiscountFromSpeech(normalizedText);
+        if (parsed502 == null) return null;
+        return parsed502;
+      default:
+        if (numbers.isEmpty) return null;
+        return {
+          'discount': first(),
+          if (numbers.length > 1) 'condition': second(),
+        };
+    }
+  }
+
+  bool _applySingleFieldVoiceEdit(int promoId, String normalizedText) {
+    final numbers = _extractNumbersFromPromoSpeech(normalizedText);
+    final amountFromSpeech = _extractPriceWithBahtSatang(normalizedText);
+    if (numbers.isEmpty && amountFromSpeech == null) return false;
+
+    String pickValue() {
+      if (amountFromSpeech != null &&
+          (normalizedText.contains('บาท') || normalizedText.contains('สตางค์'))) {
+        return amountFromSpeech;
+      }
+      return numbers.first;
+    }
+
+    final wantsDiscount = normalizedText.contains('ลด ') ||
+        (promoId == 106 && normalizedText.contains('ราคา'));
+    final wantsCondition = normalizedText.contains('เมื่อซื้อครบ');
+    final wantsBuy = promoId == 201 &&
+        normalizedText.contains('ซื้อ') &&
+        !normalizedText.contains('แถม');
+    final wantsFree = promoId == 201 &&
+        normalizedText.contains('แถม') &&
+        !normalizedText.contains('ซื้อ');
+    final wantsFreeQty303 = promoId == 303 &&
+        (normalizedText.contains('รับฟรี') ||
+            normalizedText.contains('รับฟร'));
+    final wantsStepUp = promoId == 205 && normalizedText.contains('ชิ้นที่');
+    final wantsStepUpPrice = promoId == 205 && normalizedText.contains('ในราคา');
+    final wantsPrice = (promoId == 301 || promoId == 203) &&
+        normalizedText.contains('ราคา');
+    final wantsQuantity = promoId == 301 && normalizedText.contains('จำนวน');
+    final wantsPrice401 = promoId == 401 && normalizedText.contains('ราคา');
+    final wantsQuantity401 = promoId == 401 && normalizedText.contains('จำนวน');
+    final wantsQuantity402 = promoId == 402 && normalizedText.contains('จำนวน');
+    final wantsDiscount502 = promoId == 502 &&
+        (normalizedText.contains('ลด ') || normalizedText.contains('ลดราคา'));
+    final wantsMaxCap502 = promoId == 502 &&
+        (normalizedText.contains('ลดสูงสุด') ||
+            normalizedText.contains('สูงสุด'));
+    final wantsDiscount503 = promoId == 503 &&
+        (normalizedText.contains('ลด ') || normalizedText.contains('ลดราคา'));
+    final wantsCondition503 =
+        promoId == 503 && normalizedText.contains('เมื่อซื้อครบ');
+    final wantsDiscount504 = promoId == 504 &&
+        (normalizedText.contains('ลด ') || normalizedText.contains('ลดราคา'));
+    final wantsCondition504 =
+        promoId == 504 && normalizedText.contains('เมื่อซื้อครบ');
+    final wantsMaxCap504 = promoId == 504 &&
+        (normalizedText.contains('ลดสูงสุด') ||
+            normalizedText.contains('สูงสุด'));
+
+    if (!wantsDiscount &&
+        !wantsCondition &&
+        !wantsBuy &&
+        !wantsFree &&
+        !wantsFreeQty303 &&
+        !wantsStepUp &&
+        !wantsStepUpPrice &&
+        !wantsPrice &&
+        !wantsQuantity &&
+        !wantsPrice401 &&
+        !wantsQuantity401 &&
+        !wantsQuantity402 &&
+        !wantsDiscount502 &&
+        !wantsMaxCap502 &&
+        !wantsDiscount503 &&
+        !wantsCondition503 &&
+        !wantsDiscount504 &&
+        !wantsCondition504 &&
+        !wantsMaxCap504) {
+      return false;
+    }
+
+    setState(() {
+      if (wantsDiscount) {
+        _promoDiscountController.text = pickValue();
+        if (promoId == 106) {
+          _selectedDiscountUnit = 'บาท';
+        } else if (normalizedText.contains('เปอร์เซ็นต์') ||
+            normalizedText.contains('%')) {
+          _selectedDiscountUnit = '%';
+        } else if (normalizedText.contains('บาท') ||
+            normalizedText.contains('สตางค์')) {
+          _selectedDiscountUnit = 'บาท';
+        }
+      }
+
+      if (wantsCondition) {
+        final conditionPart = normalizedText.contains('เมื่อซื้อครบ')
+            ? normalizedText.split('เมื่อซื้อครบ').last.trim()
+            : normalizedText;
+        String? conditionValue;
+        if (conditionPart.contains('บาท') || conditionPart.contains('สตางค์')) {
+          conditionValue = _extractPriceWithBahtSatang(conditionPart);
+        } else {
+          conditionValue =
+              RegExp(r'\d+(?:\.\d+)?').firstMatch(conditionPart)?.group(0);
+        }
+        if (conditionValue != null) {
+          _promoConditionController.text = conditionValue;
+        }
+        if (promoId == 106) {
+          _selectedConditionUnit = 'ชิ้น';
+        } else if (normalizedText.contains('ชิ้น')) {
+          _selectedConditionUnit = 'ชิ้น';
+        } else if (normalizedText.contains('บาท') ||
+            normalizedText.contains('สตางค์')) {
+          _selectedConditionUnit = 'บาท';
+        }
+      }
+
+      if (wantsBuy && promoId == 201) {
+        _promoBuyController.text = numbers.first;
+      }
+
+      if (wantsFree && promoId == 201) {
+        _promoFreeController.text = numbers.first;
+      }
+
+      if (wantsFreeQty303 && promoId == 303) {
+        final freePart = normalizedText.contains('เมื่อซื้อครบ')
+            ? normalizedText.split('เมื่อซื้อครบ').first.trim()
+            : normalizedText;
+        final freeQty = RegExp(r'\d+').firstMatch(freePart)?.group(0);
+        if (freeQty != null) {
+          _promoDiscountController.text = freeQty;
+        }
+      }
+
+      if (wantsStepUp && promoId == 205) {
+        _stepUpController.text = numbers.first;
+      }
+
+      if (wantsStepUpPrice && promoId == 205) {
+        _promoDiscountController.text = pickValue();
+        _selectedDiscountUnit = 'บาท';
+      }
+
+      if (wantsPrice && promoId == 301) {
+        _promoDiscountController.text = pickValue();
+        _selectedDiscountUnit = 'บาท';
+      }
+
+      if (wantsPrice && promoId == 203) {
+        _promoDiscountController.text = pickValue();
+        _selectedDiscountUnit = 'บาท';
+      }
+
+      if (wantsQuantity && promoId == 301) {
+        _promoConditionController.text = numbers.first;
+      }
+
+      if (wantsPrice401 && promoId == 401) {
+        _promoDiscountController.text = pickValue();
+        _selectedDiscountUnit = 'บาท';
+      }
+
+      if (wantsQuantity401 && promoId == 401) {
+        _promoConditionController.text = numbers.first;
+      }
+
+      if (wantsQuantity402 && promoId == 402) {
+        _promoConditionController.text = numbers.first;
+      }
+
+      if (wantsDiscount502 && promoId == 502) {
+        final discountPart = normalizedText.contains('สูงสุด')
+            ? normalizedText.split('สูงสุด').first.trim()
+            : normalizedText;
+        final discountValue =
+            RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+        if (discountValue != null) {
+          _promoDiscountController.text = discountValue;
+        }
+        _selectedDiscountUnit = '%';
+      }
+
+      if (wantsMaxCap502 && promoId == 502) {
+        final maxCap = _extractMaxDiscountCapFromSpeech(normalizedText);
+        if (maxCap != null) {
+          _promoConditionController.text = maxCap;
+        }
+      }
+
+      if (wantsDiscount503 && promoId == 503) {
+        final discountPart = normalizedText.contains('เมื่อซื้อครบ')
+            ? normalizedText.split('เมื่อซื้อครบ').first.trim()
+            : normalizedText;
+        final discountValue = _extractPriceWithBahtSatang(discountPart);
+        if (discountValue != null) {
+          _promoDiscountController.text = discountValue;
+        }
+        _selectedDiscountUnit = 'บาท';
+      }
+
+      if (wantsCondition503 && promoId == 503) {
+        final conditionPart = normalizedText.contains('เมื่อซื้อครบ')
+            ? normalizedText.split('เมื่อซื้อครบ').last.trim()
+            : normalizedText;
+        final conditionValue = _extractPriceWithBahtSatang(conditionPart);
+        if (conditionValue != null) {
+          _promoConditionController.text = conditionValue;
+        }
+        _selectedConditionUnit = 'บาท';
+      }
+
+      if (wantsDiscount504 && promoId == 504) {
+        final discountPart = normalizedText.contains('เมื่อซื้อครบ')
+            ? normalizedText.split('เมื่อซื้อครบ').first.trim()
+            : normalizedText;
+        final discountValue =
+            RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+        if (discountValue != null) {
+          _promoDiscountController.text = discountValue;
+        }
+        _selectedDiscountUnit = '%';
+      }
+
+      if (wantsCondition504 && promoId == 504) {
+        final conditionPart = normalizedText.contains('เมื่อซื้อครบ')
+            ? normalizedText.split('เมื่อซื้อครบ').last.split('สูงสุด').first.trim()
+            : normalizedText;
+        final conditionValue = _extractPriceWithBahtSatang(conditionPart);
+        if (conditionValue != null) {
+          _promoConditionController.text = conditionValue;
+        }
+        _selectedConditionUnit = 'บาท';
+      }
+
+      if (wantsMaxCap504 && promoId == 504) {
+        final maxCap = _extractMaxDiscountCapFromSpeech(normalizedText);
+        if (maxCap != null) {
+          _promoMaxCapController.text = maxCap;
+        }
+      }
+    });
+
+    return true;
+  }
+
+  void _clearPromoFieldsForVoiceInput(int promoId) {
+    // Voice input should replace current values for the selected promotion.
+    _promoDiscountController.clear();
+    _promoConditionController.clear();
+    _promoBuyController.clear();
+    _promoFreeController.clear();
+    _stepUpController.clear();
+    _promoMaxCapController.clear();
+
+    if (promoId == 103 || promoId == 502 || promoId == 504) {
+      _selectedDiscountUnit = '%';
+    } else if (promoId == 104 ||
+        promoId == 106 ||
+        promoId == 202 ||
+        promoId == 203 ||
+        promoId == 501 ||
+        promoId == 503) {
+      _selectedDiscountUnit = 'บาท';
+    }
+  }
+
+  void _applyPromoSpeechToFields(String speechText) {
+    final promoId = _selectedCatalogPromoId;
+    if (promoId == null) return;
+
+    final normalizedText = _normalizePromoVoiceText(speechText);
+    final parsed = _extractVoiceInputByPromo(promoId, normalizedText);
+    if (parsed == null) {
+      // For promo 303, avoid fallback partial parsing when full pattern fails,
+      // otherwise both fields can accidentally get the same number.
+      if (promoId == 303 &&
+          (normalizedText.contains('รับฟรี') ||
+              normalizedText.contains('รับฟร')) &&
+          normalizedText.contains('เมื่อซื้อครบ')) {
+        return;
+      }
+      _applySingleFieldVoiceEdit(promoId, normalizedText);
+      return;
+    }
+
+    setState(() {
+      _clearPromoFieldsForVoiceInput(promoId);
+      if (parsed.containsKey('discount')) {
+        _promoDiscountController.text = parsed['discount']!;
+      }
+      if (parsed.containsKey('condition')) {
+        _promoConditionController.text = parsed['condition']!;
+      }
+      if (parsed.containsKey('maxCap')) {
+        _promoMaxCapController.text = parsed['maxCap']!;
+      }
+      if (parsed.containsKey('buy')) {
+        _promoBuyController.text = parsed['buy']!;
+      }
+      if (parsed.containsKey('free')) {
+        _promoFreeController.text = parsed['free']!;
+      }
+      if (parsed.containsKey('stepUp')) {
+        _stepUpController.text = parsed['stepUp']!;
+      }
+
+      if (parsed.containsKey('discountUnit')) {
+        _selectedDiscountUnit = parsed['discountUnit'];
+      } else if (normalizedText.contains('เปอร์เซ็นต์') ||
+          normalizedText.contains('%')) {
+        _selectedDiscountUnit = '%';
+      } else if (normalizedText.contains('บาท')) {
+        _selectedDiscountUnit = 'บาท';
+      }
+
+      if (parsed.containsKey('conditionUnit')) {
+        _selectedConditionUnit = parsed['conditionUnit'];
+      } else if (normalizedText.contains('ชิ้น')) {
+        _selectedConditionUnit = 'ชิ้น';
+      } else if (normalizedText.contains('บาท')) {
+        _selectedConditionUnit = 'บาท';
+      }
+    });
+  }
+
+  Future<void> _handlePromoFieldMicPressed() async {
+    if (_isListeningPromoFields) {
+      await _promoSpeech.stopListening(
+        onListeningStatusChange: () {
+          if (!mounted) return;
+          setState(() => _isListeningPromoFields = false);
+        },
+      );
+      return;
+    }
+
+    if (!_promoSpeech.isInitialized) {
+      await _promoSpeech.initializeIfNeeded(
+        onListeningStatusChange: () {
+          if (!mounted) return;
+          setState(() => _isListeningPromoFields = _promoSpeech.isListening);
+        },
+      );
+    }
+
+    await _promoSpeech.startListening(
+      onListeningStatusChange: () {
+        if (!mounted) return;
+        setState(() => _isListeningPromoFields = _promoSpeech.isListening);
+      },
+      onRawText: _applyPromoSpeechToFields,
+      onResult: (parsedResult) {
+        if (parsedResult.containsKey('price') &&
+            _promoDiscountController.text.trim().isEmpty) {
+          setState(() {
+            _promoDiscountController.text = parsedResult['price'] ?? '';
+          });
+        }
+      },
+    );
+  }
+
   @override
   void dispose() {
+    _promoSpeech.cancelListening(onListeningStatusChange: () {});
     _groupNameController.removeListener(_validateGroupName);
     _groupNameController.dispose();
     _promoDiscountController.dispose();
@@ -353,6 +1342,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _stepUpController.dispose();
     _viewModel.dispose();
     _promoConditionController.dispose();
+    _promoMaxCapController.dispose();
     super.dispose();
   }
 
@@ -1381,10 +2371,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (_selectedCatalogPromoId == 504) {
       final percentRaw = _promoDiscountController.text.trim();
       final thresholdRaw = _promoConditionController.text.trim();
+      final maxCapRaw = _promoMaxCapController.text.trim();
       final percent = double.tryParse(percentRaw);
       final threshold = double.tryParse(thresholdRaw);
       if (percent == null || percent <= 0 || percent > 100) return null;
       if (threshold == null || threshold <= 0) return null;
+      if (maxCapRaw.isNotEmpty) {
+        final maxCap = double.tryParse(maxCapRaw);
+        if (maxCap == null || maxCap <= 0) return null;
+        return '$percentRaw:$thresholdRaw:$maxCapRaw';
+      }
       return '$percentRaw:$thresholdRaw';
     }
     return '';
@@ -1585,6 +2581,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 504) {
                                     _promoConditionController.clear();
                                   }
+                                  if (newValue != 504) {
+                                    _promoMaxCapController.clear();
+                                  }
                                   if (newValue != 205) {
                                     _stepUpController.clear();
                                   }
@@ -1615,9 +2614,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   } else if (newValue == 502) {
                                     _selectedDiscountUnit = '%';
                                   } else if (newValue == 501 ||
-                                      newValue == 503 ||
-                                      newValue == 504) {
+                                      newValue == 503) {
                                     _selectedDiscountUnit = 'บาท';
+                                  } else if (newValue == 504) {
+                                    _selectedDiscountUnit = '%';
+                                    _selectedConditionUnit = 'บาท';
                                   }
                                   if (newValue == 201 ||
                                       newValue == 202 ||
@@ -1659,6 +2660,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           promoId: _selectedCatalogPromoId,
                           discountController: _promoDiscountController,
                           conditionController: _promoConditionController,
+                          maxCapController: _promoMaxCapController,
                           stepUpController: _stepUpController,
                           buyController: _promoBuyController,
                           freeController: _promoFreeController,
@@ -1674,6 +2676,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               _selectedConditionUnit = value;
                             });
                           },
+                          onMicPressed: _handlePromoFieldMicPressed,
+                          isListening: _isListeningPromoFields,
                         ),
                       ],
                     ],
