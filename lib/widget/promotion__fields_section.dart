@@ -5,7 +5,6 @@ class PromotionFieldsSection extends StatelessWidget {
   final int? promoId;
   final TextEditingController discountController;
   final TextEditingController conditionController;
-  final TextEditingController maxCapController;
   final TextEditingController buyController;
   final TextEditingController freeController;
   final TextEditingController stepUpController;
@@ -22,7 +21,6 @@ class PromotionFieldsSection extends StatelessWidget {
     required this.promoId,
     required this.discountController,
     required this.conditionController,
-    required this.maxCapController,
     required this.buyController,
     required this.freeController,
     required this.stepUpController,
@@ -339,7 +337,7 @@ class PromotionFieldsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: _numberField(
-                  controller: maxCapController,
+                  controller: conditionController,
                   label: "ลดสูงสุด",
                 ),
               ),
