@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:listmate/models/promotion_condition_draft.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/repositories/promotion_repository.dart';
+import 'package:listmate/services/promotion_condition_codec_service.dart';
 
 class SavePromotionGroupResult {
   final bool success;
@@ -40,6 +42,19 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> promotionTypes = [];
   List<Map<String, dynamic>> availablePromotions = [];
   String existingConditionValue = '';
+
+  PromotionConditionDraft? decodeExistingConditionDraft({required int promoId}) {
+    final raw = existingConditionValue.trim();
+    if (raw.isEmpty) return null;
+    return PromotionConditionCodecService.decode(promoId: promoId, raw: raw);
+  }
+
+  String? buildConditionValueForSave({
+    required int promoId,
+    required PromotionConditionDraft draft,
+  }) {
+    return PromotionConditionCodecService.encode(promoId: promoId, draft: draft);
+  }
 
   void initialize({
     required bool isEditing,
