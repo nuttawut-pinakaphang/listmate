@@ -151,6 +151,29 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     setState(() => _viewModel.updateInputLockState());
   }
 
+  void _showRequiredDetailsValidation() {
+    setState(() {
+      _didAttemptSave = true;
+    });
+    _formKey.currentState?.validate();
+  }
+
+  void _handleScanActionTap() {
+    if (!_isInputUnlocked) {
+      _showRequiredDetailsValidation();
+      return;
+    }
+    _scanAndShowDialog();
+  }
+
+  void _handleNoBarcodeActionTap() {
+    if (!_isInputUnlocked) {
+      _showRequiredDetailsValidation();
+      return;
+    }
+    _showNoBarcodeDialog();
+  }
+
   void _hydrateConditionFieldsFromExistingGroup() {
     if (!widget.isEditing) return;
     if (_didHydrateConditionFromDb) return;
@@ -1698,7 +1721,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       backgroundColor: const Color(0xFF65558F),
                       foregroundColor: Colors.white,
                       label: 'สแกนบาร์โค้ด',
-                      onTap: !_isInputUnlocked ? null : _scanAndShowDialog,
+                      onTap: _handleScanActionTap,
                     ),
                     SpeedDialChild(
                       child: Image.asset(
@@ -1710,7 +1733,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       backgroundColor: const Color(0xFF65558F),
                       foregroundColor: Colors.white,
                       label: 'ไม่มีบาร์โค้ด',
-                      onTap: !_isInputUnlocked ? null : _showNoBarcodeDialog,
+                      onTap: _handleNoBarcodeActionTap,
                     ),
                   ],
                 ),

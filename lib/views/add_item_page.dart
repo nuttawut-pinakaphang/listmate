@@ -230,6 +230,11 @@ class _AddItemPageState extends State<AddItemPage> {
   }
 
   Future<void> _handleListenMain() async {
+    if (!_isInputUnlocked) {
+      _viewModel.enableManualVoiceOverride(isEditing: widget.isEditing);
+      _updateInputLockState();
+    }
+
     if (_isListening) {
       await _speechMain.stopListening(
         onListeningStatusChange: () => setState(() => _isListening = false),
@@ -799,13 +804,11 @@ class _AddItemPageState extends State<AddItemPage> {
           child: Column(
             children: [
               ElevatedButton(
-                onPressed: _isInputUnlocked ? _handleListenMain : null,
+                onPressed: _handleListenMain,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _isInputUnlocked
-                      ? (_isListening
-                            ? const Color.fromARGB(255, 150, 150, 150)
-                            : Colors.red)
-                      : Colors.grey,
+                  backgroundColor: _isListening
+                      ? const Color.fromARGB(255, 150, 150, 150)
+                      : Colors.red,
                   foregroundColor: Colors.white,
                   shape: const CircleBorder(),
                   padding: const EdgeInsets.all(20),
