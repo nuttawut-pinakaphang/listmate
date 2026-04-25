@@ -616,6 +616,7 @@ class DBHelper {
     data.remove('promotion');
     data.remove('promo_group_id');
     data.remove('promo_group_name');
+    data.remove('promo_name');
     data.remove('promo_type');
     return await db.update(
       'Items',
@@ -764,10 +765,6 @@ class DBHelper {
   }) async {
     final db = await database;
     await db.transaction((txn) async {
-      final promoId = selectedCatalogPromoId;
-      if (promoId == null) {
-        throw StateError('selectedCatalogPromoId is required');
-      }
       final existing = await txn.query(
         'Promotion_Groups',
         columns: ['promo_group_id'],
@@ -775,6 +772,14 @@ class DBHelper {
         whereArgs: [groupId],
         limit: 1,
       );
+      final promoId = selectedCatalogPromoId;
+
+      // Keep legacy flow: moving item to promo can happen before promo selection.
+      // In that case, defer group row creation until Save passes selected promo.
+      if (promoId == null) {
+        return;
+      }
+
       if (existing.isNotEmpty) {
         final updateData = <String, Object?>{
           'list_id': listId,
@@ -921,14 +926,15 @@ class DBHelper {
         final ins = _stripItemToBaseColumns(item);
         final itemId = _itemIdFromDynamic(item['item_id']);
         int mappedItemId;
-        if (itemId != null && existingItemIds.contains(itemId)) {
+        final shouldReuseExistingItem = itemId != null;
+        if (shouldReuseExistingItem) {
           await txn.update(
             'Items',
             ins,
             where: 'item_id = ?',
             whereArgs: [itemId],
           );
-          mappedItemId = itemId;
+          mappedItemId = itemId!;
         } else {
           ins['title_id'] = titleId;
           ins['history_id'] = historyId;

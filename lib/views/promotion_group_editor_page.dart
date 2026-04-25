@@ -19,6 +19,7 @@ class PromotionGroupEditorPage extends StatefulWidget {
   final String? editGroupType;
   final int? itemIdToAutoEdit;
   final int? historyId;
+  final Map<String, dynamic>? initialDraftItem;
 
   const PromotionGroupEditorPage({
     super.key,
@@ -30,6 +31,7 @@ class PromotionGroupEditorPage extends StatefulWidget {
     this.editGroupType,
     this.historyId,
     this.itemIdToAutoEdit,
+    this.initialDraftItem,
   });
 
   @override
@@ -132,6 +134,23 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       listId: widget.listId,
       historyId: widget.historyId,
     );
+
+    final initialDraftItem = widget.initialDraftItem;
+    if (initialDraftItem != null) {
+      final draftItemId = initialDraftItem['item_id'];
+      final alreadyInGroup = _viewModel.itemsInGroup.any(
+        (item) => item['item_id'] == draftItemId,
+      );
+      if (!alreadyInGroup) {
+        _viewModel.upsertItem(
+          resultData: initialDraftItem,
+          isEditingItem: false,
+          listId: widget.listId,
+          historyId: widget.historyId,
+          promoGroupName: _groupNameController.text.trim(),
+        );
+      }
+    }
 
     if (mounted) {
       setState(() {});

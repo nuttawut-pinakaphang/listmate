@@ -466,7 +466,6 @@ class _AddItemPageState extends State<AddItemPage> {
     setState(() => _isMovingToPromo = true);
 
     final item = widget.editItem!;
-    final int itemId = item['item_id'];
     final int listId = item['title_id'] as int;
     final int? historyId = item['history_id'];
     final String listName = widget.titleText ?? "ประวัติ";
@@ -479,17 +478,8 @@ class _AddItemPageState extends State<AddItemPage> {
     final String newGroupType = "1 แถม 1";
 
     try {
-      await _viewModel.moveItemToPromotionGroup(
-        itemId: itemId,
-        listId: listId,
-        newGroupId: newGroupId,
-        newGroupName: newGroupName,
-        newGroupType: newGroupType,
-        sourceItem: item,
-      );
-
       if (!mounted) return;
-      final result = await Navigator.push(
+      await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => PromotionGroupEditorPage(
@@ -500,6 +490,7 @@ class _AddItemPageState extends State<AddItemPage> {
             editGroupId: newGroupId,
             editGroupName: newGroupName,
             editGroupType: newGroupType,
+            initialDraftItem: Map<String, dynamic>.from(item),
           ),
         ),
       );
