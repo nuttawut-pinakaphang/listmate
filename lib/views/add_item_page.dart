@@ -660,10 +660,10 @@ class _AddItemPageState extends State<AddItemPage> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _nameController,
-          readOnly: !_isInputUnlocked,
+          //readOnly: !_isInputUnlocked,
           decoration: InputDecoration(
-            filled: !_isInputUnlocked,
-            fillColor: _isInputUnlocked ? Colors.transparent : Colors.grey[200],
+            //filled: !_isInputUnlocked,
+            //fillColor: _isInputUnlocked ? Colors.transparent : Colors.grey[200],
             label: RichText(
               text: TextSpan(
                 text: 'ชื่อสินค้า',
@@ -702,12 +702,12 @@ class _AddItemPageState extends State<AddItemPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                readOnly: !_isInputUnlocked,
+                //readOnly: !_isInputUnlocked,
                 decoration: InputDecoration(
-                  filled: !_isInputUnlocked,
-                  fillColor: _isInputUnlocked
-                      ? Colors.transparent
-                      : Colors.grey[200],
+                  //filled: !_isInputUnlocked,
+                  //fillColor: _isInputUnlocked
+                      //? Colors.transparent
+                      //: Colors.grey[200],
                   labelText: 'ราคา',
                   border: OutlineInputBorder(),
                 ),
@@ -718,12 +718,12 @@ class _AddItemPageState extends State<AddItemPage> {
               child: TextFormField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
-                readOnly: !_isInputUnlocked,
+                //readOnly: !_isInputUnlocked,
                 decoration: InputDecoration(
-                  filled: !_isInputUnlocked,
-                  fillColor: _isInputUnlocked
-                      ? Colors.transparent
-                      : Colors.grey[200],
+                  //filled: !_isInputUnlocked,
+                  //fillColor: _isInputUnlocked
+                      //? Colors.transparent
+                      //: Colors.grey[200],
                   labelText: 'จำนวน',
                   border: OutlineInputBorder(),
                 ),

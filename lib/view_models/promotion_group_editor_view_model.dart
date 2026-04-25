@@ -230,6 +230,56 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  int _promotionFlag(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw) ?? 0;
+    if (raw is bool) return raw ? 1 : 0;
+    return 0;
+  }
+
+  Future<List<Map<String, dynamic>>> loadSelectableItemsForGroup({
+    required int listId,
+    required int? historyId,
+  }) async {
+    final rows = isHistoryMode
+        ? await _itemRepository.getItemsForHistory(historyId!)
+        : await _itemRepository.getAllDataByTitleId(listId);
+
+    final result = <Map<String, dynamic>>[];
+    for (final row in rows) {
+      final item = Map<String, dynamic>.from(row);
+      final promo = _promotionFlag(item['promotion']);
+      final mappedGroupId = (item['promo_group_id'] ?? '').toString();
+      // Allow selecting items that are non-promo, or already in this group.
+      if (promo == 0 || mappedGroupId.isEmpty || mappedGroupId == promoGroupId) {
+        result.add(item);
+      }
+    }
+    return result;
+  }
+
+  void replaceItemsInGroup({
+    required List<Map<String, dynamic>> selectedItems,
+    required int listId,
+    required int? historyId,
+    required String promoGroupName,
+  }) {
+    final selectedPromoTypeName = _selectedPromoTypeName();
+    itemsInGroup = selectedItems.map((item) {
+      final mapped = Map<String, dynamic>.from(item);
+      mapped['title_id'] = listId;
+      mapped['history_id'] = historyId;
+      mapped['promotion'] = 1;
+      mapped['promo_group_id'] = promoGroupId;
+      mapped['promo_group_name'] = promoGroupName;
+      mapped['promo_type'] = selectedPromoTypeName;
+      return mapped;
+    }).toList();
+    hasChanges = true;
+    notifyListeners();
+  }
+
   bool isDuplicateInGroup(String itemName, {dynamic editingItemId}) {
     return itemsInGroup.any((item) {
       if (editingItemId != null) {

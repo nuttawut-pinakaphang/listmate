@@ -5,6 +5,7 @@ import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/view_models/promotion_group_editor_view_model.dart';
+import 'package:listmate/views/select_items_page.dart';
 import 'dart:convert';
 import 'dart:developer';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
@@ -188,6 +189,14 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       return;
     }
     _scanAndShowDialog();
+  }
+
+  void _handlePickExistingItemsTap() {
+    if (!_isInputUnlocked) {
+      _showRequiredDetailsValidation();
+      return;
+    }
+    _openSelectExistingItemsPage();
   }
 
   void _hydrateConditionFieldsFromExistingGroup() {
@@ -700,6 +709,36 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
   Future<void> _scanAndShowDialog() async {
     await _showAddItemDialog();
+  }
+
+  Future<void> _openSelectExistingItemsPage() async {
+    final selectableItems = await _viewModel.loadSelectableItemsForGroup(
+      listId: widget.listId,
+      historyId: widget.historyId,
+    );
+    if (!mounted) return;
+
+    final selectedIds = <dynamic>{for (final item in _itemsInGroup) item['item_id']};
+    final result = await showModalBottomSheet<List<Map<String, dynamic>>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SelectExistingItemsPage(
+        selectableItems: selectableItems,
+        initiallySelectedIds: selectedIds,
+      ),
+    );
+
+    if (result == null) return;
+    setState(() {
+      _viewModel.replaceItemsInGroup(
+        selectedItems: result,
+        listId: widget.listId,
+        historyId: widget.historyId,
+        promoGroupName: _groupNameController.text.trim(),
+      );
+      _syncSetRequiredQtyWithItems();
+    });
   }
 
   Future<void> _showAddItemDialog({
@@ -1991,7 +2030,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF65558F),
                       ),
-                      onTap: () {},
+                      onTap: _handlePickExistingItemsTap,
                     ),
                   ],
                 ),
