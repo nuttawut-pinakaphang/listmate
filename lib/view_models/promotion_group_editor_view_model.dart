@@ -3,6 +3,7 @@ import 'package:listmate/models/promotion_condition_draft.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/repositories/promotion_repository.dart';
 import 'package:listmate/services/promotion_condition_codec_service.dart';
+import 'dart:convert';
 
 class SavePromotionGroupResult {
   final bool success;
@@ -218,6 +219,17 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateItemQuantity(dynamic itemId, int quantity) {
+    if (quantity <= 0) return;
+    final index = itemsInGroup.indexWhere((item) => item['item_id'] == itemId);
+    if (index == -1) return;
+    final updatedItem = Map<String, dynamic>.from(itemsInGroup[index]);
+    updatedItem['quantity'] = quantity;
+    itemsInGroup[index] = updatedItem;
+    hasChanges = true;
+    notifyListeners();
+  }
+
   bool isDuplicateInGroup(String itemName, {dynamic editingItemId}) {
     return itemsInGroup.any((item) {
       if (editingItemId != null) {
@@ -374,6 +386,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     }
     if (selectedCatalogPromoId == 203 &&
         !_isValidMultiBundleSpecialPriceCondition(normalizedCondition)) {
+      return incompleteResult;
+    }
+    if (selectedCatalogPromoId == 204 &&
+        !_isValidSpecialSetCondition(normalizedCondition)) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 205 &&
@@ -587,6 +603,37 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (nth == null || nth <= 1) return false;
     if (specialPrice == null || specialPrice < 0) return false;
     return true;
+  }
+
+  bool _isValidSpecialSetCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return false;
+      final setPriceRaw = decoded['setPrice'];
+      final setPrice = setPriceRaw is num
+          ? setPriceRaw.toDouble()
+          : double.tryParse(setPriceRaw?.toString() ?? '');
+      if (setPrice == null || setPrice <= 0) return false;
+
+      final reqRaw = decoded['requirements'];
+      if (reqRaw is! Map || reqRaw.isEmpty) return false;
+      for (final entry in reqRaw.entries) {
+        final key = entry.key.toString().trim();
+        final value = entry.value;
+        final qty = value is num
+            ? value.toInt()
+            : int.tryParse(value?.toString() ?? '');
+        if (key.isEmpty || qty == null || qty <= 0) return false;
+      }
+      return true;
+    } catch (_) {
+      // backward compatibility for old "299" or "299:bath"
+      final setPriceRaw = text.split(':').first.trim();
+      final setPrice = double.tryParse(setPriceRaw);
+      return setPrice != null && setPrice > 0;
+    }
   }
 
   bool _isValidTradeInSpecialPriceCondition(String? raw) {

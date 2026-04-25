@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:convert';
 import 'package:collection/collection.dart';
 
 class CartItem {
@@ -77,7 +78,10 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
       );
     case 204:
-      return _noDiscountResultFromCart(items);
+      return _calculateSpecialSetPrice(
+        items,
+        conditionValue: conditionValue,
+      );
     case 205:
       return _calculateNextItemSpecialPrice(
         items,
@@ -251,10 +255,63 @@ class GroupPercentWhenThresholdCondition {
   });
 }
 
+class SpecialSetCondition {
+  final double setPrice;
+  final Map<String, int> requiredQtyByName;
+  const SpecialSetCondition({
+    required this.setPrice,
+    required this.requiredQtyByName,
+  });
+}
+
 double? _parsePositiveNumber(String? rawValue) {
   final value = double.tryParse((rawValue ?? '').trim());
   if (value == null || value <= 0) return null;
   return value;
+}
+
+SpecialSetCondition? _parseSpecialSetCondition(String? conditionValue) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) return null;
+
+    final setPriceRaw = decoded['setPrice'];
+    final setPrice = setPriceRaw is num
+        ? setPriceRaw.toDouble()
+        : double.tryParse(setPriceRaw?.toString() ?? '');
+    if (setPrice == null || setPrice <= 0) return null;
+
+    final reqRaw = decoded['requirements'];
+    if (reqRaw is! Map || reqRaw.isEmpty) return null;
+
+    final requirements = <String, int>{};
+    reqRaw.forEach((key, value) {
+      final name = key.toString().trim();
+      final qty = value is num
+          ? value.toInt()
+          : int.tryParse(value?.toString() ?? '');
+      if (name.isNotEmpty && qty != null && qty > 0) {
+        requirements[name] = qty;
+      }
+    });
+    if (requirements.isEmpty) return null;
+
+    return SpecialSetCondition(
+      setPrice: setPrice,
+      requiredQtyByName: requirements,
+    );
+  } catch (_) {
+    // fallback for legacy "299" / "299:bath"
+    final legacySetPrice = _parsePositiveNumber(raw.split(':').first.trim());
+    if (legacySetPrice == null) return null;
+    return SpecialSetCondition(
+      setPrice: legacySetPrice,
+      requiredQtyByName: const <String, int>{},
+    );
+  }
 }
 
 TypedDiscountCondition? _parseTypedDiscountCondition(String? conditionValue) {
@@ -630,6 +687,62 @@ PromotionResult _calculateMultiBundleSpecialPrice(
   if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
   if (condition.thresholdUnit != 'unit') return _noDiscountResultFromCart(items);
   return _calculatePackPriceDiscount(items, condition: condition);
+}
+
+// 204 ราคาพิเศษเมื่อเป็นเซต (สูตรหลายสินค้าในเซตเดียวกัน)
+PromotionResult _calculateSpecialSetPrice(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseSpecialSetCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (items.isEmpty) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+  if (totalBeforeDiscount <= 0) return _noDiscountResultFromCart(items);
+
+  int? setCount;
+  double normalSetPrice = 0;
+
+  for (final item in items) {
+    final requiredQty =
+        condition.requiredQtyByName[item.name] ??
+        1; // legacy fallback when requirements not found
+    if (requiredQty <= 0) return _noDiscountResultFromCart(items);
+
+    final possibleSetsFromItem = item.quantity ~/ requiredQty;
+    setCount = setCount == null
+        ? possibleSetsFromItem
+        : min<int>(setCount, possibleSetsFromItem);
+    normalSetPrice += item.price * requiredQty;
+  }
+
+  final validSetCount = setCount ?? 0;
+  if (validSetCount <= 0) return _noDiscountResultFromCart(items);
+
+  final discountPerSet = normalSetPrice - condition.setPrice;
+  if (discountPerSet <= 0) return _noDiscountResultFromCart(items);
+
+  final totalDiscount = min<double>(
+    discountPerSet * validSetCount,
+    totalBeforeDiscount,
+  );
+  if (totalDiscount <= 0) return _noDiscountResultFromCart(items);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: [
+      DiscountDetail(
+        name: 'ส่วนลดโปรโมชันเซต',
+        discountAmount: totalDiscount,
+      ),
+    ],
+  );
 }
 
 PromotionResult _calculatePackPriceDiscount(

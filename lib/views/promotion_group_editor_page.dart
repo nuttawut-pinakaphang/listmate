@@ -5,6 +5,7 @@ import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/view_models/promotion_group_editor_view_model.dart';
+import 'dart:convert';
 import 'dart:developer';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'dart:math';
@@ -74,8 +75,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedCatalogPromoId == 502 ||
       _selectedCatalogPromoId == 503 ||
       _selectedCatalogPromoId == 504;
+  bool get _isSpecialSetPromo204 => _selectedCatalogPromoId == 204;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
+  final Map<dynamic, int> _setRequiredQtyByItemId = {};
 
   @override
   void initState() {
@@ -153,6 +156,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     }
 
     if (mounted) {
+      _syncSetRequiredQtyWithItems();
+      _tryHydrateSetPromoFromExistingCondition();
       setState(() {});
 
       final itemToEdit = _viewModel.consumeAutoEditItem();
@@ -198,6 +203,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (_didHydrateConditionFromDb) return;
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return;
+    if (promoId == 204) {
+      _tryHydrateSetPromoFromExistingCondition();
+      _didHydrateConditionFromDb = true;
+      return;
+    }
     final draft = _viewModel.decodeExistingConditionDraft(promoId: promoId);
     if (draft == null) return;
 
@@ -221,6 +231,94 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedConditionUnit = draft.conditionUnit;
     }
     _didHydrateConditionFromDb = true;
+  }
+
+  void _syncSetRequiredQtyWithItems() {
+    final activeIds = <dynamic>{};
+    for (final item in _itemsInGroup) {
+      final itemId = item['item_id'];
+      activeIds.add(itemId);
+      _setRequiredQtyByItemId.putIfAbsent(itemId, () => 1);
+    }
+    _setRequiredQtyByItemId.removeWhere((key, _) => !activeIds.contains(key));
+  }
+
+  int _safeSetRequiredQtyForItem(Map<String, dynamic> item) {
+    final value = _setRequiredQtyByItemId[item['item_id']];
+    if (value == null || value <= 0) return 1;
+    return value;
+  }
+
+  double? _parseSetPriceFromConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final dynamic setPriceRaw = decoded['setPrice'];
+        if (setPriceRaw is num && setPriceRaw > 0) return setPriceRaw.toDouble();
+        if (setPriceRaw is String) {
+          final parsed = double.tryParse(setPriceRaw.trim());
+          if (parsed != null && parsed > 0) return parsed;
+        }
+      }
+    } catch (_) {
+      // รองรับฟอร์แมตเก่าที่ไม่ใช่ JSON
+    }
+
+    final legacyValueRaw = text.split(':').first.trim();
+    final legacyValue = double.tryParse(legacyValueRaw);
+    if (legacyValue != null && legacyValue > 0) return legacyValue;
+    return null;
+  }
+
+  Map<String, int> _parseSetRequirementsByNameFromConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return const <String, int>{};
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return const <String, int>{};
+      final reqRaw = decoded['requirements'];
+      if (reqRaw is! Map) return const <String, int>{};
+
+      final result = <String, int>{};
+      reqRaw.forEach((key, value) {
+        final name = key.toString().trim();
+        if (name.isEmpty) return;
+        final qty = value is num
+            ? value.toInt()
+            : int.tryParse(value.toString().trim());
+        if (qty != null && qty > 0) {
+          result[name] = qty;
+        }
+      });
+      return result;
+    } catch (_) {
+      return const <String, int>{};
+    }
+  }
+
+  void _tryHydrateSetPromoFromExistingCondition() {
+    if (_selectedCatalogPromoId != 204) return;
+    final raw = _viewModel.existingConditionValue.trim();
+    if (raw.isEmpty) return;
+
+    final parsedPrice = _parseSetPriceFromConditionRaw(raw);
+    if (parsedPrice != null && _promoDiscountController.text.trim().isEmpty) {
+      _promoDiscountController.text = parsedPrice.toString();
+    }
+
+    final requirementsByName = _parseSetRequirementsByNameFromConditionRaw(raw);
+    if (requirementsByName.isEmpty) return;
+
+    for (final item in _itemsInGroup) {
+      final name = (item['name'] ?? '').toString().trim();
+      if (name.isEmpty) continue;
+      final req = requirementsByName[name];
+      if (req != null && req > 0) {
+        _setRequiredQtyByItemId[item['item_id']] = req;
+      }
+    }
   }
 
   String _normalizePromoVoiceText(String text) {
@@ -481,8 +579,131 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (didConfirm == true) {
       setState(() {
         _viewModel.removeItemById(itemId);
+        _syncSetRequiredQtyWithItems();
       });
     }
+  }
+
+  void _updateSetItemQuantity({
+    required dynamic itemId,
+    required int nextQuantity,
+  }) {
+    if (nextQuantity <= 0) return;
+    setState(() {
+      _setRequiredQtyByItemId[itemId] = nextQuantity;
+    });
+  }
+
+  Widget _buildSetItemsSection() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Text(
+              'สินค้าในเซต',
+              style: GoogleFonts.kanit(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+          if (_itemsInGroup.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F3F6),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'ยังไม่มีสินค้าในเซต',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.kanit(color: Colors.grey[700], fontSize: 14),
+              ),
+            )
+          else
+            Column(
+              children: _itemsInGroup.map((item) {
+                final name = (item['name'] ?? 'ไม่มีชื่อ').toString();
+                final quantity = _safeSetRequiredQtyForItem(item);
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F3F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: GoogleFonts.kanit(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              splashRadius: 18,
+                              icon: const Icon(Icons.remove, size: 18),
+                              onPressed: quantity <= 1
+                                  ? null
+                                  : () => _updateSetItemQuantity(
+                                      itemId: item['item_id'],
+                                      nextQuantity: quantity - 1,
+                                    ),
+                            ),
+                            SizedBox(
+                              width: 28,
+                              child: Text(
+                                quantity.toString(),
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.kanit(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              splashRadius: 18,
+                              icon: const Icon(Icons.add, size: 18),
+                              onPressed: () => _updateSetItemQuantity(
+                                itemId: item['item_id'],
+                                nextQuantity: quantity + 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _scanAndShowDialog() async {
@@ -907,6 +1128,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           historyId: widget.historyId,
           promoGroupName: _groupNameController.text.trim(),
         );
+        _syncSetRequiredQtyWithItems();
       });
     }
   }
@@ -1231,6 +1453,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           historyId: widget.historyId,
           promoGroupName: _groupNameController.text.trim(),
         );
+        _syncSetRequiredQtyWithItems();
       });
     }
   }
@@ -1297,6 +1520,26 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   String? _buildConditionValueForSave() {
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return '';
+    if (promoId == 204) {
+      final setPriceRaw = _promoDiscountController.text.trim();
+      final setPrice = double.tryParse(setPriceRaw);
+      if (setPrice == null || setPrice <= 0) return null;
+
+      final requirements = <String, int>{};
+      for (final item in _itemsInGroup) {
+        final itemName = (item['name'] ?? '').toString().trim();
+        if (itemName.isEmpty) continue;
+        final requiredQty = _safeSetRequiredQtyForItem(item);
+        requirements[itemName] = requiredQty;
+      }
+      if (requirements.isEmpty) return null;
+
+      return jsonEncode({
+        'setPrice': setPrice,
+        'unit': 'bath',
+        'requirements': requirements,
+      });
+    }
     final draft = PromotionConditionDraft(
       discount: _promoDiscountController.text.trim(),
       condition: _promoConditionController.text.trim(),
@@ -1612,6 +1855,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   ],
                 ),
               ),
+              if (_isSpecialSetPromo204) _buildSetItemsSection(),
               if (!_isBillLevelPromo501To504) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(
