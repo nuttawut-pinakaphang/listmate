@@ -202,6 +202,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
     );
 
     return Scaffold(
+      backgroundColor: Colors.black,
       appBar: AppBar(
         title: Text('สแกนลบสินค้า', style: GoogleFonts.kanit()),
         backgroundColor: const Color(0xFF65558F),
@@ -235,6 +236,9 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
             onScaleUpdate: _handleScaleUpdate,
             child: Stack(
               children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Colors.black),
+                ),
                 MobileScanner(
                   controller: _scannerController,
                   onDetect: _onBarcodeDetected,

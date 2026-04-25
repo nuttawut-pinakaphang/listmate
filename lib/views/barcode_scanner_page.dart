@@ -106,6 +106,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
     );
 
     return Scaffold(
+      backgroundColor: Colors.black,
       appBar: AppBar(
         title: Text('สแกนบาร์โค้ด', style: GoogleFonts.kanit()),
         backgroundColor: const Color(0xFF65558F),
@@ -135,6 +136,9 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             onScaleUpdate: _handleScaleUpdate,
             child: Stack(
               children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Colors.black),
+                ),
                 MobileScanner(
                   controller: _controller,
                   onDetect: _onDetect,
