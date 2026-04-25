@@ -876,17 +876,19 @@ class _MainPageState extends State<MainPage>
                         activeIcon: Icons.close,
                         backgroundColor: const Color(0xFF65558F),
                         foregroundColor: Colors.white,
+                        activeBackgroundColor: Colors.grey,
                         buttonSize: const Size(56.0, 56.0),
                         overlayColor: Colors.black,
                         overlayOpacity: 0.4,
                         spacing: 8,
                         children: [
                           SpeedDialChild(
-                            child: const Icon(Icons.shopping_cart),
-                            label: "เพิ่มสินค้า",
+                            child: const Icon(Icons.add),
+                            label: "เพิ่มสินค้าใหม่",
                             labelStyle: GoogleFonts.kanit(
                               fontSize: 14,
-                              color: Colors.black87,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF65558F),
                             ),
                             labelBackgroundColor: Colors.white,
                             backgroundColor: const Color(0xFF65558F),
@@ -903,7 +905,8 @@ class _MainPageState extends State<MainPage>
                             label: "โปรโมชัน",
                             labelStyle: GoogleFonts.kanit(
                               fontSize: 14,
-                              color: Colors.black87,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF65558F),
                             ),
                             labelBackgroundColor: Colors.white,
                             backgroundColor: const Color(0xFF65558F),

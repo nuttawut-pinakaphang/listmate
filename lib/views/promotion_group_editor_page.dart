@@ -190,14 +190,6 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _scanAndShowDialog();
   }
 
-  void _handleNoBarcodeActionTap() {
-    if (!_isInputUnlocked) {
-      _showRequiredDetailsValidation();
-      return;
-    }
-    _showNoBarcodeDialog();
-  }
-
   void _hydrateConditionFieldsFromExistingGroup() {
     if (!widget.isEditing) return;
     if (_didHydrateConditionFromDb) return;
@@ -1620,6 +1612,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
             widget.isEditing ? 'แก้ไขกลุ่มสินค้า' : 'สร้างกลุ่มสินค้าใหม่',
             style: GoogleFonts.kanit(fontWeight: FontWeight.bold, fontSize: 20),
           ),
+          backgroundColor: const Color(0xFF65558F),
+          foregroundColor: Colors.white,
           actions: [
             Padding(
               padding: const EdgeInsets.only(
@@ -1968,6 +1962,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   icon: Icons.add,
                   activeIcon: Icons.close,
                   backgroundColor: const Color(0xFF65558F),
+                  activeBackgroundColor: Colors.grey,
                   foregroundColor: Colors.white,
                   buttonSize: const Size(56.0, 56.0),
                   overlayColor: Colors.black,
@@ -1975,28 +1970,28 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   spacing: 8,
                   children: [
                     SpeedDialChild(
-                      child: Image.asset(
-                        'assets/images/barcode.png',
-                        width: 24,
-                        height: 24,
-                        color: Colors.white,
-                      ),
+                      child: const Icon(Icons.add),
                       backgroundColor: const Color(0xFF65558F),
                       foregroundColor: Colors.white,
-                      label: 'สแกนบาร์โค้ด',
+                      label: 'เพิ่มสินค้าใหม่',
+                      labelStyle: GoogleFonts.kanit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF65558F),
+                      ),
                       onTap: _handleScanActionTap,
                     ),
                     SpeedDialChild(
-                      child: Image.asset(
-                        'assets/images/nobarcode.png',
-                        width: 24,
-                        height: 24,
-                        color: Colors.white,
-                      ),
+                      child: const Icon(Icons.shopping_cart),
                       backgroundColor: const Color(0xFF65558F),
                       foregroundColor: Colors.white,
-                      label: 'ไม่มีบาร์โค้ด',
-                      onTap: _handleNoBarcodeActionTap,
+                      label: 'เลือกสินค้าที่มีอยู่',
+                      labelStyle: GoogleFonts.kanit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF65558F),
+                      ),
+                      onTap: () {},
                     ),
                   ],
                 ),
