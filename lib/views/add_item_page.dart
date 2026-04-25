@@ -638,28 +638,29 @@ class _AddItemPageState extends State<AddItemPage> {
             ),
           ],
         ),
-        if (!_isInputUnlocked)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              child: Text(
-                'ไม่มีบาร์โค้ด? (กดที่นี่)',
-                style: GoogleFonts.kanit(
-                  color: Colors.deepPurple,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 15,
-                ),
-              ),
-              onPressed: () {
-                _viewModel.enableManualVoiceOverride(
-                  isEditing: widget.isEditing,
-                );
-                setState(() {
-                  _updateInputLockState();
-                });
-              },
-            ),
-          ),
+        // ปลดช่องกรอกชื่อสินค้า
+        // if (!_isInputUnlocked)
+        //   Align(
+        //     alignment: Alignment.centerRight,
+        //     child: TextButton(
+        //       child: Text(
+        //         'ไม่มีบาร์โค้ด? (กดที่นี่)',
+        //         style: GoogleFonts.kanit(
+        //           color: Colors.deepPurple,
+        //           fontWeight: FontWeight.w500,
+        //           fontSize: 15,
+        //         ),
+        //       ),
+        //       onPressed: () {
+        //         _viewModel.enableManualVoiceOverride(
+        //           isEditing: widget.isEditing,
+        //         );
+        //         setState(() {
+        //           _updateInputLockState();
+        //         });
+        //       },
+        //     ),
+        //   ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _nameController,
@@ -895,30 +896,30 @@ class _AddItemPageState extends State<AddItemPage> {
         mainAxisSize: MainAxisSize.min, // ให้ Column สูงเท่าที่จำเป็น
         children: [
           // ปุ่มเพิ่มโปรโมชัน
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: const Color(0xFFF9F8FF), // ใช้สีเดียวกับพื้นหลัง Body ของคุณ
-            width: double.infinity,
-            child: SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () {
-                  // Logic ของปุ่มเพิ่มโปรโมชัน
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0025CC),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'เพิ่มโปรโมชัน',
-                  style: GoogleFonts.kanit(fontSize: 16),
-                ),
-              ),
-            ),
-          ),
+          // Container(
+          //   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          //   color: const Color(0xFFF9F8FF), // ใช้สีเดียวกับพื้นหลัง Body ของคุณ
+          //   width: double.infinity,
+          //   child: SizedBox(
+          //     height: 48,
+          //     child: ElevatedButton(
+          //       onPressed: () {
+          //         // Logic ของปุ่มเพิ่มโปรโมชัน
+          //       },
+          //       style: ElevatedButton.styleFrom(
+          //         backgroundColor: const Color(0xFF0025CC),
+          //         foregroundColor: Colors.white,
+          //         shape: RoundedRectangleBorder(
+          //           borderRadius: BorderRadius.circular(12),
+          //         ),
+          //       ),
+          //       child: Text(
+          //         'เพิ่มโปรโมชัน',
+          //         style: GoogleFonts.kanit(fontSize: 16),
+          //       ),
+          //     ),
+          //   ),
+          // ),
           SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

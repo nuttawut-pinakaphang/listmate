@@ -900,7 +900,7 @@ class _MainPageState extends State<MainPage>
                           ),
                           SpeedDialChild(
                             child: const Icon(Icons.discount),
-                            label: "เพิ่มโปรโมชั่น",
+                            label: "โปรโมชัน",
                             labelStyle: GoogleFonts.kanit(
                               fontSize: 14,
                               color: Colors.black87,

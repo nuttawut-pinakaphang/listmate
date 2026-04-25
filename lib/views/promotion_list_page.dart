@@ -103,7 +103,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
         builder: (context, _) => Scaffold(
         appBar: AppBar(
           title: Text(
-            'Promotion',
+            'โปรโมชัน',
             style: GoogleFonts.kanit(fontWeight: FontWeight.bold,fontSize: 20),
           ),
           backgroundColor: const Color(0xFF65558F),
