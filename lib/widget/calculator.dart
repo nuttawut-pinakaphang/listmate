@@ -188,7 +188,7 @@ class NextItemSpecialPriceCondition {
 
 class TradeInSpecialPriceCondition {
   final double specialPrice;
-  final int maxRedeemQty;
+  final int? maxRedeemQty;
   const TradeInSpecialPriceCondition({
     required this.specialPrice,
     required this.maxRedeemQty,
@@ -197,7 +197,7 @@ class TradeInSpecialPriceCondition {
 
 class MemberSpecialPriceCondition {
   final double specialPrice;
-  final int maxDiscountQty;
+  final int? maxDiscountQty;
   const MemberSpecialPriceCondition({
     required this.specialPrice,
     required this.maxDiscountQty,
@@ -205,7 +205,7 @@ class MemberSpecialPriceCondition {
 }
 
 class MemberDiscountCondition {
-  final int maxDiscountQty;
+  final int? maxDiscountQty;
   final double discountValue;
   final String unit;
   const MemberDiscountCondition({
@@ -380,9 +380,12 @@ TradeInSpecialPriceCondition? _parseTradeInSpecialPriceCondition(
   if (parts.length != 2) return null;
 
   final specialPrice = double.tryParse(parts[0].trim());
-  final maxRedeemQty = int.tryParse(parts[1].trim());
+  final maxRedeemQtyRaw = parts[1].trim();
+  final maxRedeemQty = maxRedeemQtyRaw.isEmpty
+      ? null
+      : int.tryParse(maxRedeemQtyRaw);
   if (specialPrice == null || specialPrice < 0) return null;
-  if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
+  if (maxRedeemQty != null && maxRedeemQty <= 0) return null;
 
   return TradeInSpecialPriceCondition(
     specialPrice: specialPrice,
@@ -399,9 +402,12 @@ MemberSpecialPriceCondition? _parseMemberSpecialPriceCondition(
   if (parts.length != 2) return null;
 
   final specialPrice = double.tryParse(parts[0].trim());
-  final maxDiscountQty = int.tryParse(parts[1].trim());
+  final maxDiscountQtyRaw = parts[1].trim();
+  final maxDiscountQty = maxDiscountQtyRaw.isEmpty
+      ? null
+      : int.tryParse(maxDiscountQtyRaw);
   if (specialPrice == null || specialPrice < 0) return null;
-  if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+  if (maxDiscountQty != null && maxDiscountQty <= 0) return null;
 
   return MemberSpecialPriceCondition(
     specialPrice: specialPrice,
@@ -415,10 +421,13 @@ MemberDiscountCondition? _parseMemberDiscountCondition(String? conditionValue) {
   final parts = raw.split(':');
   if (parts.length != 3) return null;
 
-  final maxDiscountQty = int.tryParse(parts[0].trim());
+  final maxDiscountQtyRaw = parts[0].trim();
+  final maxDiscountQty = maxDiscountQtyRaw.isEmpty
+      ? null
+      : int.tryParse(maxDiscountQtyRaw);
   final unit = parts[1].trim().toLowerCase();
   final discountValue = double.tryParse(parts[2].trim());
-  if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+  if (maxDiscountQty != null && maxDiscountQty <= 0) return null;
   if (discountValue == null || discountValue <= 0) return null;
   if (unit != 'bath' && unit != 'pct') return null;
   if (unit == 'pct' && discountValue > 100) return null;
@@ -851,7 +860,10 @@ PromotionResult _calculateTradeInSpecialPrice(
   var sortedItems = List<CartItem>.from(items)
     ..sort((a, b) => a.price.compareTo(b.price));
 
-  int remainingRedeemQty = condition.maxRedeemQty;
+  int remainingRedeemQty = condition.maxRedeemQty ?? items.fold<int>(
+    0,
+    (sum, item) => sum + item.quantity,
+  );
   double totalDiscount = 0;
   final List<DiscountDetail> discountDetails = [];
 
@@ -893,7 +905,10 @@ PromotionResult _calculateMemberSpecialPrice(
   var sortedItems = List<CartItem>.from(items)
     ..sort((a, b) => a.price.compareTo(b.price));
 
-  int remainingQty = condition.maxDiscountQty;
+  int remainingQty = condition.maxDiscountQty ?? items.fold<int>(
+    0,
+    (sum, item) => sum + item.quantity,
+  );
   double totalDiscount = 0;
   final List<DiscountDetail> discountDetails = [];
 
@@ -935,7 +950,10 @@ PromotionResult _calculateMemberDiscount(
   var sortedItems = List<CartItem>.from(items)
     ..sort((a, b) => a.price.compareTo(b.price));
 
-  int remainingQty = condition.maxDiscountQty;
+  int remainingQty = condition.maxDiscountQty ?? items.fold<int>(
+    0,
+    (sum, item) => sum + item.quantity,
+  );
   double totalDiscount = 0;
   final List<DiscountDetail> discountDetails = [];
 

@@ -46,7 +46,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       PromotionGroupEditorViewModel();
   final _formKey = GlobalKey<FormState>();
   final SpeechWrapper _promoSpeech = SpeechWrapper();
+  final SpeechWrapper _groupNameSpeech = SpeechWrapper();
   bool _isListeningPromoFields = false;
+  bool _isListeningGroupName = false;
 
   late TextEditingController _groupNameController;
   late TextEditingController _promoDiscountController;
@@ -490,9 +492,58 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     );
   }
 
+  Future<void> _handleGroupNameMicPressed() async {
+    if (_isListeningGroupName) {
+      await _groupNameSpeech.stopListening(
+        onListeningStatusChange: () {
+          if (!mounted) return;
+          setState(() => _isListeningGroupName = false);
+        },
+      );
+      return;
+    }
+
+    if (!_groupNameSpeech.isInitialized) {
+      await _groupNameSpeech.initializeIfNeeded(
+        onListeningStatusChange: () {
+          if (!mounted) return;
+          setState(() => _isListeningGroupName = _groupNameSpeech.isListening);
+        },
+      );
+    }
+
+    await _groupNameSpeech.startListening(
+      onListeningStatusChange: () {
+        if (!mounted) return;
+        setState(() => _isListeningGroupName = _groupNameSpeech.isListening);
+      },
+      onRawText: (text) {
+        final groupName = text.trim();
+        if (groupName.isEmpty) return;
+        setState(() {
+          _groupNameController.text = groupName;
+          _groupNameController.selection = TextSelection.fromPosition(
+            TextPosition(offset: _groupNameController.text.length),
+          );
+        });
+      },
+      onResult: (parsedResult) {
+        final candidate = (parsedResult['name'] ?? '').trim();
+        if (candidate.isEmpty) return;
+        setState(() {
+          _groupNameController.text = candidate;
+          _groupNameController.selection = TextSelection.fromPosition(
+            TextPosition(offset: _groupNameController.text.length),
+          );
+        });
+      },
+    );
+  }
+
   @override
   void dispose() {
     _promoSpeech.cancelListening(onListeningStatusChange: () {});
+    _groupNameSpeech.cancelListening(onListeningStatusChange: () {});
     _groupNameController.removeListener(_validateGroupName);
     _groupNameController.dispose();
     _promoDiscountController.dispose();
@@ -1696,9 +1747,21 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   children: [
                     TextFormField(
                       controller: _groupNameController,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'ชื่อกลุ่มสินค้า',
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          onPressed: _handleGroupNameMicPressed,
+                          icon: Icon(
+                            _isListeningGroupName ? Icons.stop : Icons.mic,
+                            color: _isListeningGroupName
+                                ? Colors.red
+                                : const Color(0xFF65558F),
+                          ),
+                          tooltip: _isListeningGroupName
+                              ? 'หยุดพูดชื่อกลุ่ม'
+                              : 'พูดชื่อกลุ่มสินค้า',
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {

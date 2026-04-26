@@ -88,12 +88,15 @@ class PromotionConditionCodecService {
       final parts = text.split(':');
       if (parts.length != 2) return null;
       final specialPrice = double.tryParse(parts[0].trim());
-      final maxRedeemQty = int.tryParse(parts[1].trim());
+      final maxRedeemQtyRaw = parts[1].trim();
+      final maxRedeemQty = maxRedeemQtyRaw.isEmpty
+          ? null
+          : int.tryParse(maxRedeemQtyRaw);
       if (specialPrice == null || specialPrice < 0) return null;
-      if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
+      if (maxRedeemQty != null && maxRedeemQty <= 0) return null;
       return PromotionConditionDraft(
         discount: parts[0].trim(),
-        condition: parts[1].trim(),
+        condition: maxRedeemQtyRaw,
       );
     }
 
@@ -129,27 +132,33 @@ class PromotionConditionCodecService {
       final parts = text.split(':');
       if (parts.length != 2) return null;
       final specialPrice = double.tryParse(parts[0].trim());
-      final maxDiscountQty = int.tryParse(parts[1].trim());
+      final maxDiscountQtyRaw = parts[1].trim();
+      final maxDiscountQty = maxDiscountQtyRaw.isEmpty
+          ? null
+          : int.tryParse(maxDiscountQtyRaw);
       if (specialPrice == null || specialPrice < 0) return null;
-      if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      if (maxDiscountQty != null && maxDiscountQty <= 0) return null;
       return PromotionConditionDraft(
         discount: parts[0].trim(),
-        condition: parts[1].trim(),
+        condition: maxDiscountQtyRaw,
       );
     }
 
     if (promoId == 402) {
       final parts = text.split(':');
       if (parts.length != 3) return null;
-      final maxDiscountQty = int.tryParse(parts[0].trim());
+      final maxDiscountQtyRaw = parts[0].trim();
+      final maxDiscountQty = maxDiscountQtyRaw.isEmpty
+          ? null
+          : int.tryParse(maxDiscountQtyRaw);
       final unitToken = parts[1].trim().toLowerCase();
       final discountValue = double.tryParse(parts[2].trim());
-      if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      if (maxDiscountQty != null && maxDiscountQty <= 0) return null;
       if (discountValue == null || discountValue <= 0) return null;
       if (unitToken != 'bath' && unitToken != 'pct') return null;
       if (unitToken == 'pct' && discountValue > 100) return null;
       return PromotionConditionDraft(
-        condition: parts[0].trim(),
+        condition: maxDiscountQtyRaw,
         discount: parts[2].trim(),
         discountUnit: unitToken == 'bath' ? 'บาท' : '%',
       );
@@ -299,9 +308,11 @@ class PromotionConditionCodecService {
       final specialPriceRaw = (draft.discount ?? '').trim();
       final maxRedeemQtyRaw = (draft.condition ?? '').trim();
       final specialPrice = double.tryParse(specialPriceRaw);
-      final maxRedeemQty = int.tryParse(maxRedeemQtyRaw);
       if (specialPrice == null || specialPrice < 0) return null;
-      if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
+      if (maxRedeemQtyRaw.isNotEmpty) {
+        final maxRedeemQty = int.tryParse(maxRedeemQtyRaw);
+        if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
+      }
       return '$specialPriceRaw:$maxRedeemQtyRaw';
     }
     if (promoId == 302) {
@@ -327,17 +338,21 @@ class PromotionConditionCodecService {
       final specialPriceRaw = (draft.discount ?? '').trim();
       final maxDiscountQtyRaw = (draft.condition ?? '').trim();
       final specialPrice = double.tryParse(specialPriceRaw);
-      final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
       if (specialPrice == null || specialPrice < 0) return null;
-      if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      if (maxDiscountQtyRaw.isNotEmpty) {
+        final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
+        if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      }
       return '$specialPriceRaw:$maxDiscountQtyRaw';
     }
     if (promoId == 402) {
       final maxDiscountQtyRaw = (draft.condition ?? '').trim();
       final discountRaw = (draft.discount ?? '').trim();
-      final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
       final discountValue = double.tryParse(discountRaw);
-      if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      if (maxDiscountQtyRaw.isNotEmpty) {
+        final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
+        if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
+      }
       if (discountValue == null || discountValue <= 0) return null;
       final unitToken = draft.discountUnit == 'บาท' ? 'bath' : 'pct';
       if (unitToken == 'pct' && discountValue > 100) return null;

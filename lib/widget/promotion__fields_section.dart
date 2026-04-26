@@ -189,7 +189,7 @@ class PromotionFieldsSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text("ไม่ต้องระบุหากไม่จำกัดจำนวน"),
+          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
           Row(
             children: [
               Expanded(
@@ -226,7 +226,7 @@ class PromotionFieldsSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text("ไม่ต้องระบุหากไม่จำกัดจำนวน"),
+          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
           Row(
             children: [
               Expanded(
@@ -448,7 +448,7 @@ class PromotionFieldsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 10),
-          const Text("ไม่ต้องระบุหากไม่จำกัดจำนวน"),
+          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
           SizedBox(height: 10),
           Row(
             children: [
@@ -471,7 +471,7 @@ class PromotionFieldsSection extends StatelessWidget {
 
         children: [
           const SizedBox(height: 10),
-          const Text("ไม่ต้องระบุหากไม่จำกัดจำนวน"),
+          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
           SizedBox(height: 10),
           Row(
             children: [

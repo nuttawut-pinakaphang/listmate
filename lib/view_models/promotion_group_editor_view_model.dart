@@ -692,9 +692,12 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     final parts = text.split(':');
     if (parts.length != 2) return false;
     final specialPrice = double.tryParse(parts[0].trim());
-    final maxRedeemQty = int.tryParse(parts[1].trim());
+    final maxRedeemQtyRaw = parts[1].trim();
+    final maxRedeemQty = maxRedeemQtyRaw.isEmpty
+        ? null
+        : int.tryParse(maxRedeemQtyRaw);
     if (specialPrice == null || specialPrice < 0) return false;
-    if (maxRedeemQty == null || maxRedeemQty <= 0) return false;
+    if (maxRedeemQty != null && maxRedeemQty <= 0) return false;
     return true;
   }
 
@@ -728,9 +731,12 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     final parts = text.split(':');
     if (parts.length != 2) return false;
     final specialPrice = double.tryParse(parts[0].trim());
-    final maxDiscountQty = int.tryParse(parts[1].trim());
+    final maxDiscountQtyRaw = parts[1].trim();
+    final maxDiscountQty = maxDiscountQtyRaw.isEmpty
+        ? null
+        : int.tryParse(maxDiscountQtyRaw);
     if (specialPrice == null || specialPrice < 0) return false;
-    if (maxDiscountQty == null || maxDiscountQty <= 0) return false;
+    if (maxDiscountQty != null && maxDiscountQty <= 0) return false;
     return true;
   }
 
@@ -739,10 +745,13 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (text.isEmpty) return false;
     final parts = text.split(':');
     if (parts.length != 3) return false;
-    final maxDiscountQty = int.tryParse(parts[0].trim());
+    final maxDiscountQtyRaw = parts[0].trim();
+    final maxDiscountQty = maxDiscountQtyRaw.isEmpty
+        ? null
+        : int.tryParse(maxDiscountQtyRaw);
     final unit = parts[1].trim().toLowerCase();
     final discountValue = double.tryParse(parts[2].trim());
-    if (maxDiscountQty == null || maxDiscountQty <= 0) return false;
+    if (maxDiscountQty != null && maxDiscountQty <= 0) return false;
     if (discountValue == null || discountValue <= 0) return false;
     if (unit != 'bath' && unit != 'pct') return false;
     if (unit == 'pct' && discountValue > 100) return false;
