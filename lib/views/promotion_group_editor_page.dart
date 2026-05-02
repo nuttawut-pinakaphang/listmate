@@ -1560,17 +1560,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (!result.success) {
         if (mounted) {
           final isIncompleteError = result.errorTitle == 'ข้อมูลไม่ครบ';
-          final isMissingItemsError =
-              result.errorMessage == 'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้';
           _showErrorDialog(
             context,
             isIncompleteError
                 ? 'ข้อมูลไม่ครบ'
                 : (result.errorTitle ?? 'เกิดข้อผิดพลาด'),
             isIncompleteError
-                ? (isMissingItemsError
-                      ? 'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้'
-                      : 'กรุณากรอกข้อมูลให้ครบถ้วน')
+                ? 'กรุณากรอกข้อมูลให้ครบถ้วน'
                 : (result.errorMessage ?? 'ไม่สามารถบันทึกข้อมูลได้'),
           );
         }

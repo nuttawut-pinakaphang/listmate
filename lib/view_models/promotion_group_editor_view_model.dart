@@ -486,17 +486,6 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidGroupPercentWhenThresholdCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    final isBillLevelPromo = selectedCatalogPromoId == 501 ||
-        selectedCatalogPromoId == 502 ||
-        selectedCatalogPromoId == 503 ||
-        selectedCatalogPromoId == 504;
-    if (!isBillLevelPromo && itemsInGroup.isEmpty) {
-      return const SavePromotionGroupResult.error(
-        'ข้อมูลไม่ครบ',
-        'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการในกลุ่มนี้',
-      );
-    }
-
     bool isDuplicate;
     if (isHistoryMode) {
       isDuplicate = await _promotionRepository.checkDuplicatePromoGroupNameInHistory(

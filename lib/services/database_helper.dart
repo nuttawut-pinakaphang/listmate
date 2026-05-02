@@ -742,11 +742,14 @@ class DBHelper {
         g.*,
         g.promo_group_name AS name,
         COALESCE(pr.promo_name, '') AS promo_name,
-        COALESCE(pt.promo_type_name, '') AS type
+        COALESCE(pt.promo_type_name, '') AS type,
+        COUNT(DISTINCT m.item_id) AS item_count
       FROM Promotion_Groups g
       LEFT JOIN Promotions pr ON pr.promo_id = g.promo_id
       LEFT JOIN Promotion_Types pt ON pt.promo_type_id = pr.promo_type_id
+      LEFT JOIN Item_Promotion_Mapping m ON m.promo_group_id = g.promo_group_id
       WHERE g.list_id = ?
+      GROUP BY g.promo_group_id
       ''',
       [listId],
     );

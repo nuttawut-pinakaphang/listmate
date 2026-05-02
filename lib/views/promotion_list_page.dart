@@ -127,6 +127,14 @@ class _PromotionListPageState extends State<PromotionListPage> {
                     final group = _viewModel.promotionGroups[index];
                     final String groupName = group['name'] ?? 'ไม่มีชื่อกลุ่ม';
                     final String groupType = group['promo_name'] ?? 'N/A';
+                    final int itemCount = (group['item_count'] as num?)?.toInt() ?? 0;
+                    final int? promoId = (group['promo_id'] as num?)?.toInt();
+                    final bool isCategoryFive =
+                        promoId == 501 ||
+                        promoId == 502 ||
+                        promoId == 503 ||
+                        promoId == 504;
+                    final bool hasNoItems = itemCount == 0 && !isCategoryFive;
 
                     return Card(
                       elevation: 2,
@@ -135,9 +143,26 @@ class _PromotionListPageState extends State<PromotionListPage> {
                         horizontal: 8,
                       ),
                       child: ListTile(
-                        title: Text(
-                          groupName,
-                          style: GoogleFonts.kanit(fontWeight: FontWeight.bold),
+                        title: RichText(
+                          text: TextSpan(
+                            style: GoogleFonts.kanit(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                              fontSize: 18,
+                            ),
+                            children: [
+                              if (hasNoItems)
+                                TextSpan(
+                                  text: '<ไม่มีสินค้า> ',
+                                  style: GoogleFonts.kanit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                              TextSpan(text: groupName),
+                            ],
+                          ),
                         ),
                         subtitle: Text(
                           'ประเภท: $groupType',
