@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/repositories/promotion_repository.dart';
 
-class AddItemViewModel extends ChangeNotifier {
+class AddItemViewModel {
   AddItemViewModel({
     ItemRepository? itemRepository,
     PromotionRepository? promotionRepository,
@@ -12,40 +11,9 @@ class AddItemViewModel extends ChangeNotifier {
   final ItemRepository _itemRepository;
   final PromotionRepository _promotionRepository;
   bool isHistoryMode = false;
-  bool isInputUnlocked = false;
-  bool manualVoiceOverride = false;
 
-  void initialize({
-    required bool hasHistoryId,
-    required bool isEditing,
-    required bool hasInitialData,
-  }) {
+  void initialize({required bool hasHistoryId}) {
     isHistoryMode = hasHistoryId;
-    isInputUnlocked = isEditing || hasInitialData;
-    notifyListeners();
-  }
-
-  void updateInputLockState({
-    required bool hasBarcode,
-    required bool isEditing,
-  }) {
-    if (hasBarcode) {
-      manualVoiceOverride = false;
-    }
-    isInputUnlocked = isEditing || hasBarcode || manualVoiceOverride;
-    notifyListeners();
-  }
-
-  void enableManualVoiceOverride({required bool isEditing}) {
-    manualVoiceOverride = true;
-    isInputUnlocked = isEditing || manualVoiceOverride;
-    notifyListeners();
-  }
-
-  void resetForClear({required bool isEditing}) {
-    manualVoiceOverride = false;
-    isInputUnlocked = isEditing;
-    notifyListeners();
   }
 
   String nextSuffixedName(String baseName, Set<String> existingNames) {

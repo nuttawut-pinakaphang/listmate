@@ -46,17 +46,12 @@ class _AddItemPageState extends State<AddItemPage> {
 
   final SpeechWrapper _speechMain = SpeechWrapper();
   bool _isListening = false;
-  bool get _isInputUnlocked => _viewModel.isInputUnlocked;
   bool get _isHistoryMode => _viewModel.isHistoryMode;
 
   @override
   void initState() {
     super.initState();
-    _viewModel.initialize(
-      hasHistoryId: widget.historyId != null,
-      isEditing: widget.isEditing,
-      hasInitialData: widget.initialData != null,
-    );
+    _viewModel.initialize(hasHistoryId: widget.historyId != null);
     _barcodeController = TextEditingController();
     _nameController = TextEditingController();
     _priceController = TextEditingController();
@@ -78,9 +73,6 @@ class _AddItemPageState extends State<AddItemPage> {
       _barcodeController.text = widget.initialBarcode!;
     }
 
-    _barcodeController.addListener(_updateInputLockState);
-    _updateInputLockState();
-
     Future.delayed(Duration.zero, () async {
       await _speechMain.initializeIfNeeded(
         onListeningStatusChange: () {
@@ -94,28 +86,12 @@ class _AddItemPageState extends State<AddItemPage> {
 
   @override
   void dispose() {
-    _barcodeController.removeListener(_updateInputLockState);
     _barcodeController.dispose();
     _nameController.dispose();
     _priceController.dispose();
     _quantityController.dispose();
     _speechMain.stopListening(onListeningStatusChange: () {});
-    _viewModel.dispose();
     super.dispose();
-  }
-
-  void _updateInputLockState() {
-    final hasBarcode = _barcodeController.text.trim().isNotEmpty;
-    final before = _viewModel.isInputUnlocked;
-    _viewModel.updateInputLockState(
-      hasBarcode: hasBarcode,
-      isEditing: widget.isEditing,
-    );
-    if (before != _viewModel.isInputUnlocked) {
-      setState(() {
-        // trigger UI update
-      });
-    }
   }
 
   // START: MODIFIED - อัปเกรดฟังก์ชัน _scanBarcode
@@ -230,11 +206,6 @@ class _AddItemPageState extends State<AddItemPage> {
   }
 
   Future<void> _handleListenMain() async {
-    if (!_isInputUnlocked) {
-      _viewModel.enableManualVoiceOverride(isEditing: widget.isEditing);
-      _updateInputLockState();
-    }
-
     if (_isListening) {
       await _speechMain.stopListening(
         onListeningStatusChange: () => setState(() => _isListening = false),
@@ -363,17 +334,14 @@ class _AddItemPageState extends State<AddItemPage> {
   }
 
   void _clearAllFields() {
-    _barcodeController.removeListener(_updateInputLockState);
     _barcodeController.clear();
     _nameController.clear();
     _priceController.clear();
     _quantityController.text = '1';
-    _viewModel.resetForClear(isEditing: widget.isEditing);
 
     setState(() {
       _formKey.currentState?.reset();
     });
-    _barcodeController.addListener(_updateInputLockState);
   }
 
   Future<void> _saveItemToDB() async {
@@ -634,36 +602,10 @@ class _AddItemPageState extends State<AddItemPage> {
             ),
           ],
         ),
-        // ปลดช่องกรอกชื่อสินค้า
-        // if (!_isInputUnlocked)
-        //   Align(
-        //     alignment: Alignment.centerRight,
-        //     child: TextButton(
-        //       child: Text(
-        //         'ไม่มีบาร์โค้ด? (กดที่นี่)',
-        //         style: GoogleFonts.kanit(
-        //           color: Colors.deepPurple,
-        //           fontWeight: FontWeight.w500,
-        //           fontSize: 15,
-        //         ),
-        //       ),
-        //       onPressed: () {
-        //         _viewModel.enableManualVoiceOverride(
-        //           isEditing: widget.isEditing,
-        //         );
-        //         setState(() {
-        //           _updateInputLockState();
-        //         });
-        //       },
-        //     ),
-        //   ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _nameController,
-          //readOnly: !_isInputUnlocked,
           decoration: InputDecoration(
-            //filled: !_isInputUnlocked,
-            //fillColor: _isInputUnlocked ? Colors.transparent : Colors.grey[200],
             label: RichText(
               text: TextSpan(
                 text: 'ชื่อสินค้า',
@@ -702,12 +644,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                //readOnly: !_isInputUnlocked,
                 decoration: InputDecoration(
-                  //filled: !_isInputUnlocked,
-                  //fillColor: _isInputUnlocked
-                      //? Colors.transparent
-                      //: Colors.grey[200],
                   labelText: 'ราคา',
                   border: OutlineInputBorder(),
                 ),
@@ -718,12 +655,7 @@ class _AddItemPageState extends State<AddItemPage> {
               child: TextFormField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
-                //readOnly: !_isInputUnlocked,
                 decoration: InputDecoration(
-                  //filled: !_isInputUnlocked,
-                  //fillColor: _isInputUnlocked
-                      //? Colors.transparent
-                      //: Colors.grey[200],
                   labelText: 'จำนวน',
                   border: OutlineInputBorder(),
                 ),
@@ -887,33 +819,32 @@ class _AddItemPageState extends State<AddItemPage> {
   Widget _buildActionButtons() {
     return Container(
       child: Column(
-        mainAxisSize: MainAxisSize.min, // ให้ Column สูงเท่าที่จำเป็น
+        mainAxisSize: MainAxisSize.min, 
         children: [
-          // ปุ่มเพิ่มโปรโมชัน
-          // Container(
-          //   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          //   color: const Color(0xFFF9F8FF), // ใช้สีเดียวกับพื้นหลัง Body ของคุณ
-          //   width: double.infinity,
-          //   child: SizedBox(
-          //     height: 48,
-          //     child: ElevatedButton(
-          //       onPressed: () {
-          //         // Logic ของปุ่มเพิ่มโปรโมชัน
-          //       },
-          //       style: ElevatedButton.styleFrom(
-          //         backgroundColor: const Color(0xFF0025CC),
-          //         foregroundColor: Colors.white,
-          //         shape: RoundedRectangleBorder(
-          //           borderRadius: BorderRadius.circular(12),
-          //         ),
-          //       ),
-          //       child: Text(
-          //         'เพิ่มโปรโมชัน',
-          //         style: GoogleFonts.kanit(fontSize: 16),
-          //       ),
-          //     ),
-          //   ),
-          // ),
+      
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            color: const Color(0xFFF9F8FF), 
+            width: double.infinity,
+            child: SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () {
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0025CC),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  'เพิ่มโปรโมชัน',
+                  style: GoogleFonts.kanit(fontSize: 16),
+                ),
+              ),
+            ),
+          ),
           SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
