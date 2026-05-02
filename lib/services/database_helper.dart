@@ -5,7 +5,7 @@ import 'package:path/path.dart';
 class DBHelper {
   static Database? _db;
   static const String dbName = 'shopping.db';
-  static const int dbVersion = 8;
+  static const int dbVersion = 9;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -86,6 +86,9 @@ class DBHelper {
         if (oldVersion < 8) {
           await _migrateToV8(db);
         }
+        if (oldVersion < 9) {
+          await _migrateToV9(db);
+        }
       },
     );
   }
@@ -152,8 +155,12 @@ class DBHelper {
         price REAL NOT NULL,
         quantity INTEGER NOT NULL,
         is_checked_out INTEGER NOT NULL DEFAULT 0,
+        promo_id INTEGER,
+        condition_value TEXT,
+        promo_display_name TEXT,
         FOREIGN KEY (title_id) REFERENCES Title(title_id) ON DELETE CASCADE,
-        FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE
+        FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE,
+        FOREIGN KEY (promo_id) REFERENCES Promotions(promo_id) ON DELETE SET NULL
       )
     ''');
     await db.execute('''
@@ -419,6 +426,24 @@ class DBHelper {
 
   }
 
+  Future<void> _migrateToV9(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(Items)');
+    final columnNames = columns
+        .map((c) => (c['name'] as String?) ?? '')
+        .where((name) => name.isNotEmpty)
+        .toSet();
+
+    if (!columnNames.contains('promo_id')) {
+      await db.execute('ALTER TABLE Items ADD COLUMN promo_id INTEGER');
+    }
+    if (!columnNames.contains('condition_value')) {
+      await db.execute('ALTER TABLE Items ADD COLUMN condition_value TEXT');
+    }
+    if (!columnNames.contains('promo_display_name')) {
+      await db.execute('ALTER TABLE Items ADD COLUMN promo_display_name TEXT');
+    }
+  }
+
   int _intFromDb(dynamic v) {
     if (v == null) return 0;
     if (v is int) return v;
@@ -433,6 +458,8 @@ class DBHelper {
       'price': item['price'],
       'quantity': item['quantity'],
       'is_checked_out': item['is_checked_out'] ?? 0,
+      if (item.containsKey('promo_id')) 'promo_id': item['promo_id'],
+      if (item.containsKey('condition_value')) 'condition_value': item['condition_value'],
     };
   }
 
@@ -487,6 +514,8 @@ class DBHelper {
       i.price,
       i.quantity,
       i.is_checked_out,
+      i.promo_id AS item_promo_id,
+      i.condition_value AS item_condition_value,
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
@@ -505,6 +534,8 @@ class DBHelper {
       i.price,
       i.quantity,
       i.is_checked_out,
+      i.promo_id AS item_promo_id,
+      i.condition_value AS item_condition_value,
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
@@ -927,6 +958,8 @@ class DBHelper {
 
       for (final item in items) {
         final ins = _stripItemToBaseColumns(item);
+        ins['promo_id'] = null;
+        ins['condition_value'] = null;
         final itemId = _itemIdFromDynamic(item['item_id']);
         int mappedItemId;
         final shouldReuseExistingItem = itemId != null;

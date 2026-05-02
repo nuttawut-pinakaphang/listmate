@@ -140,6 +140,10 @@ class AddItemViewModel {
     updatedItemData['promo_group_name'] = groupName;
     updatedItemData['promo_type'] = groupType;
     updatedItemData.remove('title');
+    updatedItemData.remove('item_promo_id');
+    updatedItemData.remove('item_condition_value');
+    updatedItemData['promo_id'] = null;
+    updatedItemData['condition_value'] = null;
     return updatedItemData;
   }
 

@@ -6,6 +6,9 @@ import 'package:listmate/view_models/add_item_view_model.dart';
 import 'dart:developer';
 import 'package:uuid/uuid.dart';
 import 'package:listmate/views/barcode_scanner_page.dart';
+import 'package:listmate/models/item_single_promo_result.dart';
+import 'package:listmate/services/promotion_condition_codec_service.dart';
+import 'package:listmate/widget/item_single_promotion_dialog.dart';
 
 // หน้าเพิ่มสินค้า (ปกติ)
 class AddItemPage extends StatefulWidget {
@@ -38,6 +41,9 @@ class _AddItemPageState extends State<AddItemPage> {
 
   final Uuid _uuid = Uuid();
   bool _isMovingToPromo = false;
+
+  /// โปรโมชันระดับสินค้า (ยังไม่บันทึกจนกว่ากดบันทึกหลัก)
+  ItemSinglePromoResult? _itemPromo;
 
   late TextEditingController _barcodeController;
   late TextEditingController _nameController;
@@ -73,6 +79,8 @@ class _AddItemPageState extends State<AddItemPage> {
       _barcodeController.text = widget.initialBarcode!;
     }
 
+    _hydrateItemPromoFromEditItem();
+
     Future.delayed(Duration.zero, () async {
       await _speechMain.initializeIfNeeded(
         onListeningStatusChange: () {
@@ -82,6 +90,59 @@ class _AddItemPageState extends State<AddItemPage> {
         },
       );
     });
+  }
+
+  void _hydrateItemPromoFromEditItem() {
+    if (!widget.isEditing || widget.editItem == null) return;
+    final e = widget.editItem!;
+    final rawPid = e['item_promo_id'] ?? e['promo_id'];
+    if (rawPid == null) return;
+    final pid = rawPid is num
+        ? rawPid.toInt()
+        : int.tryParse(rawPid.toString());
+    if (pid == null || pid <= 0) return;
+    final cv =
+        (e['item_condition_value'] ?? e['condition_value'])?.toString() ?? '';
+    _itemPromo = ItemSinglePromoResult(
+      promoId: pid,
+      conditionValue: cv,
+      catalogPromoName: null,
+    );
+  }
+
+  Future<void> _openItemPromoDialog() async {
+    final result = await showItemSinglePromotionDialog(
+      context,
+      initial: _itemPromo,
+    );
+    if (!mounted) return;
+    if (result != null) {
+      setState(() => _itemPromo = result);
+    }
+  }
+
+  //ข้อความบนแท็กโปรเดี่ยว (ยังไม่ลง DB)
+  String _textForItemPromoChip(ItemSinglePromoResult chip) {
+    final decoded = PromotionConditionCodecService.decode(
+      promoId: chip.promoId,
+      raw: chip.conditionValue,
+    );
+    final promoId = chip.promoId;
+    if (promoId == 103) {
+      final d = decoded?.discount;
+      if (d != null && d.isNotEmpty) return 'ลด $d%';
+    }
+    if (promoId == 104) {
+      final d = decoded?.discount;
+      if (d != null && d.isNotEmpty) return 'ลด $d บาท';
+    }
+    if (promoId == 102) {
+      final d = decoded?.discount ?? chip.conditionValue.trim();
+      if (d.isNotEmpty) return 'ราคา $d บาท';
+    }
+    final cat = chip.catalogPromoName?.trim() ?? '';
+    if (cat.isNotEmpty) return cat;
+    return 'โปรโมชัน';
   }
 
   @override
@@ -340,6 +401,7 @@ class _AddItemPageState extends State<AddItemPage> {
     _quantityController.text = '1';
 
     setState(() {
+      _itemPromo = null;
       _formKey.currentState?.reset();
     });
   }
@@ -391,6 +453,15 @@ class _AddItemPageState extends State<AddItemPage> {
         priceText: _priceController.text,
         quantityText: _quantityController.text,
       );
+
+      if (_itemPromo != null) {
+        mainItemData['promo_id'] = _itemPromo!.promoId;
+        mainItemData['condition_value'] = _itemPromo!.conditionValue;
+      } else if (widget.isEditing &&
+          widget.editItem!['item_promo_id'] != null) {
+        mainItemData['promo_id'] = null;
+        mainItemData['condition_value'] = null;
+      }
 
       if (widget.isEditing) {
         //โหมดแก้ไข
@@ -509,6 +580,7 @@ class _AddItemPageState extends State<AddItemPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildMainProductForm(),
+                          _buildItemPromoChipSection(),
                           _buildPromotionSection(),
                           const SizedBox(height: 24),
                         ],
@@ -666,6 +738,87 @@ class _AddItemPageState extends State<AddItemPage> {
         const SizedBox(height: 20),
         _buildVoiceInputSection(),
       ],
+    );
+  }
+
+  Widget _buildItemPromoChipSection() {
+    final chip = _itemPromo;
+    if (chip == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'โปรโมชันสินค้า',
+            style: GoogleFonts.kanit(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Material(
+            color: const Color(0xFF65558F),
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {},
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.local_offer_outlined,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _textForItemPromoChip(chip),
+                        style: GoogleFonts.kanit(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, color: Colors.white),
+                      color: Colors.white,
+                      onSelected: (value) {
+                        if (value == 'edit') {
+                          _openItemPromoDialog();
+                        } else if (value == 'clear') {
+                          setState(() => _itemPromo = null);
+                        }
+                      },
+                      itemBuilder: (ctx) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text('แก้ไข', style: GoogleFonts.kanit()),
+                        ),
+                        PopupMenuItem(
+                          value: 'clear',
+                          child: Text(
+                            'ลบโปรโมชัน',
+                            style: GoogleFonts.kanit(color: Colors.red),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -829,11 +982,11 @@ class _AddItemPageState extends State<AddItemPage> {
             child: SizedBox(
               height: 48,
               child: ElevatedButton(
-                onPressed: () {
-                },
+                onPressed: _itemPromo != null ? null : _openItemPromoDialog,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0025CC),
                   foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.grey.shade400,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
