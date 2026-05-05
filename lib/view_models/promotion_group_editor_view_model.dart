@@ -5,13 +5,16 @@ import 'package:listmate/models/promotion_condition_draft.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/repositories/promotion_repository.dart';
 import 'package:listmate/services/promotion_condition_codec_service.dart';
+import 'package:listmate/services/promotion_display_name_service.dart';
 
 /// Per-item catalog promo (Items.promo_id) is incompatible with group membership.
 void _clearSingleItemPromoFromDraft(Map<String, dynamic> item) {
   item.remove('item_promo_id');
   item.remove('item_condition_value');
+  item.remove('item_promo_display_name');
   item['promo_id'] = null;
   item['condition_value'] = null;
+  item['promo_display_name'] = null;
 }
 
 class SavePromotionGroupResult {
@@ -523,6 +526,14 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
     final catalogLabel = _catalogPromoLabelForSave();
 
+    final String displayName = selectedCatalogPromoId != null
+        ? PromotionDisplayNameService.forPromoLine(
+            promoId: selectedCatalogPromoId!,
+            conditionValue: normalizedCondition ?? '',
+            catalogPromoName: catalogLabel,
+          )
+        : '';
+
     await _promotionRepository.createOrUpdatePromotionGroup(
       groupId: promoGroupId,
       listId: listId,
@@ -531,6 +542,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       selectedCatalogPromoId: selectedCatalogPromoId,
       catalogPromoLabel: catalogLabel,
       conditionValue: normalizedCondition,
+      displayName: displayName,
     );
 
     for (var i = 0; i < itemsInGroup.length; i++) {

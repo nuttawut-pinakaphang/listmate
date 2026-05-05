@@ -142,8 +142,10 @@ class AddItemViewModel {
     updatedItemData.remove('title');
     updatedItemData.remove('item_promo_id');
     updatedItemData.remove('item_condition_value');
+    updatedItemData.remove('item_promo_display_name');
     updatedItemData['promo_id'] = null;
     updatedItemData['condition_value'] = null;
+    updatedItemData['promo_display_name'] = null;
     return updatedItemData;
   }
 

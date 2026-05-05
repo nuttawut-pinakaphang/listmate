@@ -7,7 +7,7 @@ import 'dart:developer';
 import 'package:uuid/uuid.dart';
 import 'package:listmate/views/barcode_scanner_page.dart';
 import 'package:listmate/models/item_single_promo_result.dart';
-import 'package:listmate/services/promotion_condition_codec_service.dart';
+import 'package:listmate/services/promotion_display_name_service.dart';
 import 'package:listmate/widget/item_single_promotion_dialog.dart';
 
 // หน้าเพิ่มสินค้า (ปกติ)
@@ -103,10 +103,14 @@ class _AddItemPageState extends State<AddItemPage> {
     if (pid == null || pid <= 0) return;
     final cv =
         (e['item_condition_value'] ?? e['condition_value'])?.toString() ?? '';
+    final storedDisplay = (e['item_promo_display_name'] ?? e['promo_display_name'])
+            ?.toString()
+            .trim() ??
+        '';
     _itemPromo = ItemSinglePromoResult(
       promoId: pid,
       conditionValue: cv,
-      catalogPromoName: null,
+      catalogPromoName: storedDisplay.isEmpty ? null : storedDisplay,
     );
   }
 
@@ -121,28 +125,13 @@ class _AddItemPageState extends State<AddItemPage> {
     }
   }
 
-  //ข้อความบนแท็กโปรเดี่ยว (ยังไม่ลง DB)
+  /// ข้อความแท็กโปรเดี่ยว — สอดคล้องกับ [PromotionDisplayNameService] / ค่าที่บันทึกใน `promo_display_name`
   String _textForItemPromoChip(ItemSinglePromoResult chip) {
-    final decoded = PromotionConditionCodecService.decode(
+    return PromotionDisplayNameService.forPromoLine(
       promoId: chip.promoId,
-      raw: chip.conditionValue,
+      conditionValue: chip.conditionValue,
+      catalogPromoName: chip.catalogPromoName,
     );
-    final promoId = chip.promoId;
-    if (promoId == 103) {
-      final d = decoded?.discount;
-      if (d != null && d.isNotEmpty) return 'ลด $d%';
-    }
-    if (promoId == 104) {
-      final d = decoded?.discount;
-      if (d != null && d.isNotEmpty) return 'ลด $d บาท';
-    }
-    if (promoId == 102) {
-      final d = decoded?.discount ?? chip.conditionValue.trim();
-      if (d.isNotEmpty) return 'ราคา $d บาท';
-    }
-    final cat = chip.catalogPromoName?.trim() ?? '';
-    if (cat.isNotEmpty) return cat;
-    return 'โปรโมชัน';
   }
 
   @override
@@ -457,10 +446,17 @@ class _AddItemPageState extends State<AddItemPage> {
       if (_itemPromo != null) {
         mainItemData['promo_id'] = _itemPromo!.promoId;
         mainItemData['condition_value'] = _itemPromo!.conditionValue;
+        mainItemData['promo_display_name'] =
+            PromotionDisplayNameService.forPromoLine(
+          promoId: _itemPromo!.promoId,
+          conditionValue: _itemPromo!.conditionValue,
+          catalogPromoName: _itemPromo!.catalogPromoName,
+        );
       } else if (widget.isEditing &&
           widget.editItem!['item_promo_id'] != null) {
         mainItemData['promo_id'] = null;
         mainItemData['condition_value'] = null;
+        mainItemData['promo_display_name'] = null;
       }
 
       if (widget.isEditing) {

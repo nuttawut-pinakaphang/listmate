@@ -31,6 +31,7 @@ class PromotionRepository {
     int? selectedCatalogPromoId,
     String? catalogPromoLabel,
     String? conditionValue,
+    String? displayName,
   }) =>
       _dbHelper.createOrUpdatePromotionGroup(
         groupId: groupId,
@@ -40,6 +41,7 @@ class PromotionRepository {
         selectedCatalogPromoId: selectedCatalogPromoId,
         catalogPromoLabel: catalogPromoLabel,
         conditionValue: conditionValue,
+        displayName: displayName,
       );
 
   Future<bool> checkDuplicatePromoGroupNameInHistory(

@@ -9,8 +9,9 @@ import 'package:listmate/views/select_items_page.dart';
 import 'dart:convert';
 import 'dart:developer';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
-import 'dart:math';
+import 'dart:math' hide log;
 import 'package:listmate/views/barcode_scanner_page.dart';
+import 'package:listmate/repositories/item_repository.dart';
 
 class PromotionGroupEditorPage extends StatefulWidget {
   final int listId;
@@ -44,6 +45,7 @@ class PromotionGroupEditorPage extends StatefulWidget {
 class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   final PromotionGroupEditorViewModel _viewModel =
       PromotionGroupEditorViewModel();
+  final ItemRepository _itemRepository = ItemRepository();
   final _formKey = GlobalKey<FormState>();
   final SpeechWrapper _promoSpeech = SpeechWrapper();
   final SpeechWrapper _groupNameSpeech = SpeechWrapper();
@@ -597,6 +599,48 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     );
   }
 
+  Future<void> _removeItemFromGroup(dynamic itemId, String itemName) async {
+    final bool? didConfirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Center(
+          child: Text(
+            'นำออกจากกลุ่มโปรโมชัน',
+            style: GoogleFonts.kanit(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+        ),
+        content: Text(
+          'ต้องการนำ "$itemName" ออกจากกลุ่มนี้ให้กลับเป็นสินค้าปกติ (ไม่มีโปรโมชัน) หรือไม่?',
+          style: GoogleFonts.kanit(fontSize: 16),
+        ),
+        actions: [
+          TextButton(
+            child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF65558F),
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              'นำออก',
+              style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (didConfirm == true && mounted) {
+      setState(() {
+        _viewModel.removeItemById(itemId);
+        _syncSetRequiredQtyWithItems();
+        _hasChanges = true;
+      });
+    }
+  }
+
   Future<void> _deleteItem(dynamic itemId, String itemName) async {
     final bool? didConfirm = await showDialog<bool>(
       context: context,
@@ -608,7 +652,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           ),
         ),
         content: Text(
-          'คุณต้องการลบ "$itemName" ออกจากกลุ่มนี้ใช่หรือไม่?',
+          'ต้องการลบ "$itemName" ออกจากรายการถาวรหรือไม่?\nการลบนี้ไม่สามารถย้อนกลับได้',
           style: GoogleFonts.kanit(fontSize: 16),
         ),
         actions: [
@@ -628,12 +672,30 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       ),
     );
 
-    if (didConfirm == true) {
-      setState(() {
-        _viewModel.removeItemById(itemId);
-        _syncSetRequiredQtyWithItems();
-      });
+    if (didConfirm != true || !mounted) return;
+
+    final int? id = itemId is int
+        ? itemId
+        : (itemId is num ? itemId.toInt() : int.tryParse(itemId.toString()));
+    if (id != null) {
+      try {
+        await _itemRepository.deleteItem(id);
+      } catch (e, st) {
+        log('deleteItem failed: $e', stackTrace: st);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('ลบสินค้าไม่สำเร็จ: $e')),
+          );
+        }
+        return;
+      }
     }
+
+    setState(() {
+      _viewModel.removeItemById(itemId);
+      _syncSetRequiredQtyWithItems();
+      _hasChanges = true;
+    });
   }
 
   void _updateSetItemQuantity({
@@ -2015,31 +2077,52 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   'x$quantity ฿$price',
                                   style: GoogleFonts.kanit(),
                                 ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.edit,
-                                        color: Colors.blueGrey,
+                                trailing: PopupMenuButton<String>(
+                                  icon: const Icon(
+                                    Icons.more_vert,
+                                    color: Colors.blueGrey,
+                                  ),
+                                  tooltip: 'ตัวเลือก',
+                                  onSelected: (value) {
+                                    if (value == 'edit') {
+                                      if (item['barcode'] != null &&
+                                          item['barcode'].toString().isNotEmpty) {
+                                        _showAddItemDialog(itemToEdit: item);
+                                      } else {
+                                        _showNoBarcodeDialog(itemToEdit: item);
+                                      }
+                                    } else if (value == 'remove') {
+                                      _removeItemFromGroup(
+                                        item['item_id'],
+                                        name,
+                                      );
+                                    } else if (value == 'delete') {
+                                      _deleteItem(item['item_id'], name);
+                                    }
+                                  },
+                                  itemBuilder: (context) => [
+                                    PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text(
+                                        'แก้ไข',
+                                        style: GoogleFonts.kanit(),
                                       ),
-                                      onPressed: () {
-                                        if (item['barcode'] != null &&
-                                            item['barcode'].isNotEmpty) {
-                                          _showAddItemDialog(itemToEdit: item);
-                                        } else {
-                                          _showNoBarcodeDialog(itemToEdit: item);
-                                        }
-                                      },
                                     ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete,
-                                        color: Colors.red,
+                                    PopupMenuItem(
+                                      value: 'remove',
+                                      child: Text(
+                                        'นำออก',
+                                        style: GoogleFonts.kanit(),
                                       ),
-                                      onPressed: () {
-                                        _deleteItem(item['item_id'], name);
-                                      },
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text(
+                                        'ลบ',
+                                        style: GoogleFonts.kanit(
+                                          color: Colors.red,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),

@@ -1,5 +1,5 @@
-/// โปรโมชันระดับสินค้า — บันทึก DB แค่ [promoId] + [conditionValue]
-/// [catalogPromoName] ใช้ช่วยข้อความบนแท็กเท่านั้น ไม่ลง DB
+/// โปรโมชันระดับสินค้า — บันทึก DB: [promoId], [conditionValue], และข้อความสั้นใน `promo_display_name`
+/// [catalogPromoName] ช่วยคำนวณข้อความแสดง / `promo_display_name` และโหลดจาก DB เมื่อมีค่าเก็บไว้
 class ItemSinglePromoResult {
   final int promoId;
   final String conditionValue;

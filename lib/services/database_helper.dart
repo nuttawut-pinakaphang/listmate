@@ -209,7 +209,7 @@ class DBHelper {
     }
 
     const promoRows = <List<Object>>[
-      [101, 'ป้ายเหลือง/ป้ายแดง', '-', 1],
+     //[101, 'ป้ายเหลือง/ป้ายแดง', '-', 1],
       [102, 'ลดราคาตามป้าย', '-', 1],
       [103, 'ลดราคาเป็นเปอร์เซ็นต์', '-', 1],
       [104, 'ลดราคาเป็นจำนวนเงิน', '-', 1],
@@ -460,6 +460,7 @@ class DBHelper {
       'is_checked_out': item['is_checked_out'] ?? 0,
       if (item.containsKey('promo_id')) 'promo_id': item['promo_id'],
       if (item.containsKey('condition_value')) 'condition_value': item['condition_value'],
+      if (item.containsKey('promo_display_name')) 'promo_display_name': item['promo_display_name'],
     };
   }
 
@@ -516,9 +517,11 @@ class DBHelper {
       i.is_checked_out,
       i.promo_id AS item_promo_id,
       i.condition_value AS item_condition_value,
+      i.promo_display_name AS item_promo_display_name,
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
+      COALESCE(g.display_name, '') AS promo_group_display_name,
       COALESCE(pr.promo_name, '') AS promo_name,
       COALESCE(pt.promo_type_name, '') AS promo_type
     $_sqlItemsHydratedFrom
@@ -536,9 +539,11 @@ class DBHelper {
       i.is_checked_out,
       i.promo_id AS item_promo_id,
       i.condition_value AS item_condition_value,
+      i.promo_display_name AS item_promo_display_name,
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
+      COALESCE(g.display_name, '') AS promo_group_display_name,
       COALESCE(pr.promo_name, '') AS promo_name,
       COALESCE(pt.promo_type_name, '') AS promo_type,
       t.title AS title
@@ -796,6 +801,7 @@ class DBHelper {
     int? selectedCatalogPromoId,
     String? catalogPromoLabel,
     String? conditionValue,
+    String? displayName,
   }) async {
     final db = await database;
     await db.transaction((txn) async {
@@ -814,11 +820,14 @@ class DBHelper {
         return;
       }
 
+      final resolvedDisplayName = (displayName ?? '').trim();
+
       if (existing.isNotEmpty) {
         final updateData = <String, Object?>{
           'list_id': listId,
           'promo_group_name': name,
           'promo_id': promoId,
+          'display_name': resolvedDisplayName,
         };
         if (conditionValue != null) {
           updateData['condition_value'] = conditionValue;
@@ -834,10 +843,8 @@ class DBHelper {
           'promo_group_id': groupId,
           'list_id': listId,
           'promo_group_name': name,
-          'display_name': '',
+          'display_name': resolvedDisplayName,
           'condition_value': conditionValue ?? '',
-          //'display_name': displayName,
-          //'condition_value': conditionValue,
           'promo_id': promoId,
         });
       }
@@ -947,12 +954,12 @@ class DBHelper {
             _itemIdFromDynamic(item['item_id'])!,
       };
 
-      final itemIdsToDelete = existingItemIds.difference(incomingExistingItemIds);
-      for (final itemId in itemIdsToDelete) {
+      final itemIdsToUnmap = existingItemIds.difference(incomingExistingItemIds);
+      for (final itemId in itemIdsToUnmap) {
         await txn.delete(
-          'Items',
-          where: 'item_id = ?',
-          whereArgs: [itemId],
+          'Item_Promotion_Mapping',
+          where: 'item_id = ? AND promo_group_id = ?',
+          whereArgs: [itemId, promoGroupId],
         );
       }
 
@@ -960,6 +967,7 @@ class DBHelper {
         final ins = _stripItemToBaseColumns(item);
         ins['promo_id'] = null;
         ins['condition_value'] = null;
+        ins['promo_display_name'] = null;
         final itemId = _itemIdFromDynamic(item['item_id']);
         int mappedItemId;
         final shouldReuseExistingItem = itemId != null;
