@@ -452,15 +452,31 @@ class DBHelper {
   }
 
   Map<String, dynamic> _stripItemToBaseColumns(Map<String, dynamic> item) {
+    // รองรับทั้ง map จากฟอร์ม (promo_id/condition_value/...) และแถวที่ hydrate แล้ว
+    // (item_promo_id/item_condition_value/item_promo_display_name)
+    final promoId =
+        item.containsKey('promo_id') ? item['promo_id'] : item['item_promo_id'];
+    final conditionValue = item.containsKey('condition_value')
+        ? item['condition_value']
+        : item['item_condition_value'];
+    final promoDisplayName = item.containsKey('promo_display_name')
+        ? item['promo_display_name']
+        : item['item_promo_display_name'];
+
     return {
       if (item.containsKey('barcode')) 'barcode': item['barcode'],
       'name': item['name'],
       'price': item['price'],
       'quantity': item['quantity'],
       'is_checked_out': item['is_checked_out'] ?? 0,
-      if (item.containsKey('promo_id')) 'promo_id': item['promo_id'],
-      if (item.containsKey('condition_value')) 'condition_value': item['condition_value'],
-      if (item.containsKey('promo_display_name')) 'promo_display_name': item['promo_display_name'],
+      if (item.containsKey('promo_id') || item.containsKey('item_promo_id'))
+        'promo_id': promoId,
+      if (item.containsKey('condition_value') ||
+          item.containsKey('item_condition_value'))
+        'condition_value': conditionValue,
+      if (item.containsKey('promo_display_name') ||
+          item.containsKey('item_promo_display_name'))
+        'promo_display_name': promoDisplayName,
     };
   }
 

@@ -10,6 +10,7 @@ import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
 import 'package:listmate/views/promotion_group_editor_page.dart';
+import 'package:listmate/services/promotion_display_name_service.dart';
 
 class HistoryDetailPage extends StatefulWidget {
   final int historyId;
@@ -306,6 +307,40 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     if (mounted) setState(() {});
   }
 
+  String? _singleItemPromoSubtitle(Map<String, dynamic> item) {
+    final pr = item['promotion'];
+    final int promoFlag = pr is int
+        ? pr
+        : pr is num
+            ? pr.toInt()
+            : int.tryParse(pr?.toString() ?? '') ?? 0;
+    if (promoFlag == 1) return null;
+
+    final raw = item['item_promo_id'] ?? item['promo_id'];
+    if (raw == null) return null;
+    final int? pid = raw is int
+        ? (raw > 0 ? raw : null)
+        : raw is num
+            ? (raw.toInt() > 0 ? raw.toInt() : null)
+            : int.tryParse(raw.toString());
+    if (pid == null || pid <= 0) return null;
+
+    final stored = (item['item_promo_display_name'] ?? item['promo_display_name'])
+            ?.toString()
+            .trim() ??
+        '';
+    if (stored.isNotEmpty) return stored;
+
+    final cv =
+        (item['item_condition_value'] ?? item['condition_value'])?.toString() ??
+            '';
+    return PromotionDisplayNameService.forPromoLine(
+      promoId: pid,
+      conditionValue: cv,
+      catalogPromoName: null,
+    );
+  }
+
   Widget _buildHistoryItemCard(Map<String, dynamic> item) {
     final name = item['name'] ?? "ไม่มีชื่อสินค้า";
     final quantity = (item['quantity'] as num?)?.toInt() ?? 0;
@@ -314,6 +349,15 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     final hasPromo = (item['promotion'] as int?) == 1;
     final int itemId = item['item_id'];
     final String promo_group_name = item['promo_group_name'] ?? 'โปรโมชัน';
+    final String groupDisplay =
+        (item['promo_group_display_name'] as String?)?.trim() ?? '';
+    final String promoLabel =
+        groupDisplay.isNotEmpty
+            ? groupDisplay
+            : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
+                ? (item['promo_type'] as String).trim()
+                : 'โปรโมชัน');
+    final String? singlePromoLine = _singleItemPromoSubtitle(item);
     final bool isCheckedOut = (item['is_checked_out'] as int?) == 1;
 
     return ExpansionTile(
@@ -323,14 +367,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
         children: [
           Checkbox(
             value: isCheckedOut,
-            onChanged:
-                isCheckedOut
-                    ? null // ถ้าติ๊กแล้ว(ล็อค)
-                    : (bool? newValue) {
-                      // ถ้ายังไม่ติ๊ก กดได้
-                      _toggleCheckout(itemId, isCheckedOut);
-                    },
             activeColor: Colors.grey[300],
+            onChanged: (bool? newValue) {
+              _toggleCheckout(itemId, isCheckedOut);
+            },
           ),
           CircleAvatar(
             radius: 22,
@@ -365,10 +405,23 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      '*1 แถม 1 ($promo_group_name)',
+                      '$promoLabel ($promo_group_name)',
                       style: GoogleFonts.kanit(
                         fontSize: 13,
-                        color: isCheckedOut ? Colors.grey[600] : Colors.red,
+                        color: isCheckedOut ? Colors.grey[600] : const Color.fromRGBO(140,82,255,1),
+                        decoration:
+                            isCheckedOut ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                  ),
+                if (!hasPromo && singlePromoLine != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      singlePromoLine,
+                      style: GoogleFonts.kanit(
+                        fontSize: 13,
+                        color: isCheckedOut ? Colors.grey[600] : const Color.fromRGBO(140,82,255,1),
                         decoration:
                             isCheckedOut ? TextDecoration.lineThrough : null,
                       ),
@@ -640,6 +693,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
             activeIcon: Icons.close,
             backgroundColor: const Color(0xFF65558F),
             foregroundColor: Colors.white,
+            activeBackgroundColor: Colors.grey,
             buttonSize: const Size(56.0, 56.0),
             overlayColor: Colors.black,
             overlayOpacity: 0.4,
@@ -647,10 +701,15 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
             children: [
               SpeedDialChild(
                 child: const Icon(Icons.add),
+                label: 'เพิ่มสินค้าใหม่',
+                labelStyle: GoogleFonts.kanit(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF65558F),
+                ),
+                labelBackgroundColor: Colors.white,
                 backgroundColor: const Color(0xFF65558F),
                 foregroundColor: Colors.white,
-                label: 'เพิ่มสินค้าใหม่',
-                labelStyle: GoogleFonts.kanit(),
                 onTap: () async {
                   final result = await showModalBottomSheet<bool>(
                     context: context,
@@ -667,16 +726,16 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                 },
               ),
               SpeedDialChild(
-                child: Image.asset(
-                  'assets/images/discount.png',
-                  width: 24,
-                  height: 24,
-                  color: Colors.white,
+                child: const Icon(Icons.discount),
+                label: 'โปรโมชัน',
+                labelStyle: GoogleFonts.kanit(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF65558F),
                 ),
+                labelBackgroundColor: Colors.white,
                 backgroundColor: const Color(0xFF65558F),
                 foregroundColor: Colors.white,
-                label: 'Promotion',
-                labelStyle: GoogleFonts.kanit(),
                 onTap: () async {
                   final result = await Navigator.push(
                     context,
