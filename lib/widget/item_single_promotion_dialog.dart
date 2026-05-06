@@ -9,7 +9,7 @@ import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/widget/voice.dart';
 
 bool _isBillReceiptPromoTypeId(int promoTypeId) =>
-    promoTypeId == 50 || promoTypeId == 4;
+    promoTypeId == 4;
 bool _isPromotionType10To50(int promoTypeId) =>
     promoTypeId >= 10 && promoTypeId <= 50;
 
