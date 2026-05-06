@@ -23,15 +23,13 @@ class PromotionDisplayNameService {
         final d = decoded?.discount ?? raw;
         if (d.isNotEmpty) return 'ลดเหลือ $d บาท';
         break;
-      case 103:
+      case 1101:
         final d = decoded?.discount;
-        if (d != null && d.isNotEmpty) return 'ลด $d%';
+        if (d != null && d.isNotEmpty) {
+          final u = decoded?.discountUnit == 'บาท' ? 'บาท' : '%';
+          return 'ลด $d $u';
+        }
         break;
-      case 104:
-        final d = decoded?.discount;
-        if (d != null && d.isNotEmpty) return 'ลด $d บาท';
-        break;
-      case 105:
       case 106:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
@@ -39,6 +37,18 @@ class PromotionDisplayNameService {
           final u = decoded.discountUnit == 'บาท' ? 'บาท' : '%';
           final condU = promoId == 106 ? 'ชิ้น' : (decoded.conditionUnit == 'บาท' ? 'บาท' : 'ชิ้น');
           return 'ลด ${decoded.discount}$u เมื่อซื้อครบ ${decoded.condition} $condU';
+        }
+        break;
+      case 1102:
+      case 2101:
+      case 1103:
+      case 2102:
+        if (decoded != null &&
+            (decoded.discount ?? '').isNotEmpty &&
+            (decoded.condition ?? '').isNotEmpty) {
+          final u = decoded.discountUnit == 'บาท' ? 'บาท' : '%';
+          final condU = (promoId == 1102 || promoId == 2101) ? 'ชิ้น' : 'บาท';
+          return 'ซื้อครบ ${decoded.condition} $condU ลด ${decoded.discount}$u';
         }
         break;
       case 200:

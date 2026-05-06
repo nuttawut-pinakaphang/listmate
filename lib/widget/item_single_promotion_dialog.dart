@@ -14,7 +14,10 @@ bool _isPromotionType10To50(int promoTypeId) => promoTypeId >= 10 && promoTypeId
 bool _isNewSingleCatalogPromo(int promoId) => promoId >= 1000 && promoId <= 1999;
 
 bool _excludedCatalogPromoForItemSingle(int promoId) =>
-    promoId == 204 || (promoId >= 501 && !_isNewSingleCatalogPromo(promoId));
+    promoId == 103 ||
+    promoId == 104 ||
+    promoId == 204 ||
+    (promoId >= 501 && !_isNewSingleCatalogPromo(promoId));
 
 List<Map<String, dynamic>> _filterTypesForItemSingle(
   List<Map<String, dynamic>> types,
@@ -217,14 +220,20 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
     _promoFreeController.clear();
     _stepUpController.clear();
 
-    if (promoId == 103 || promoId == 502 || promoId == 504) {
+    if (promoId == 502 ||
+        promoId == 504) {
       _selectedDiscountUnit = '%';
-    } else if (promoId == 104 ||
-        promoId == 106 ||
+    } else if (promoId == 1102 ||
+        promoId == 1103 ||
+        promoId == 2101 ||
+        promoId == 2102) {
+      _selectedDiscountUnit = 'บาท';
+    } else if (promoId == 106 ||
         promoId == 202 ||
         promoId == 203 ||
         promoId == 501 ||
-        promoId == 503) {
+        promoId == 503 ||
+        promoId == 1101) {
       _selectedDiscountUnit = 'บาท';
     }
   }
@@ -362,9 +371,12 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
       _selectedCatalogPromoId = promoId;
       _selectedCatalogName = name;
       _clearPromoFields();
-      if (promoId == 103) {
-        _selectedDiscountUnit = '%';
-      } else if (promoId == 104) {
+      if (promoId == 1101) {
+        _selectedDiscountUnit = 'บาท';
+      } else if (promoId == 1102 ||
+          promoId == 1103 ||
+          promoId == 2101 ||
+          promoId == 2102) {
         _selectedDiscountUnit = 'บาท';
       }
     });

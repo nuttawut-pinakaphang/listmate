@@ -43,20 +43,24 @@ PromotionResult _calculatePromotionByPromoId(
         items,
         conditionValue: conditionValue,
       );
-    case 103:
-      return _calculatePercentageDiscount(
+    case 1101:
+      return _calculateFlexibleDiscount(
         items,
         conditionValue: conditionValue,
       );
-    case 104:
-      return _calculateAmountDiscount(
+    case 1102:
+    case 2101:
+      return _calculateConditionalThresholdDiscountWithRequiredUnit(
         items,
         conditionValue: conditionValue,
+        requiredThresholdUnit: 'unit',
       );
-    case 105:
-      return _calculateConditionalThresholdDiscount(
+    case 1103:
+    case 2102:
+      return _calculateConditionalThresholdDiscountWithRequiredUnit(
         items,
         conditionValue: conditionValue,
+        requiredThresholdUnit: 'bath',
       );
     case 106:
       return _calculatePriceWhenThresholdMet(
@@ -617,7 +621,33 @@ PromotionResult _calculateAmountDiscount(
   );
 }
 
-// 105 ลดราคาสินค้าเมื่อซื้อครบเงื่อนไขจำนวน/ราคา
+// 1101 ลดราคา (%/บาท)
+PromotionResult _calculateFlexibleDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final parsed = _parseTypedDiscountCondition(conditionValue);
+  if (parsed == null) return _noDiscountResultFromCart(items);
+  if (parsed.unit != 'pct' && parsed.unit != 'bath') {
+    return _noDiscountResultFromCart(items);
+  }
+  if (parsed.unit == 'pct' && parsed.value > 100) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  return _calculatePerItemDiscount(
+    items,
+    discountForItem: (item) {
+      if (parsed.unit == 'pct') {
+        return item.price * item.quantity * (parsed.value / 100);
+      }
+      final discountPerUnit = min<double>(parsed.value, item.price);
+      return discountPerUnit * item.quantity;
+    },
+  );
+}
+
+// ลดราคาสินค้าเมื่อซื้อครบเงื่อนไขจำนวน/ราคา
 PromotionResult _calculateConditionalThresholdDiscount(
   List<CartItem> items, {
   required String? conditionValue,
@@ -657,6 +687,22 @@ PromotionResult _calculateConditionalThresholdDiscount(
             ),
           ]
         : [],
+  );
+}
+
+PromotionResult _calculateConditionalThresholdDiscountWithRequiredUnit(
+  List<CartItem> items, {
+  required String? conditionValue,
+  required String requiredThresholdUnit,
+}) {
+  final condition = _parseThresholdDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit != requiredThresholdUnit) {
+    return _noDiscountResultFromCart(items);
+  }
+  return _calculateConditionalThresholdDiscount(
+    items,
+    conditionValue: conditionValue,
   );
 }
 

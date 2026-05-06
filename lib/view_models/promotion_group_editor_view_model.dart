@@ -435,23 +435,36 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidPriceOverrideCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 103 &&
-        !_isValidTypedDiscountCondition(
+    if (selectedCatalogPromoId == 1101 &&
+        !_isValidFlexibleTypedDiscountCondition(normalizedCondition)) {
+      return incompleteResult;
+    }
+    if (selectedCatalogPromoId == 1102 &&
+        !_isValidThresholdDiscountConditionWithRequiredUnit(
           normalizedCondition,
-          requiredUnit: 'pct',
-          maxValue: 100,
+          requiredThresholdUnit: 'unit',
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 104 &&
-        !_isValidTypedDiscountCondition(
+    if (selectedCatalogPromoId == 1103 &&
+        !_isValidThresholdDiscountConditionWithRequiredUnit(
           normalizedCondition,
-          requiredUnit: 'bath',
+          requiredThresholdUnit: 'bath',
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 105 &&
-        !_isValidThresholdDiscountCondition(normalizedCondition)) {
+    if (selectedCatalogPromoId == 2101 &&
+        !_isValidThresholdDiscountConditionWithRequiredUnit(
+          normalizedCondition,
+          requiredThresholdUnit: 'unit',
+        )) {
+      return incompleteResult;
+    }
+    if (selectedCatalogPromoId == 2102 &&
+        !_isValidThresholdDiscountConditionWithRequiredUnit(
+          normalizedCondition,
+          requiredThresholdUnit: 'bath',
+        )) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 202 &&
@@ -611,6 +624,32 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (discountUnit != 'pct' && discountUnit != 'bath') return false;
     if (thresholdUnit != 'unit' && thresholdUnit != 'bath') return false;
     if (discountUnit == 'pct' && discountValue > 100) return false;
+    return true;
+  }
+
+  bool _isValidThresholdDiscountConditionWithRequiredUnit(
+    String? raw, {
+    required String requiredThresholdUnit,
+  }) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 4) return false;
+    if (!_isValidThresholdDiscountCondition(text)) return false;
+    final thresholdUnit = parts[3].trim().toLowerCase();
+    return thresholdUnit == requiredThresholdUnit;
+  }
+
+  bool _isValidFlexibleTypedDiscountCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 2) return false;
+    final value = double.tryParse(parts[0].trim());
+    final unit = parts[1].trim().toLowerCase();
+    if (value == null || value <= 0) return false;
+    if (unit != 'bath' && unit != 'pct') return false;
+    if (unit == 'pct' && value > 100) return false;
     return true;
   }
 

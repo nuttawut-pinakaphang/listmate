@@ -386,14 +386,20 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _promoFreeController.clear();
     _stepUpController.clear();
 
-    if (promoId == 103 || promoId == 502 || promoId == 504) {
+    if (promoId == 502 ||
+        promoId == 504) {
       _selectedDiscountUnit = '%';
-    } else if (promoId == 104 ||
-        promoId == 106 ||
+    } else if (promoId == 1102 ||
+        promoId == 1103 ||
+        promoId == 2101 ||
+        promoId == 2102) {
+      _selectedDiscountUnit = 'บาท';
+    } else if (promoId == 106 ||
         promoId == 202 ||
         promoId == 203 ||
         promoId == 501 ||
-        promoId == 503) {
+        promoId == 503 ||
+        promoId == 1101) {
       _selectedDiscountUnit = 'บาท';
     }
   }
@@ -1907,7 +1913,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _promoBuyController.clear();
                                     _promoFreeController.clear();
                                   }
-                                  if (newValue != 105 &&
+                                  if (newValue != 1102 &&
+                                      newValue != 1103 &&
+                                      newValue != 2101 &&
+                                      newValue != 2102 &&
                                       newValue != 106 &&
                                       newValue != 203 &&
                                       newValue != 301 &&
@@ -1926,17 +1935,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _stepUpController.clear();
                                   }
                                   if (newValue != 102 &&
-                                      newValue != 103 &&
-                                      newValue != 104) {
+                                      newValue != 1101) {
                                     _promoDiscountController.clear();
                                   }
-                                  if (newValue == 103) {
-                                    _selectedDiscountUnit = '%';
-                                  } else if (newValue == 104) {
-                                    _selectedDiscountUnit = 'บาท';
-                                  } else if (newValue == 105) {
-                                    _selectedDiscountUnit ??= '%';
-                                    _selectedConditionUnit ??= 'ชิ้น';
+                                  if (newValue == 1101) {
+                                    _selectedDiscountUnit ??= 'บาท';
+                                  } else if (newValue == 1102 ||
+                                      newValue == 1103 ||
+                                      newValue == 2101 ||
+                                      newValue == 2102) {
+                                    _selectedDiscountUnit ??= 'บาท';
                                   } else if (newValue == 106) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit ??= 'ชิ้น';
@@ -1961,9 +1969,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   if (newValue == 201 ||
                                       newValue == 202 ||
                                       newValue == 102 ||
-                                      newValue == 103 ||
-                                      newValue == 104 ||
-                                      newValue == 105 ||
+                                      newValue == 1101 ||
+                                      newValue == 1102 ||
+                                      newValue == 1103 ||
+                                      newValue == 2101 ||
+                                      newValue == 2102 ||
                                       newValue == 203 ||
                                       newValue == 301 ||
                                       newValue == 302 ||
