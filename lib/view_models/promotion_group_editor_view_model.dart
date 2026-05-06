@@ -56,7 +56,9 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> availablePromotions = [];
   String existingConditionValue = '';
 
-  PromotionConditionDraft? decodeExistingConditionDraft({required int promoId}) {
+  PromotionConditionDraft? decodeExistingConditionDraft({
+    required int promoId,
+  }) {
     final raw = existingConditionValue.trim();
     if (raw.isEmpty) return null;
     return PromotionConditionCodecService.decode(promoId: promoId, raw: raw);
@@ -66,7 +68,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required int promoId,
     required PromotionConditionDraft draft,
   }) {
-    return PromotionConditionCodecService.encode(promoId: promoId, draft: draft);
+    return PromotionConditionCodecService.encode(
+      promoId: promoId,
+      draft: draft,
+    );
   }
 
   void initialize({
@@ -145,14 +150,12 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     final promotions = await _promotionRepository.getPromotionsByTypeId(
       promoTypeId,
     );
-    availablePromotions = promotions
-        .where((p) {
-          final promoId = p['promo_id'] as int? ?? 0;
-          final isLegacyGroupPromo = promoId >= 500 && promoId <= 999;
-          final isNewGroupPromo = promoId >= 2000 && promoId <= 3999;
-          return isLegacyGroupPromo || isNewGroupPromo;
-        })
-        .toList();
+    availablePromotions = promotions.where((p) {
+      final promoId = p['promo_id'] as int? ?? 0;
+      final isLegacyGroupPromo = promoId >= 500 && promoId <= 999;
+      final isNewGroupPromo = promoId >= 2000 && promoId <= 3999;
+      return isLegacyGroupPromo || isNewGroupPromo;
+    }).toList();
   }
 
   int? _findPromoTypeIdByName(String typeName) {
@@ -192,9 +195,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   }
 
   void updateInputLockState() {
-    final typeOk =
-        !isGroupNameEmpty &&
-        selectedPromoTypeId != null;
+    final typeOk = !isGroupNameEmpty && selectedPromoTypeId != null;
     final promoOk =
         availablePromotions.isEmpty || selectedCatalogPromoId != null;
     isInputUnlocked = typeOk && promoOk;
@@ -218,7 +219,9 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         listId: listId,
       );
     }
-    itemsInGroup = itemsFromDb.map((item) => Map<String, dynamic>.from(item)).toList();
+    itemsInGroup = itemsFromDb
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
     isLoading = false;
     notifyListeners();
   }
@@ -272,7 +275,9 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       final promo = _promotionFlag(item['promotion']);
       final mappedGroupId = (item['promo_group_id'] ?? '').toString();
       // Allow selecting items that are non-promo, or already in this group.
-      if (promo == 0 || mappedGroupId.isEmpty || mappedGroupId == promoGroupId) {
+      if (promo == 0 ||
+          mappedGroupId.isEmpty ||
+          mappedGroupId == promoGroupId) {
         result.add(item);
       }
     }
@@ -338,7 +343,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required int? historyId,
   }) async {
     if (isHistoryMode) {
-      return _itemRepository.itemExistsWithBarcodeInHistory(barcode, historyId!);
+      return _itemRepository.itemExistsWithBarcodeInHistory(
+        barcode,
+        historyId!,
+      );
     }
     return _itemRepository.itemExistsWithBarcodeInTitle(barcode, listId);
   }
@@ -421,8 +429,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (selectedPromoTypeName == null || selectedPromoTypeName.trim().isEmpty) {
       return incompleteResult;
     }
-    if (availablePromotions.isNotEmpty &&
-        selectedCatalogPromoId == null) {
+    if (availablePromotions.isNotEmpty && selectedCatalogPromoId == null) {
       return incompleteResult;
     }
     final normalizedCondition = conditionValue?.trim();
@@ -431,7 +438,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         return incompleteResult;
       }
     }
-    if (selectedCatalogPromoId == 102 &&
+    if (selectedCatalogPromoId == 1201 &&
         !_isValidPriceOverrideCondition(normalizedCondition)) {
       return incompleteResult;
     }
@@ -507,29 +514,36 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidMemberDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 501 &&
+    if (selectedCatalogPromoId == 3401 &&
         !_isValidGroupAmountDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 502 &&
+    if (selectedCatalogPromoId == 3402 &&
         !_isValidGroupPercentDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 503 &&
-        !_isValidGroupAmountWhenThresholdCondition(normalizedCondition)) {
+    if (selectedCatalogPromoId == 3403 &&
+        !_isValidBillFlexibleWhenThresholdCondition(
+          normalizedCondition,
+          requiredThresholdUnit: 'bath',
+        )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 504 &&
-        !_isValidGroupPercentWhenThresholdCondition(normalizedCondition)) {
+    if (selectedCatalogPromoId == 3404 &&
+        !_isValidBillFlexibleWhenThresholdCondition(
+          normalizedCondition,
+          requiredThresholdUnit: 'unit',
+        )) {
       return incompleteResult;
     }
     bool isDuplicate;
     if (isHistoryMode) {
-      isDuplicate = await _promotionRepository.checkDuplicatePromoGroupNameInHistory(
-        groupName,
-        historyId!,
-        promoGroupId,
-      );
+      isDuplicate = await _promotionRepository
+          .checkDuplicatePromoGroupNameInHistory(
+            groupName,
+            historyId!,
+            promoGroupId,
+          );
     } else {
       isDuplicate = await _promotionRepository.checkDuplicatePromoGroupName(
         groupName,
@@ -872,4 +886,33 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     return true;
   }
 
+  bool _isValidBillFlexibleWhenThresholdCondition(
+    String? raw, {
+    required String requiredThresholdUnit,
+  }) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 4 && parts.length != 5) return false;
+
+    final discount = double.tryParse(parts[0].trim());
+    final discountUnit = parts[1].trim().toLowerCase();
+    final threshold = double.tryParse(parts[2].trim());
+    final thresholdUnit = parts[3].trim().toLowerCase();
+    if (discount == null || discount <= 0) return false;
+    if (threshold == null || threshold <= 0) return false;
+    if (discountUnit != 'bath' && discountUnit != 'pct') return false;
+    if (thresholdUnit != requiredThresholdUnit) return false;
+    if (discountUnit == 'pct' && discount > 100) return false;
+
+    if (discountUnit == 'pct') {
+      if (parts.length != 5) return false;
+      final maxCap = double.tryParse(parts[4].trim());
+      if (maxCap == null || maxCap <= 0) return false;
+    } else if (parts.length != 4) {
+      return false;
+    }
+
+    return true;
+  }
 }

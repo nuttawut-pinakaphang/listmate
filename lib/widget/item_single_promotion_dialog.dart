@@ -8,10 +8,13 @@ import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/widget/voice.dart';
 
-bool _isBillReceiptPromoTypeId(int promoTypeId) => promoTypeId == 50 || promoTypeId == 4;
-bool _isPromotionType10To50(int promoTypeId) => promoTypeId >= 10 && promoTypeId <= 50;
+bool _isBillReceiptPromoTypeId(int promoTypeId) =>
+    promoTypeId == 50 || promoTypeId == 4;
+bool _isPromotionType10To50(int promoTypeId) =>
+    promoTypeId >= 10 && promoTypeId <= 50;
 
-bool _isNewSingleCatalogPromo(int promoId) => promoId >= 1000 && promoId <= 1999;
+bool _isNewSingleCatalogPromo(int promoId) =>
+    promoId >= 1000 && promoId <= 1999;
 
 bool _excludedCatalogPromoForItemSingle(int promoId) =>
     promoId == 103 ||
@@ -21,19 +24,15 @@ bool _excludedCatalogPromoForItemSingle(int promoId) =>
 
 List<Map<String, dynamic>> _filterTypesForItemSingle(
   List<Map<String, dynamic>> types,
-) =>
-    types
-        .where((t) => !_isBillReceiptPromoTypeId(t['promo_type_id'] as int))
-        .toList();
+) => types
+    .where((t) => !_isBillReceiptPromoTypeId(t['promo_type_id'] as int))
+    .toList();
 
 List<Map<String, dynamic>> _filterPromosForItemSingle(
   List<Map<String, dynamic>> promos,
-) =>
-    promos
-        .where(
-          (p) => !_excludedCatalogPromoForItemSingle(p['promo_id'] as int),
-        )
-        .toList();
+) => promos
+    .where((p) => !_excludedCatalogPromoForItemSingle(p['promo_id'] as int))
+    .toList();
 
 // (โปรเซต 204)
 Future<ItemSinglePromoResult?> showItemSinglePromotionDialog(
@@ -140,13 +139,15 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
     );
     if (draft == null) return;
     if (draft.discount != null) _promoDiscountController.text = draft.discount!;
-    if (draft.condition != null) _promoConditionController.text = draft.condition!;
+    if (draft.condition != null)
+      _promoConditionController.text = draft.condition!;
     if (draft.maxCap != null) _promoMaxCapController.text = draft.maxCap!;
     if (draft.buy != null) _promoBuyController.text = draft.buy!;
     if (draft.free != null) _promoFreeController.text = draft.free!;
     if (draft.stepUp != null) _stepUpController.text = draft.stepUp!;
     if (draft.discountUnit != null) _selectedDiscountUnit = draft.discountUnit;
-    if (draft.conditionUnit != null) _selectedConditionUnit = draft.conditionUnit;
+    if (draft.conditionUnit != null)
+      _selectedConditionUnit = draft.conditionUnit;
   }
 
   @override
@@ -220,8 +221,7 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
     _promoFreeController.clear();
     _stepUpController.clear();
 
-    if (promoId == 502 ||
-        promoId == 504) {
+    if (promoId == 3402) {
       _selectedDiscountUnit = '%';
     } else if (promoId == 1102 ||
         promoId == 1103 ||
@@ -231,8 +231,9 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
     } else if (promoId == 106 ||
         promoId == 202 ||
         promoId == 203 ||
-        promoId == 501 ||
-        promoId == 503 ||
+        promoId == 3401 ||
+        promoId == 3403 ||
+        promoId == 3404 ||
         promoId == 1101) {
       _selectedDiscountUnit = 'บาท';
     }
@@ -378,6 +379,10 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
           promoId == 2101 ||
           promoId == 2102) {
         _selectedDiscountUnit = 'บาท';
+      } else if (promoId == 3402) {
+        _selectedDiscountUnit = '%';
+      } else if (promoId == 3401 || promoId == 3403 || promoId == 3404) {
+        _selectedDiscountUnit = 'บาท';
       }
     });
   }
@@ -395,7 +400,10 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
       discountUnit: _selectedDiscountUnit,
       conditionUnit: _selectedConditionUnit,
     );
-    return PromotionConditionCodecService.encode(promoId: promoId, draft: draft);
+    return PromotionConditionCodecService.encode(
+      promoId: promoId,
+      draft: draft,
+    );
   }
 
   void _submit() {
@@ -420,8 +428,9 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
       ItemSinglePromoResult(
         promoId: pid,
         conditionValue: encoded,
-        catalogPromoName:
-            _selectedCatalogName.isEmpty ? null : _selectedCatalogName,
+        catalogPromoName: _selectedCatalogName.isEmpty
+            ? null
+            : _selectedCatalogName,
       ),
     );
   }
@@ -502,7 +511,8 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
                               child: Text(
                                 label,
                                 style: GoogleFonts.kanit(
-                                  color: _selectedPromoTypeId != null &&
+                                  color:
+                                      _selectedPromoTypeId != null &&
                                           _isPromotionType10To50(
                                             _selectedPromoTypeId!,
                                           )

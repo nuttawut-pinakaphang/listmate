@@ -75,11 +75,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _viewModel.availablePromotions;
   bool get _isHistoryMode => _viewModel.isHistoryMode;
   bool get _isLoading => _viewModel.isLoading;
-  bool get _isBillLevelPromo501To504 =>
-      _selectedCatalogPromoId == 501 ||
-      _selectedCatalogPromoId == 502 ||
-      _selectedCatalogPromoId == 503 ||
-      _selectedCatalogPromoId == 504;
+  bool get _isBillLevelPromo =>
+      _selectedCatalogPromoId == 3401 ||
+      _selectedCatalogPromoId == 3402 ||
+      _selectedCatalogPromoId == 3403 ||
+      _selectedCatalogPromoId == 3404;
   bool get _isSpecialSetPromo204 => _selectedCatalogPromoId == 204;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
@@ -261,7 +261,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       final decoded = jsonDecode(text);
       if (decoded is Map<String, dynamic>) {
         final dynamic setPriceRaw = decoded['setPrice'];
-        if (setPriceRaw is num && setPriceRaw > 0) return setPriceRaw.toDouble();
+        if (setPriceRaw is num && setPriceRaw > 0)
+          return setPriceRaw.toDouble();
         if (setPriceRaw is String) {
           final parsed = double.tryParse(setPriceRaw.trim());
           if (parsed != null && parsed > 0) return parsed;
@@ -386,8 +387,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _promoFreeController.clear();
     _stepUpController.clear();
 
-    if (promoId == 502 ||
-        promoId == 504) {
+    if (promoId == 3402) {
       _selectedDiscountUnit = '%';
     } else if (promoId == 1102 ||
         promoId == 1103 ||
@@ -397,8 +397,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     } else if (promoId == 106 ||
         promoId == 202 ||
         promoId == 203 ||
-        promoId == 501 ||
-        promoId == 503 ||
+        promoId == 3401 ||
+        promoId == 3403 ||
+        promoId == 3404 ||
         promoId == 1101) {
       _selectedDiscountUnit = 'บาท';
     }
@@ -689,9 +690,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       } catch (e, st) {
         log('deleteItem failed: $e', stackTrace: st);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('ลบสินค้าไม่สำเร็จ: $e')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('ลบสินค้าไม่สำเร็จ: $e')));
         }
         return;
       }
@@ -837,7 +838,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     );
     if (!mounted) return;
 
-    final selectedIds = <dynamic>{for (final item in _itemsInGroup) item['item_id']};
+    final selectedIds = <dynamic>{
+      for (final item in _itemsInGroup) item['item_id'],
+    };
     final result = await showModalBottomSheet<List<Map<String, dynamic>>>(
       context: context,
       isScrollControlled: true,
@@ -1006,19 +1009,17 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   final templateItem = await _viewModel
                                       .findLatestItemTemplateByBarcode(barcode);
                                   if (!mounted) return;
-                                  setDialogState(
-                                    () {
-                                      _barcodeController.text = barcode;
-                                      if (templateItem != null) {
-                                        _nameController.text =
-                                            (templateItem['name'] ?? '')
-                                                .toString();
-                                        _priceController.text =
-                                            (templateItem['price'] ?? '')
-                                                .toString();
-                                      }
-                                    },
-                                  );
+                                  setDialogState(() {
+                                    _barcodeController.text = barcode;
+                                    if (templateItem != null) {
+                                      _nameController.text =
+                                          (templateItem['name'] ?? '')
+                                              .toString();
+                                      _priceController.text =
+                                          (templateItem['price'] ?? '')
+                                              .toString();
+                                    }
+                                  });
                                 }
                               },
                               style: ElevatedButton.styleFrom(
@@ -1696,7 +1697,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       discountUnit: _selectedDiscountUnit,
       conditionUnit: _selectedConditionUnit,
     );
-    return _viewModel.buildConditionValueForSave(promoId: promoId, draft: draft);
+    return _viewModel.buildConditionValueForSave(
+      promoId: promoId,
+      draft: draft,
+    );
   }
 
   Future<bool> _handleWillPop() async {
@@ -1894,7 +1898,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             child: Text(
                               label,
                               style: GoogleFonts.kanit(
-                                color: _selectedPromoTypeId != null &&
+                                color:
+                                    _selectedPromoTypeId != null &&
                                         _selectedPromoTypeId! >= 10 &&
                                         _selectedPromoTypeId! <= 50
                                     ? Colors.red
@@ -1923,19 +1928,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 303 &&
                                       newValue != 401 &&
                                       newValue != 402 &&
-                                      newValue != 502 &&
-                                      newValue != 503 &&
-                                      newValue != 504) {
+                                      newValue != 3403 &&
+                                      newValue != 3404) {
                                     _promoConditionController.clear();
                                   }
-                                  if (newValue != 504) {
+                                  if (newValue != 3402 &&
+                                      newValue != 3403 &&
+                                      newValue != 3404) {
                                     _promoMaxCapController.clear();
                                   }
                                   if (newValue != 205) {
                                     _stepUpController.clear();
                                   }
-                                  if (newValue != 102 &&
-                                      newValue != 1101) {
+                                  if (newValue != 1201 && newValue != 1101) {
                                     _promoDiscountController.clear();
                                   }
                                   if (newValue == 1101) {
@@ -1957,18 +1962,20 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _selectedConditionUnit ??= 'ชิ้น';
                                   } else if (newValue == 402) {
                                     _selectedDiscountUnit ??= '%';
-                                  } else if (newValue == 502) {
+                                  } else if (newValue == 3402) {
                                     _selectedDiscountUnit = '%';
-                                  } else if (newValue == 501 ||
-                                      newValue == 503) {
+                                  } else if (newValue == 3401 ||
+                                      newValue == 3403 ||
+                                      newValue == 3404) {
                                     _selectedDiscountUnit = 'บาท';
-                                  } else if (newValue == 504) {
-                                    _selectedDiscountUnit = '%';
+                                  } else if (newValue == 3403) {
                                     _selectedConditionUnit = 'บาท';
+                                  } else if (newValue == 3404) {
+                                    _selectedConditionUnit = 'ชิ้น';
                                   }
                                   if (newValue == 201 ||
                                       newValue == 202 ||
-                                      newValue == 102 ||
+                                      newValue == 1201 ||
                                       newValue == 1101 ||
                                       newValue == 1102 ||
                                       newValue == 1103 ||
@@ -1980,10 +1987,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 303 ||
                                       newValue == 401 ||
                                       newValue == 402 ||
-                                      newValue == 501 ||
-                                      newValue == 502 ||
-                                      newValue == 503 ||
-                                      newValue == 504 ||
+                                      newValue == 3401 ||
+                                      newValue == 3402 ||
+                                      newValue == 3403 ||
+                                      newValue == 3404 ||
                                       newValue == 205 ||
                                       newValue == 106) {
                                     _hydrateConditionFieldsFromExistingGroup();
@@ -2034,7 +2041,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 ),
               ),
               if (_isSpecialSetPromo204) _buildSetItemsSection(),
-              if (!_isBillLevelPromo501To504) ...[
+              if (!_isBillLevelPromo) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16.0,
@@ -2110,7 +2117,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   onSelected: (value) {
                                     if (value == 'edit') {
                                       if (item['barcode'] != null &&
-                                          item['barcode'].toString().isNotEmpty) {
+                                          item['barcode']
+                                              .toString()
+                                              .isNotEmpty) {
                                         _showAddItemDialog(itemToEdit: item);
                                       } else {
                                         _showNoBarcodeDialog(itemToEdit: item);
@@ -2159,7 +2168,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
             ],
           ),
         ),
-        floatingActionButton: _isBillLevelPromo501To504
+        floatingActionButton: _isBillLevelPromo
             ? null
             : Padding(
                 padding: const EdgeInsets.only(bottom: 60.0),
@@ -2180,9 +2189,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       foregroundColor: Colors.white,
                       label: 'เพิ่มสินค้าใหม่',
                       labelStyle: GoogleFonts.kanit(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF65558F),
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF65558F),
                       ),
                       onTap: _handleScanActionTap,
                     ),
@@ -2192,9 +2201,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       foregroundColor: Colors.white,
                       label: 'เลือกสินค้าที่มีอยู่',
                       labelStyle: GoogleFonts.kanit(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF65558F),
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF65558F),
                       ),
                       onTap: _handlePickExistingItemsTap,
                     ),

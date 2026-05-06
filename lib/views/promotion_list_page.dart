@@ -44,16 +44,15 @@ class _PromotionListPageState extends State<PromotionListPage> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder:
-            (context) => PromotionGroupEditorPage(
-              listId: widget.listId,
-              listName: widget.listName,
-              isEditing: isEditing,
-              editGroupId: isEditing ? groupData['promo_group_id'] : null,
-              editGroupName: isEditing ? groupData['name'] : null,
-              editGroupType: isEditing ? groupData['type'] : null,
-              historyId: widget.historyId,
-            ),
+        builder: (context) => PromotionGroupEditorPage(
+          listId: widget.listId,
+          listName: widget.listName,
+          isEditing: isEditing,
+          editGroupId: isEditing ? groupData['promo_group_id'] : null,
+          editGroupName: isEditing ? groupData['name'] : null,
+          editGroupType: isEditing ? groupData['type'] : null,
+          historyId: widget.historyId,
+        ),
       ),
     );
 
@@ -65,25 +64,32 @@ class _PromotionListPageState extends State<PromotionListPage> {
   Future<void> _deleteGroup(String groupId, String groupName) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: Center(child: Text('ลบกลุ่มโปรโมชัน', style: GoogleFonts.kanit(fontSize: 22,fontWeight: FontWeight.bold))),
-            content: Text(
-              'คุณต้องการลบกลุ่ม "$groupName" ใช่หรือไม่?\nสินค้าทั้งหมดในกลุ่มนี้จะถูกลบไปด้วย',
-              style: GoogleFonts.kanit(),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18,)),
-              ),
-              TextButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text('ลบ', style: GoogleFonts.kanit(color: Colors.white,fontSize: 18,)),
-              ),
-            ],
+      builder: (ctx) => AlertDialog(
+        title: Center(
+          child: Text(
+            'ลบกลุ่มโปรโมชัน',
+            style: GoogleFonts.kanit(fontSize: 22, fontWeight: FontWeight.bold),
           ),
+        ),
+        content: Text(
+          'คุณต้องการลบกลุ่ม "$groupName" ใช่หรือไม่?\nสินค้าทั้งหมดในกลุ่มนี้จะถูกลบไปด้วย',
+          style: GoogleFonts.kanit(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
+          ),
+          TextButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'ลบ',
+              style: GoogleFonts.kanit(color: Colors.white, fontSize: 18),
+            ),
+          ),
+        ],
+      ),
     );
 
     if (confirm == true) {
@@ -101,39 +107,42 @@ class _PromotionListPageState extends State<PromotionListPage> {
       child: AnimatedBuilder(
         animation: _viewModel,
         builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          title: Text(
-            'โปรโมชัน',
-            style: GoogleFonts.kanit(fontWeight: FontWeight.bold,fontSize: 20),
+          appBar: AppBar(
+            title: Text(
+              'โปรโมชัน',
+              style: GoogleFonts.kanit(
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+              ),
+            ),
+            backgroundColor: const Color(0xFF65558F),
+            foregroundColor: Colors.white,
           ),
-          backgroundColor: const Color(0xFF65558F),
-          foregroundColor: Colors.white,
-        ),
-        body:
-            _viewModel.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _viewModel.promotionGroups.isEmpty
-                ? Center(
+          body: _viewModel.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _viewModel.promotionGroups.isEmpty
+              ? Center(
                   child: Text(
                     'ไม่มีกลุ่มสินค้าโปรโมชัน\nกด [+] เพื่อเพิ่มกลุ่มสินค้าใหม่',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.kanit(fontSize: 18, color: Colors.grey),
                   ),
                 )
-                : ListView.builder(
+              : ListView.builder(
                   padding: const EdgeInsets.all(8.0),
                   itemCount: _viewModel.promotionGroups.length,
                   itemBuilder: (context, index) {
                     final group = _viewModel.promotionGroups[index];
                     final String groupName = group['name'] ?? 'ไม่มีชื่อกลุ่ม';
                     final String groupType = group['promo_name'] ?? 'N/A';
-                    final int itemCount = (group['item_count'] as num?)?.toInt() ?? 0;
+                    final int itemCount =
+                        (group['item_count'] as num?)?.toInt() ?? 0;
                     final int? promoId = (group['promo_id'] as num?)?.toInt();
                     final bool isCategoryFive =
-                        promoId == 501 ||
-                        promoId == 502 ||
-                        promoId == 503 ||
-                        promoId == 504;
+                        promoId == 3401 ||
+                        promoId == 3402 ||
+                        promoId == 3403 ||
+                        promoId == 3404;
                     final bool hasNoItems = itemCount == 0 && !isCategoryFive;
 
                     return Card(
@@ -180,11 +189,10 @@ class _PromotionListPageState extends State<PromotionListPage> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed:
-                                  () => _deleteGroup(
-                                    group['promo_group_id'],
-                                    groupName,
-                                  ),
+                              onPressed: () => _deleteGroup(
+                                group['promo_group_id'],
+                                groupName,
+                              ),
                             ),
                           ],
                         ),
@@ -193,18 +201,18 @@ class _PromotionListPageState extends State<PromotionListPage> {
                     );
                   },
                 ),
-        floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 60.0), //ปรับความสูงปุ่ม
-          child: FloatingActionButton(
-            shape: CircleBorder(),
-            heroTag: 'add_promo_group',
-            backgroundColor: const Color(0xFF65558F),
-            foregroundColor: Colors.white,
-            child: const Icon(Icons.add),
-            onPressed: () => _navigateToEditor(null),
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.only(bottom: 60.0), //ปรับความสูงปุ่ม
+            child: FloatingActionButton(
+              shape: CircleBorder(),
+              heroTag: 'add_promo_group',
+              backgroundColor: const Color(0xFF65558F),
+              foregroundColor: Colors.white,
+              child: const Icon(Icons.add),
+              onPressed: () => _navigateToEditor(null),
+            ),
           ),
         ),
-      ),
       ),
     );
   }
