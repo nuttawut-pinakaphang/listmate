@@ -1856,7 +1856,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           child: Text(
                             name,
                             style: GoogleFonts.kanit(
-                              color: (id >= 10 && id <= 50) ? Colors.red : null,
+                              color: (id >= 10 && id <= 40) ? Colors.red : null,
                             ),
                           ),
                         );
@@ -1901,7 +1901,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                 color:
                                     _selectedPromoTypeId != null &&
                                         _selectedPromoTypeId! >= 10 &&
-                                        _selectedPromoTypeId! <= 50
+                                        _selectedPromoTypeId! <= 40
                                     ? Colors.red
                                     : null,
                               ),
@@ -1937,7 +1937,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 3404) {
                                     _promoMaxCapController.clear();
                                   }
-                                  if (newValue != 205) {
+                                  if (newValue != 1202 && newValue != 2201) {
                                     _stepUpController.clear();
                                   }
                                   if (newValue != 1201 && newValue != 1101) {
@@ -1991,7 +1991,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 3402 ||
                                       newValue == 3403 ||
                                       newValue == 3404 ||
-                                      newValue == 205 ||
+                                      newValue == 1202 ||
+                                      newValue == 2201 ||
                                       newValue == 106) {
                                     _hydrateConditionFieldsFromExistingGroup();
                                   }

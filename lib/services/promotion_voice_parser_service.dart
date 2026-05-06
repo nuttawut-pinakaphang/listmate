@@ -127,12 +127,18 @@ class PromotionVoiceParserService {
         final freeQty = _extractFreeQuantityFromSpeech(normalizedText);
         if (freeQty == null) return null;
         return {'discount': freeQty};
-      case 205:
+      case 1202:
         final parsed205 = _extractNextItemSpecialPriceFromSpeech(
           normalizedText,
         );
         if (parsed205 == null) return null;
         return parsed205;
+      case 2201:
+        final parsed2201 = _extractNextItemSpecialPriceFromSpeech(
+          normalizedText,
+        );
+        if (parsed2201 == null) return null;
+        return parsed2201;
       case 301:
         final parsed301 = _extractTradeInSpecialPriceFromSpeech(normalizedText);
         if (parsed301 == null) return null;
@@ -200,9 +206,12 @@ class PromotionVoiceParserService {
     final wantsFreeQty303 =
         promoId == 303 &&
         (normalizedText.contains('รับฟรี') || normalizedText.contains('รับฟร'));
-    final wantsStepUp = promoId == 205 && normalizedText.contains('ชิ้นที่');
+    final wantsStepUp =
+        (promoId == 1202 || promoId == 2201) &&
+        normalizedText.contains('ชิ้นที่');
     final wantsStepUpPrice =
-        promoId == 205 && normalizedText.contains('ในราคา');
+        (promoId == 1202 || promoId == 2201) &&
+        normalizedText.contains('ในราคา');
     final wantsPrice =
         (promoId == 301 || promoId == 203) && normalizedText.contains('ราคา');
     final wantsQuantity = promoId == 301 && normalizedText.contains('จำนวน');
@@ -323,11 +332,11 @@ class PromotionVoiceParserService {
       }
     }
 
-    if (wantsStepUp && promoId == 205) {
+    if (wantsStepUp && (promoId == 1202 || promoId == 2201)) {
       result['stepUp'] = numbers.first;
     }
 
-    if (wantsStepUpPrice && promoId == 205) {
+    if (wantsStepUpPrice && (promoId == 1202 || promoId == 2201)) {
       result['discount'] = pickValue();
       result['discountUnit'] = 'บาท';
     }

@@ -80,7 +80,7 @@ class PromotionConditionCodecService {
       );
     }
 
-    if (promoId == 205) {
+    if (promoId == 1202 || promoId == 2201) {
       final parts = text.split(':');
       if (parts.length != 2) return null;
       final nth = int.tryParse(parts[0].trim());
@@ -285,7 +285,7 @@ class PromotionConditionCodecService {
       if (thresholdValue == null || thresholdValue <= 0) return null;
       return '$targetPriceRaw:bath:$thresholdRaw:unit';
     }
-    if (promoId == 205) {
+    if (promoId == 1202 || promoId == 2201) {
       final nthRaw = (draft.stepUp ?? '').trim();
       final specialPriceRaw = (draft.discount ?? '').trim();
       final nth = int.tryParse(nthRaw);

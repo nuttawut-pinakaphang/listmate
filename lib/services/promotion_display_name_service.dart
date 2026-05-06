@@ -17,8 +17,6 @@ class PromotionDisplayNameService {
     );
 
     switch (promoId) {
-      case 101:
-        return 'ป้ายเหลือง/ป้ายแดง';
       case 1201:
         final s = decoded?.discount ?? raw;
         if (s.isNotEmpty) return 'ลดเหลือ $s บาท';
@@ -53,7 +51,8 @@ class PromotionDisplayNameService {
           return 'ซื้อครบ ${decoded.condition} $condU ลด ${decoded.discount}$u';
         }
         break;
-      case 200:
+      case 1300:
+      case 2300:
         return '1 แถม 1';
       case 201:
         if (decoded != null &&
@@ -78,7 +77,8 @@ class PromotionDisplayNameService {
         final s204 = _displayNameFor204Set(raw);
         if (s204 != null) return s204;
         break;
-      case 205:
+      case 1202:
+      case 2201:
         if (decoded != null &&
             (decoded.stepUp ?? '').isNotEmpty &&
             (decoded.discount ?? '').isNotEmpty) {

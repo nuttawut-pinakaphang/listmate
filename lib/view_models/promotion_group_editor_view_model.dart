@@ -152,10 +152,30 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     );
     availablePromotions = promotions.where((p) {
       final promoId = p['promo_id'] as int? ?? 0;
+      final rowTypeId = p['promo_type_id'] as int? ?? promoTypeId;
+
+      // type 4 = group only
+      if (rowTypeId == 4) return true;
+
+      // type 10-40 = ใช้ได้ทั้งเดี่ยวและกลุ่ม
+      if (rowTypeId >= 10 && rowTypeId <= 40) return true;
+
+      // type 1-3 = แยกเดี่ยว/กลุ่มด้วยเลขหลักแรกของ promo_id
+      if (rowTypeId >= 1 && rowTypeId <= 3) {
+        return _firstDigitOfPromoId(promoId) == 2;
+      }
+
+      // fallback เดิม
       final isLegacyGroupPromo = promoId >= 500 && promoId <= 999;
       final isNewGroupPromo = promoId >= 2000 && promoId <= 3999;
       return isLegacyGroupPromo || isNewGroupPromo;
     }).toList();
+  }
+
+  int _firstDigitOfPromoId(int promoId) {
+    final text = promoId.abs().toString();
+    if (text.isEmpty) return 0;
+    return int.tryParse(text[0]) ?? 0;
   }
 
   int? _findPromoTypeIdByName(String typeName) {
@@ -486,7 +506,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidSpecialSetCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 205 &&
+    if ((selectedCatalogPromoId == 1202 || selectedCatalogPromoId == 2201) &&
         !_isValidNextItemSpecialPriceCondition(normalizedCondition)) {
       return incompleteResult;
     }

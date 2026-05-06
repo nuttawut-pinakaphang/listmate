@@ -53,7 +53,8 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isMultiBundleDiscount =>
       promoId == 203; //ราคาพิเศษเมื่อซื้อหลายชิ้น
   bool get _isSpecialSetPrice => promoId == 204; //ราคาพิเศษเมื่อเป็นเซต Demo
-  bool get _isNextItemSpecialPrice => promoId == 205; //ชิ้นถัดไปในราคาพิเศษ
+  bool get _isNextItemSpecialPrice =>
+      promoId == 1202 || promoId == 2201; //ชิ้นถัดไปในราคาพิเศษ
   bool get _isTradeInSpecialPrice =>
       promoId == 301; //สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
   bool get _isTradeInFreeNoCondition =>
@@ -68,7 +69,8 @@ class PromotionFieldsSection extends StatelessWidget {
       promoId == 3403; //ซื้อครบบาท ลดบาท/%
   bool get _isBillFlexibleWhenQtyThreshold =>
       promoId == 3404; //ซื้อครบชิ้น ลดบาท/%
-  bool get _shouldHideMicForPromo => promoId == 101 || promoId == 200;
+  bool get _shouldHideMicForPromo =>
+      promoId == 1300 || promoId == 2300; //ซื้อ 1 แถม 1
 
   @override
   Widget build(BuildContext context) {
@@ -714,7 +716,8 @@ class PromotionFieldsSection extends StatelessWidget {
       case 204:
         hintText = 'ราคา 299 บาท';
         break;
-      case 205:
+      case 1202:
+      case 2201:
         hintText = 'ชิ้นที่ 2 ในราคา 1 บาท\n*สามารถพูดทีละส่วนได้';
         break;
       case 301:

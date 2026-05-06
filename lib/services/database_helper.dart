@@ -196,10 +196,22 @@ class DBHelper {
   Future<void> _seedSamplePromotionTypesAndPromotions(Database db) async {
     const typeRows = <List<Object>>[
       [10, 'ส่วนลดราคาสินค้า', 'โปรโมชันลดราคาที่ตัวสินค้าโดยตรง'],
-      [20, 'โปรโมชันจับคู่และของแถม', 'โปรโมชันที่ต้องซื้อตามจำนวนหรือจับคู่ เช่น 1 แถม 1, ซื้อหลายชิ้นถูกกว่า, ชิ้นที่ 2 ราคาพิเศษ หรือแถมของ'],
-      [30, 'โปรโมชันแลกซื้อ', 'สิทธิ์ซื้อสินค้าในราคาพิเศษ เมื่อมียอดซื้อสินค้าครบตามที่กำหนด'],
-      [40, 'โปรโมชันเฉพาะสมาชิก', 'สิทธิพิเศษสำหรับสมาชิกร้านค้า รวมถึงสิทธิ์จากพาร์ทเนอร์'],
-      [50, 'ลดทั้งใบเสร็จ', 'โปรโมชันลดราคาทั้งใบเสร็จ'],
+      [
+        20,
+        'โปรโมชันจับคู่และของแถม',
+        'โปรโมชันที่ต้องซื้อตามจำนวนหรือจับคู่ เช่น 1 แถม 1, ซื้อหลายชิ้นถูกกว่า, ชิ้นที่ 2 ราคาพิเศษ หรือแถมของ',
+      ],
+      [
+        30,
+        'โปรโมชันแลกซื้อ',
+        'สิทธิ์ซื้อสินค้าในราคาพิเศษ เมื่อมียอดซื้อสินค้าครบตามที่กำหนด',
+      ],
+      [
+        40,
+        'โปรโมชันเฉพาะสมาชิก',
+        'สิทธิพิเศษสำหรับสมาชิกร้านค้า รวมถึงสิทธิ์จากพาร์ทเนอร์',
+      ],
+      //[50, 'ลดทั้งใบเสร็จ', 'โปรโมชันลดราคาทั้งใบเสร็จ'],
 
       //ใหม่
       [1, 'ลดราคา', 'โปรโมชันลดราคา'],
@@ -221,15 +233,15 @@ class DBHelper {
       //[104, 'ลดราคาเป็นจำนวนเงิน', '-', 10],
       //[105, 'ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข', '-', 10],
       [106, 'ลดตามป้ายเมื่อซื้อครบเงื่อนไข', '-', 10],
-      [200, 'ซื้อ 1 แถม 1', '-', 20],
+      //[200, 'ซื้อ 1 แถม 1', '-', 20],
       [201, 'ซื้อแถม', '-', 20],
       [202, 'ซื้อคู่ถูกกว่า', '-', 20],
       [203, 'ราคาพิเศษเมื่อซื้อครบจำนวน', '-', 20],
       [204, 'ราคาพิเศษเมื่อเป็นเซต', '-', 20],
-      [205, 'ชิ้นถัดไปในราคาพิเศษ', '-', 20],
-      [301, 'สิทธิ์แลกซื้อสินค้าในราคาพิเศษ', '-',30],
-      [302, 'แลกซื้อฟรีแบบไม่มีเงื่อนไข', '-',30],
-      [303, 'แลกซื้อฟรีเมื่อซื้อครบเงื่อนไข', '-',30],
+      //[205, 'ชิ้นถัดไปในราคาพิเศษ', '-', 20],
+      [301, 'สิทธิ์แลกซื้อสินค้าในราคาพิเศษ', '-', 30],
+      [302, 'แลกซื้อฟรีแบบไม่มีเงื่อนไข', '-', 30],
+      [303, 'แลกซื้อฟรีเมื่อซื้อครบเงื่อนไข', '-', 30],
       [401, 'ราคาพิเศษสำหรับสมาชิก', '-', 40],
       [402, 'ลดราคาสินค้าสำหรับสมาชิก', '-', 40],
       //[501, 'ลดราคาเป็นจำนวนเงิน', '-', 50],
@@ -239,36 +251,37 @@ class DBHelper {
 
       //ใหม่
       // เดี่ยว - ลดราคา
-      [1101, 'ลดราคา', '-', 1], 
-      [1102, 'ลดราคาเมื่อซื้อครบจำนวน', '-', 1], 
-      [1103, 'ลดราคาเมื่อซื้อครบมูลค่า', '-', 1], 
+      [1101, 'ลดราคา', '-', 1],
+      [1102, 'ลดราคาเมื่อซื้อครบจำนวน', '-', 1],
+      [1103, 'ลดราคาเมื่อซื้อครบมูลค่า', '-', 1],
       // เดี่ยว - ราคาพิเศษ
-      [1201, 'ราคาพิเศษ', '-', 2], 
-      [1202, 'ชิ้นที่ถัดไปราคาพิเศษ', '-', 2], //
+      [1201, 'ราคาพิเศษ', '-', 2],
+      [1202, 'ชิ้นที่ถัดไปราคาพิเศษ', '-', 2],
       [1203, 'ซื้อครบจำนวนแล้วได้ราคาพิเศษ', '-', 2], //
       [1204, 'ซื้อครบมูลค่าแล้วได้ราคาพิเศษ', '-', 2], //
       // เดี่ยว - ซื้อแถม
-      [1300, 'ซื้อ 1 แถม 1', '-', 3], //
+      [1300, 'ซื้อ 1 แถม 1', '-', 3],
       [1301, 'ซื้อครบจำนวนแถมสินค้า', '-', 3], //
       [1302, 'ซื้อครบมูลค่าแถมสินค้า', '-', 3], //
       // กลุ่ม - ลดราคา
-      [2101, 'ลดราคาเมื่อซื้อครบจำนวน', '-', 1], 
-      [2102, 'ลดราคาเมื่อซื้อครบมูลค่า', '-', 1], 
+      [2101, 'ลดราคาเมื่อซื้อครบจำนวน', '-', 1],
+      [2102, 'ลดราคาเมื่อซื้อครบมูลค่า', '-', 1],
       // กลุ่ม - ราคาพิเศษ
-      [2201, 'ซื้อครบจำนวนแล้วได้ราคาพิเศษ', '-', 2], //
-      [2202, 'ซื้อครบมูลค่าแล้วได้ราคาพิเศษ', '-', 2], //
-      [2203, 'ซื้อเป็นเซตราคาพิเศษ', '-', 2], //
+      [2201, 'ชิ้นที่ถัดไปราคาพิเศษ', '-', 2],//
+      [2202, 'ซื้อครบจำนวนแล้วได้ราคาพิเศษ', '-', 2], //
+      [2203, 'ซื้อครบมูลค่าแล้วได้ราคาพิเศษ', '-', 2], //
+      [2204, 'ซื้อเป็นเซตราคาพิเศษ', '-', 2], //
       // กลุ่ม - ซื้อแถม
-      [2300, 'ซื้อ 1 แถม 1', '-', 3], //
+      [2300, 'ซื้อ 1 แถม 1', '-', 3],
       [2301, 'ซื้อครบจำนวนแถมสินค้า', '-', 3], //
       [2302, 'ซื้อครบมูลค่าแถมสินค้า', '-', 3], //
       [2303, 'ซื้อสินค้า A แถมสินค้า B', '-', 3], //
       [2304, 'ซื้อคละครบจำนวนแถมสินค้า', '-', 3], //
       // ทั้งบิล
-      [3401, 'ลดทั้งบิล (บาท)', '-', 4], 
-      [3402, 'ลดทั้งบิล (%)', '-', 4], 
-      [3403, 'ลดทั้งบิลเมื่อซื้อครบมูลค่า', '-', 4], 
-      [3404, 'ลดทั้งบิลเมื่อซื้อครบจำนวน', '-', 4], 
+      [3401, 'ลดทั้งบิล (บาท)', '-', 4],
+      [3402, 'ลดทั้งบิล (%)', '-', 4],
+      [3403, 'ลดทั้งบิลเมื่อซื้อครบมูลค่า', '-', 4],
+      [3404, 'ลดทั้งบิลเมื่อซื้อครบจำนวน', '-', 4],
     ];
     for (final r in promoRows) {
       await db.rawInsert(
@@ -349,8 +362,7 @@ class DBHelper {
     final typeNameToId = <String, int>{};
     final existingTypes = await db.query('Promotion_Types');
     for (final r in existingTypes) {
-      typeNameToId[r['promo_type_name'] as String] =
-          r['promo_type_id'] as int;
+      typeNameToId[r['promo_type_name'] as String] = r['promo_type_id'] as int;
     }
     for (final tn in typeNames) {
       if (typeNameToId.containsKey(tn)) continue;
@@ -426,11 +438,10 @@ class DBHelper {
       final pgid = it['promo_group_id'] as String?;
       if (pgid == null || pgid.isEmpty) continue;
       if (!knownGroupIds.contains(pgid)) continue;
-      await db.insert(
-        'Item_Promotion_Mapping',
-        {'item_id': it['item_id'], 'promo_group_id': pgid},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('Item_Promotion_Mapping', {
+        'item_id': it['item_id'],
+        'promo_group_id': pgid,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     for (final d in discounts) {
@@ -462,7 +473,6 @@ class DBHelper {
         "ALTER TABLE Promotion_Groups ADD COLUMN condition_value TEXT NOT NULL DEFAULT ''",
       );
     }
-
   }
 
   Future<void> _migrateToV9(Database db) async {
@@ -493,8 +503,9 @@ class DBHelper {
   Map<String, dynamic> _stripItemToBaseColumns(Map<String, dynamic> item) {
     // รองรับทั้ง map จากฟอร์ม (promo_id/condition_value/...) และแถวที่ hydrate แล้ว
     // (item_promo_id/item_condition_value/item_promo_display_name)
-    final promoId =
-        item.containsKey('promo_id') ? item['promo_id'] : item['item_promo_id'];
+    final promoId = item.containsKey('promo_id')
+        ? item['promo_id']
+        : item['item_promo_id'];
     final conditionValue = item.containsKey('condition_value')
         ? item['condition_value']
         : item['item_condition_value'];
@@ -519,10 +530,7 @@ class DBHelper {
     };
   }
 
-  Future<int> _getPromoTypeIdByName(
-    DatabaseExecutor ex,
-    String name,
-  ) async {
+  Future<int> _getPromoTypeIdByName(DatabaseExecutor ex, String name) async {
     final rows = await ex.query(
       'Promotion_Types',
       columns: ['promo_type_id'],
@@ -534,19 +542,13 @@ class DBHelper {
     throw StateError('Unknown promotion type: $name');
   }
 
-  String _promotionDescriptionForSave(
-    String type,
-    String? catalogPromoLabel,
-  ) {
+  String _promotionDescriptionForSave(String type, String? catalogPromoLabel) {
     final label = catalogPromoLabel?.trim();
     if (label == null || label.isEmpty) return type;
     return '$type | $label';
   }
 
-  String _promotionNameForSave(
-    String fallbackName,
-    String? catalogPromoLabel,
-  ) {
+  String _promotionNameForSave(String fallbackName, String? catalogPromoLabel) {
     final label = catalogPromoLabel?.trim();
     if (label == null || label.isEmpty) return fallbackName;
     return label;
@@ -560,7 +562,8 @@ class DBHelper {
     LEFT JOIN Promotion_Types pt ON pt.promo_type_id = pr.promo_type_id
   ''';
 
-  static const String _sqlItemsHydratedSelect = '''
+  static const String _sqlItemsHydratedSelect =
+      '''
     SELECT
       i.item_id,
       i.title_id,
@@ -686,11 +689,10 @@ class DBHelper {
   }) async {
     final db = await database;
     if (promotion == 1 && promoGroup != null && promoGroup.isNotEmpty) {
-      await db.insert(
-        'Item_Promotion_Mapping',
-        {'item_id': itemId, 'promo_group_id': promoGroup},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('Item_Promotion_Mapping', {
+        'item_id': itemId,
+        'promo_group_id': promoGroup,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       return 1;
     }
     await db.delete(
@@ -812,7 +814,9 @@ class DBHelper {
     return r.first['promo_id'] as int?;
   }
 
-  Future<Map<String, dynamic>?> getPromotionGroupById(String promoGroupId) async {
+  Future<Map<String, dynamic>?> getPromotionGroupById(
+    String promoGroupId,
+  ) async {
     final db = await database;
     final rows = await db.query(
       'Promotion_Groups',
@@ -956,7 +960,6 @@ class DBHelper {
         where: 'promo_group_id = ?',
         whereArgs: [promoGroupId],
       );
-
     });
   }
 
@@ -990,14 +993,11 @@ class DBHelper {
         subWhere = ' AND i.title_id = ? AND i.history_id IS NULL';
         subArgs = [promoGroupId, titleId];
       }
-      final toRemove = await txn.rawQuery(
-        '''
+      final toRemove = await txn.rawQuery('''
         SELECT i.item_id FROM Items i
         INNER JOIN Item_Promotion_Mapping m ON m.item_id = i.item_id
         WHERE m.promo_group_id = ? $subWhere
-        ''',
-        subArgs,
-      );
+        ''', subArgs);
 
       final existingItemIds = <int>{
         for (final r in toRemove)
@@ -1009,7 +1009,9 @@ class DBHelper {
             _itemIdFromDynamic(item['item_id'])!,
       };
 
-      final itemIdsToUnmap = existingItemIds.difference(incomingExistingItemIds);
+      final itemIdsToUnmap = existingItemIds.difference(
+        incomingExistingItemIds,
+      );
       for (final itemId in itemIdsToUnmap) {
         await txn.delete(
           'Item_Promotion_Mapping',
@@ -1040,18 +1042,18 @@ class DBHelper {
           mappedItemId = await txn.insert('Items', ins);
         }
 
-        await txn.insert(
-          'Item_Promotion_Mapping',
-          {'item_id': mappedItemId, 'promo_group_id': promoGroupId},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        await txn.insert('Item_Promotion_Mapping', {
+          'item_id': mappedItemId,
+          'promo_group_id': promoGroupId,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
 
       await txn.update(
         'Promotion_Groups',
         {
           'promo_group_name': promoGroupName,
-          if (selectedCatalogPromoId != null) 'promo_id': selectedCatalogPromoId,
+          if (selectedCatalogPromoId != null)
+            'promo_id': selectedCatalogPromoId,
           if (conditionValue != null) 'condition_value': conditionValue,
         },
         where: 'promo_group_id = ?',
@@ -1125,18 +1127,16 @@ class DBHelper {
       for (final item in currentItems) {
         final gid = item['promo_group_id'] as String?;
         final hasPromo =
-            _intFromDb(item['promotion']) == 1 &&
-            gid != null &&
-            gid.isNotEmpty;
+            _intFromDb(item['promotion']) == 1 && gid != null && gid.isNotEmpty;
         final ins = _stripItemToBaseColumns(item);
         ins['title_id'] = titleId;
         ins['history_id'] = newHistoryId;
         final nid = await txn.insert('Items', ins);
         if (hasPromo) {
-          await txn.insert(
-            'Item_Promotion_Mapping',
-            {'item_id': nid, 'promo_group_id': gid},
-          );
+          await txn.insert('Item_Promotion_Mapping', {
+            'item_id': nid,
+            'promo_group_id': gid,
+          });
         }
       }
 
@@ -1312,10 +1312,10 @@ class DBHelper {
       'is_checked_out': 0,
     });
     if (promotion == 1) {
-      await db.insert(
-        'Item_Promotion_Mapping',
-        {'item_id': newId, 'promo_group_id': promoGroupId},
-      );
+      await db.insert('Item_Promotion_Mapping', {
+        'item_id': newId,
+        'promo_group_id': promoGroupId,
+      });
     }
     return newId;
   }
@@ -1328,13 +1328,16 @@ class DBHelper {
     copy.remove('promo_group_name');
     copy.remove('promo_type');
     copy.remove('title_Id'); // ชื่อคอลัมน์เก่าเท่านั้น — ห้ามลบ title_id
-    final id = await db.insert('Items', copy, conflictAlgorithm: ConflictAlgorithm.replace);
+    final id = await db.insert(
+      'Items',
+      copy,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
     if (promo == 1 && gid != null && gid.isNotEmpty) {
-      await db.insert(
-        'Item_Promotion_Mapping',
-        {'item_id': id, 'promo_group_id': gid},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('Item_Promotion_Mapping', {
+        'item_id': id,
+        'promo_group_id': gid,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
 
@@ -1382,11 +1385,10 @@ class DBHelper {
     final promo = _intFromDb(itemData['promotion']);
     final gid = itemData['promo_group_id'] as String?;
     if (promo == 1 && gid != null && gid.isNotEmpty) {
-      await db.insert(
-        'Item_Promotion_Mapping',
-        {'item_id': id, 'promo_group_id': gid},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('Item_Promotion_Mapping', {
+        'item_id': id,
+        'promo_group_id': gid,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
 
@@ -1428,10 +1430,10 @@ class DBHelper {
       copy.remove('promo_type');
       final id = await db.insert('Items', copy);
       if (promo == 1 && gid != null && gid.isNotEmpty) {
-        await db.insert(
-          'Item_Promotion_Mapping',
-          {'item_id': id, 'promo_group_id': gid},
-        );
+        await db.insert('Item_Promotion_Mapping', {
+          'item_id': id,
+          'promo_group_id': gid,
+        });
       }
       return id;
     }
@@ -1474,13 +1476,10 @@ class DBHelper {
       where += ' AND i.item_id != ?';
       args.add(excludeItemId);
     }
-    return db.rawQuery(
-      '''
+    return db.rawQuery('''
       $_sqlItemsHydratedSelect
       WHERE $where
-      ''',
-      args,
-    );
+      ''', args);
   }
 
   Future<int> deleteItemsByPromoGroup(String promoGroupId) async {
@@ -1698,8 +1697,7 @@ WHERE i.history_id = ? AND g.promo_group_name = ?
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       'Promotion_Groups',
-      where:
-          'promo_group_name = ? AND list_id = ? AND promo_group_id != ?',
+      where: 'promo_group_name = ? AND list_id = ? AND promo_group_id != ?',
       whereArgs: [groupName, listId, currentGroupId],
       limit: 1,
     );

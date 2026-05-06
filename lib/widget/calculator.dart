@@ -36,8 +36,6 @@ PromotionResult _calculatePromotionByPromoId(
   String? conditionValue,
 ) {
   switch (promoId) {
-    case 101: //ป้ายเหลือง/ป้ายแดง
-      return _noDiscountResultFromCart(items);
     case 1201:
       return _calculatePriceTagDiscount(items, conditionValue: conditionValue);
     case 1101:
@@ -61,7 +59,8 @@ PromotionResult _calculatePromotionByPromoId(
         items,
         conditionValue: conditionValue,
       );
-    case 200: // ซื้อ 1 แถม 1
+    case 1300: // ซื้อ 1 แถม 1 (เดี่ยว)
+    case 2300: // ซื้อ 1 แถม 1 (กลุ่ม)
       return _calculateBogoForGroup(items);
     case 201:
       return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
@@ -74,7 +73,8 @@ PromotionResult _calculatePromotionByPromoId(
       );
     case 204:
       return _calculateSpecialSetPrice(items, conditionValue: conditionValue);
-    case 205:
+    case 1202:
+    case 2201:
       return _calculateNextItemSpecialPrice(
         items,
         conditionValue: conditionValue,
@@ -761,7 +761,7 @@ PromotionResult _calculatePackPriceDiscount(
   );
 }
 
-// 205 ชิ้นที่ n ในราคาพิเศษ
+// 1202/2201 ชิ้นที่ n ในราคาพิเศษ
 PromotionResult _calculateNextItemSpecialPrice(
   List<CartItem> items, {
   required String? conditionValue,
@@ -1060,7 +1060,7 @@ List<double> _expandUnitPrices(List<CartItem> items) {
   return prices;
 }
 
-//200 ซื้อ 1 แถม 1
+// ซื้อ 1 แถม 1
 PromotionResult _calculateBogoForGroup(List<CartItem> items) {
   double totalBeforeDiscount = 0;
   int totalQuantity = 0; //จํานวนสินค้าทั้งหมด

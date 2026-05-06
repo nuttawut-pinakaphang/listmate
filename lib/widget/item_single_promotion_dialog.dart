@@ -8,19 +8,15 @@ import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/widget/voice.dart';
 
-bool _isBillReceiptPromoTypeId(int promoTypeId) =>
-    promoTypeId == 4;
-bool _isPromotionType10To50(int promoTypeId) =>
-    promoTypeId >= 10 && promoTypeId <= 50;
+bool _isBillReceiptPromoTypeId(int promoTypeId) => promoTypeId == 4;
+bool _isPromotionType10To40(int promoTypeId) =>
+    promoTypeId >= 10 && promoTypeId <= 40;
 
-bool _isNewSingleCatalogPromo(int promoId) =>
-    promoId >= 1000 && promoId <= 1999;
-
-bool _excludedCatalogPromoForItemSingle(int promoId) =>
-    promoId == 103 ||
-    promoId == 104 ||
-    promoId == 204 ||
-    (promoId >= 501 && !_isNewSingleCatalogPromo(promoId));
+int _firstDigitOfPromoId(int promoId) {
+  final text = promoId.abs().toString();
+  if (text.isEmpty) return 0;
+  return int.tryParse(text[0]) ?? 0;
+}
 
 List<Map<String, dynamic>> _filterTypesForItemSingle(
   List<Map<String, dynamic>> types,
@@ -30,9 +26,27 @@ List<Map<String, dynamic>> _filterTypesForItemSingle(
 
 List<Map<String, dynamic>> _filterPromosForItemSingle(
   List<Map<String, dynamic>> promos,
-) => promos
-    .where((p) => !_excludedCatalogPromoForItemSingle(p['promo_id'] as int))
-    .toList();
+) => promos.where((p) {
+  final promoId = p['promo_id'] as int? ?? 0;
+  final promoTypeId = p['promo_type_id'] as int? ?? 0;
+
+  // type 4 = group only
+  if (promoTypeId == 4) return false;
+
+  // type 10-40 = ใช้ได้ทั้งเดี่ยวและกลุ่ม
+  if (promoTypeId >= 10 && promoTypeId <= 40) return true;
+
+  // type 1-3 = แยกเดี่ยว/กลุ่มด้วยเลขหลักแรกของ promo_id
+  if (promoTypeId >= 1 && promoTypeId <= 3) {
+    return _firstDigitOfPromoId(promoId) == 1;
+  }
+
+  // fallback เดิม
+  final isSingleByRange =
+      (promoId >= 100 && promoId <= 499) ||
+      (promoId >= 1000 && promoId <= 1999);
+  return isSingleByRange;
+}).toList();
 
 // (โปรเซต 204)
 Future<ItemSinglePromoResult?> showItemSinglePromotionDialog(
@@ -482,7 +496,7 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
                             child: Text(
                               name,
                               style: GoogleFonts.kanit(
-                                color: _isPromotionType10To50(id)
+                                color: _isPromotionType10To40(id)
                                     ? Colors.red
                                     : null,
                               ),
@@ -513,7 +527,7 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
                                 style: GoogleFonts.kanit(
                                   color:
                                       _selectedPromoTypeId != null &&
-                                          _isPromotionType10To50(
+                                          _isPromotionType10To40(
                                             _selectedPromoTypeId!,
                                           )
                                       ? Colors.red
