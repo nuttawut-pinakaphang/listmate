@@ -54,8 +54,15 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
         requiredThresholdUnit: 'bath',
       );
-    case 106:
+    case 1203:
+    case 2202:
       return _calculatePriceWhenThresholdMet(
+        items,
+        conditionValue: conditionValue,
+      );
+    case 1204:
+    case 2203:
+      return _calculateSpecialPriceWhenAmountThreshold(
         items,
         conditionValue: conditionValue,
       );
@@ -66,11 +73,6 @@ PromotionResult _calculatePromotionByPromoId(
       return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
     case 202:
       return _calculatePairSpecialPrice(items, conditionValue: conditionValue);
-    case 203:
-      return _calculateMultiBundleSpecialPrice(
-        items,
-        conditionValue: conditionValue,
-      );
     case 204:
       return _calculateSpecialSetPrice(items, conditionValue: conditionValue);
     case 1202:
@@ -623,7 +625,7 @@ PromotionResult _calculateConditionalThresholdDiscountWithRequiredUnit(
   );
 }
 
-// 106 ลดเหลือราคาเป้าหมาย เมื่อซื้อครบเงื่อนไขชิ้น/บาท
+// 1203/2202 ลดเหลือราคาเป้าหมาย เมื่อซื้อครบเงื่อนไขชิ้น
 PromotionResult _calculatePriceWhenThresholdMet(
   List<CartItem> items, {
   required String? conditionValue,
@@ -637,6 +639,64 @@ PromotionResult _calculatePriceWhenThresholdMet(
   return _calculatePackPriceDiscount(items, condition: condition);
 }
 
+PromotionResult _calculatePriceWhenThresholdMetWithRequiredUnit(
+  List<CartItem> items, {
+  required String? conditionValue,
+  required String requiredThresholdUnit,
+}) {
+  final condition = _parseThresholdDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit != requiredThresholdUnit) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  return _calculatePackPriceDiscount(items, condition: condition);
+}
+
+// 1204/2203 ซื้อครบยอดเงิน X บาท ลดเหลือ Y บาท (คิดได้หลายรอบตามยอดรวม)
+PromotionResult _calculateSpecialPriceWhenAmountThreshold(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseThresholdDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit != 'bath')
+    return _noDiscountResultFromCart(items);
+  if (condition.thresholdValue <= 0) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+
+  final hitCount = (totalBeforeDiscount / condition.thresholdValue).floor();
+  if (hitCount <= 0) return _noDiscountResultFromCart(items);
+
+  final normalQualifiedTotal = condition.thresholdValue * hitCount;
+  final promoQualifiedTotal = condition.discountValue * hitCount;
+  final rawDiscount = normalQualifiedTotal - promoQualifiedTotal;
+  final totalDiscount = min<double>(
+    max<double>(0.0, rawDiscount),
+    totalBeforeDiscount,
+  );
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: totalDiscount > 0
+        ? [
+            DiscountDetail(
+              name: 'ส่วนลดโปรโมชัน',
+              discountAmount: totalDiscount,
+            ),
+          ]
+        : [],
+  );
+}
+
 // 202 ซื้อครบคู่ จ่ายราคาแพ็กที่กำหนด
 PromotionResult _calculatePairSpecialPrice(
   List<CartItem> items, {
@@ -648,19 +708,6 @@ PromotionResult _calculatePairSpecialPrice(
   if (condition.thresholdUnit != 'unit')
     return _noDiscountResultFromCart(items);
   if (condition.thresholdValue != 2) return _noDiscountResultFromCart(items);
-  return _calculatePackPriceDiscount(items, condition: condition);
-}
-
-// 203 ซื้อหลายชิ้นครบ N จ่ายราคาแพ็กที่กำหนด
-PromotionResult _calculateMultiBundleSpecialPrice(
-  List<CartItem> items, {
-  required String? conditionValue,
-}) {
-  final condition = _parseThresholdDiscountCondition(conditionValue);
-  if (condition == null) return _noDiscountResultFromCart(items);
-  if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
-  if (condition.thresholdUnit != 'unit')
-    return _noDiscountResultFromCart(items);
   return _calculatePackPriceDiscount(items, condition: condition);
 }
 

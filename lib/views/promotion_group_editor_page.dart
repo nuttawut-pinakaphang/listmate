@@ -394,9 +394,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         promoId == 2101 ||
         promoId == 2102) {
       _selectedDiscountUnit = 'บาท';
-    } else if (promoId == 106 ||
+    } else if (promoId == 1203 ||
+        promoId == 1204 ||
+        promoId == 2202 ||
+        promoId == 2203 ||
         promoId == 202 ||
-        promoId == 203 ||
         promoId == 3401 ||
         promoId == 3403 ||
         promoId == 3404 ||
@@ -1856,7 +1858,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           child: Text(
                             name,
                             style: GoogleFonts.kanit(
-                              color: (id >= 10 && id <= 40) ? Colors.red : null,
+                              color: (id >= 20 && id <= 40) ? Colors.red : null,
                             ),
                           ),
                         );
@@ -1900,7 +1902,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               style: GoogleFonts.kanit(
                                 color:
                                     _selectedPromoTypeId != null &&
-                                        _selectedPromoTypeId! >= 10 &&
+                                        _selectedPromoTypeId! >= 20 &&
                                         _selectedPromoTypeId! <= 40
                                     ? Colors.red
                                     : null,
@@ -1922,8 +1924,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 1103 &&
                                       newValue != 2101 &&
                                       newValue != 2102 &&
-                                      newValue != 106 &&
-                                      newValue != 203 &&
+                                      newValue != 1203 &&
+                                      newValue != 1204 &&
+                                      newValue != 2202 &&
+                                      newValue != 2203 &&
                                       newValue != 301 &&
                                       newValue != 303 &&
                                       newValue != 401 &&
@@ -1950,14 +1954,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 2101 ||
                                       newValue == 2102) {
                                     _selectedDiscountUnit ??= 'บาท';
-                                  } else if (newValue == 106) {
-                                    _selectedDiscountUnit = 'บาท';
-                                    _selectedConditionUnit ??= 'ชิ้น';
-                                  } else if (newValue == 202) {
-                                    _selectedDiscountUnit = 'บาท';
-                                  } else if (newValue == 203) {
+                                  } else if (newValue == 1203 ||
+                                      newValue == 2202) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit = 'ชิ้น';
+                                  } else if (newValue == 1204 ||
+                                      newValue == 2203) {
+                                    _selectedDiscountUnit = 'บาท';
+                                    _selectedConditionUnit = 'บาท';
+                                  } else if (newValue == 202) {
+                                    _selectedDiscountUnit = 'บาท';
                                   } else if (newValue == 303) {
                                     _selectedConditionUnit ??= 'ชิ้น';
                                   } else if (newValue == 402) {
@@ -1981,7 +1987,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 1103 ||
                                       newValue == 2101 ||
                                       newValue == 2102 ||
-                                      newValue == 203 ||
+                                      newValue == 1203 ||
+                                      newValue == 1204 ||
+                                      newValue == 2202 ||
+                                      newValue == 2203 ||
                                       newValue == 301 ||
                                       newValue == 302 ||
                                       newValue == 303 ||
@@ -1992,8 +2001,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 3403 ||
                                       newValue == 3404 ||
                                       newValue == 1202 ||
-                                      newValue == 2201 ||
-                                      newValue == 106) {
+                                      newValue == 2201) {
                                     _hydrateConditionFieldsFromExistingGroup();
                                   }
                                 });

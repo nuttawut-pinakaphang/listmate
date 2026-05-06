@@ -39,8 +39,10 @@ class PromotionConditionCodecService {
       return PromotionConditionDraft(discount: numericPart, discountUnit: unit);
     }
 
-    if (promoId == 106 ||
-        promoId == 203 ||
+    if (promoId == 1203 ||
+        promoId == 1204 ||
+        promoId == 2202 ||
+        promoId == 2203 ||
         promoId == 1102 ||
         promoId == 1103 ||
         promoId == 2101 ||
@@ -61,9 +63,16 @@ class PromotionConditionCodecService {
         discount: parts[0].trim(),
         condition: parts[2].trim(),
         discountUnit: discountUnitToken == 'bath' ? 'บาท' : '%',
-        conditionUnit: (promoId == 106 || promoId == 1102 || promoId == 2101)
+        conditionUnit:
+            (promoId == 1203 ||
+                promoId == 2202 ||
+                promoId == 1102 ||
+                promoId == 2101)
             ? 'ชิ้น'
-            : ((promoId == 1103 || promoId == 2102)
+            : ((promoId == 1204 ||
+                      promoId == 2203 ||
+                      promoId == 1103 ||
+                      promoId == 2102)
                   ? 'บาท'
                   : (thresholdUnitToken == 'bath' ? 'บาท' : 'ชิ้น')),
       );
@@ -276,7 +285,7 @@ class PromotionConditionCodecService {
       if (targetPrice == null || targetPrice <= 0) return null;
       return '$targetPriceRaw:bath:2:unit';
     }
-    if (promoId == 203) {
+    if (promoId == 1203 || promoId == 2202) {
       final targetPriceRaw = (draft.discount ?? '').trim();
       final thresholdRaw = (draft.condition ?? '').trim();
       final targetPrice = double.tryParse(targetPriceRaw);
@@ -284,6 +293,15 @@ class PromotionConditionCodecService {
       if (targetPrice == null || targetPrice <= 0) return null;
       if (thresholdValue == null || thresholdValue <= 0) return null;
       return '$targetPriceRaw:bath:$thresholdRaw:unit';
+    }
+    if (promoId == 1204 || promoId == 2203) {
+      final targetPriceRaw = (draft.discount ?? '').trim();
+      final thresholdRaw = (draft.condition ?? '').trim();
+      final targetPrice = double.tryParse(targetPriceRaw);
+      final thresholdValue = double.tryParse(thresholdRaw);
+      if (targetPrice == null || targetPrice <= 0) return null;
+      if (thresholdValue == null || thresholdValue <= 0) return null;
+      return '$targetPriceRaw:bath:$thresholdRaw:bath';
     }
     if (promoId == 1202 || promoId == 2201) {
       final nthRaw = (draft.stepUp ?? '').trim();
@@ -293,15 +311,6 @@ class PromotionConditionCodecService {
       if (nth == null || nth <= 1) return null;
       if (specialPrice == null || specialPrice < 0) return null;
       return '$nthRaw:$specialPriceRaw';
-    }
-    if (promoId == 106) {
-      final targetPriceRaw = (draft.discount ?? '').trim();
-      final thresholdRaw = (draft.condition ?? '').trim();
-      final targetPrice = double.tryParse(targetPriceRaw);
-      final thresholdValue = double.tryParse(thresholdRaw);
-      if (targetPrice == null || targetPrice <= 0) return null;
-      if (thresholdValue == null || thresholdValue <= 0) return null;
-      return '$targetPriceRaw:bath:$thresholdRaw:unit';
     }
     if (promoId == 201) {
       final buyQty = int.tryParse((draft.buy ?? '').trim());

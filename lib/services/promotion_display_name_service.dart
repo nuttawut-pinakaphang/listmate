@@ -28,15 +28,15 @@ class PromotionDisplayNameService {
           return 'ลด $d $u';
         }
         break;
-      case 106:
+      case 1203:
+      case 2202:
+      case 1204:
+      case 2203:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
-          final u = decoded.discountUnit == 'บาท' ? 'บาท' : '%';
-          final condU = promoId == 106
-              ? 'ชิ้น'
-              : (decoded.conditionUnit == 'บาท' ? 'บาท' : 'ชิ้น');
-          return 'ลด ${decoded.discount}$u เมื่อซื้อครบ ${decoded.condition} $condU';
+          final condU = (promoId == 1203 || promoId == 2202) ? 'ชิ้น' : 'บาท';
+          return 'ซื้อครบ ${decoded.condition} $condU ลดเหลือ ${decoded.discount} บาท';
         }
         break;
       case 1102:
@@ -64,13 +64,6 @@ class PromotionDisplayNameService {
       case 202:
         if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
           return 'ซื้อคู่ ${decoded.discount} บาท';
-        }
-        break;
-      case 203:
-        if (decoded != null &&
-            (decoded.discount ?? '').isNotEmpty &&
-            (decoded.condition ?? '').isNotEmpty) {
-          return 'ราคา ${decoded.discount} บาท เมื่อซื้อครบ ${decoded.condition} ชิ้น';
         }
         break;
       case 204:

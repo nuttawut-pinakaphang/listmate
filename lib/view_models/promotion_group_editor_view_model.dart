@@ -157,8 +157,8 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       // type 4 = group only
       if (rowTypeId == 4) return true;
 
-      // type 10-40 = ใช้ได้ทั้งเดี่ยวและกลุ่ม
-      if (rowTypeId >= 10 && rowTypeId <= 40) return true;
+      // type 20-40 = ใช้ได้ทั้งเดี่ยวและกลุ่ม
+      if (rowTypeId >= 20 && rowTypeId <= 40) return true;
 
       // type 1-3 = แยกเดี่ยว/กลุ่มด้วยเลขหลักแรกของ promo_id
       if (rowTypeId >= 1 && rowTypeId <= 3) {
@@ -498,10 +498,6 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidPairSpecialPriceCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 203 &&
-        !_isValidMultiBundleSpecialPriceCondition(normalizedCondition)) {
-      return incompleteResult;
-    }
     if (selectedCatalogPromoId == 204 &&
         !_isValidSpecialSetCondition(normalizedCondition)) {
       return incompleteResult;
@@ -510,8 +506,18 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidNextItemSpecialPriceCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 106 &&
-        !_isValidPriceWhenThresholdMetCondition(normalizedCondition)) {
+    if ((selectedCatalogPromoId == 1203 || selectedCatalogPromoId == 2202) &&
+        !_isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
+          normalizedCondition,
+          requiredThresholdUnit: 'unit',
+        )) {
+      return incompleteResult;
+    }
+    if ((selectedCatalogPromoId == 1204 || selectedCatalogPromoId == 2203) &&
+        !_isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
+          normalizedCondition,
+          requiredThresholdUnit: 'bath',
+        )) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 301 &&
@@ -701,6 +707,26 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (thresholdValue == null || thresholdValue <= 0) return false;
     if (priceUnit != 'bath') return false;
     if (thresholdUnit != 'unit') return false;
+    return true;
+  }
+
+  bool _isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
+    String? raw, {
+    required String requiredThresholdUnit,
+  }) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    final parts = text.split(':');
+    if (parts.length != 4) return false;
+    final targetPrice = double.tryParse(parts[0].trim());
+    final priceUnit = parts[1].trim().toLowerCase();
+    final thresholdValue = double.tryParse(parts[2].trim());
+    final thresholdUnit = parts[3].trim().toLowerCase();
+
+    if (targetPrice == null || targetPrice <= 0) return false;
+    if (thresholdValue == null || thresholdValue <= 0) return false;
+    if (priceUnit != 'bath') return false;
+    if (thresholdUnit != requiredThresholdUnit) return false;
     return true;
   }
 
