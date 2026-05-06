@@ -8,19 +8,19 @@ import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/widget/voice.dart';
 
-const int _kBillReceiptPromoTypeId = 5;
+bool _isBillReceiptPromoTypeId(int promoTypeId) => promoTypeId == 50 || promoTypeId == 4;
+bool _isPromotionType10To50(int promoTypeId) => promoTypeId >= 10 && promoTypeId <= 50;
 
-/// โปรระดับใบเสร็จในแคตตาล็อก (501+)
-bool _isBillLevelCatalogPromo(int promoId) => promoId >= 501;
+bool _isNewSingleCatalogPromo(int promoId) => promoId >= 1000 && promoId <= 1999;
 
 bool _excludedCatalogPromoForItemSingle(int promoId) =>
-    promoId == 204 || _isBillLevelCatalogPromo(promoId);
+    promoId == 204 || (promoId >= 501 && !_isNewSingleCatalogPromo(promoId));
 
 List<Map<String, dynamic>> _filterTypesForItemSingle(
   List<Map<String, dynamic>> types,
 ) =>
     types
-        .where((t) => (t['promo_type_id'] as int) != _kBillReceiptPromoTypeId)
+        .where((t) => !_isBillReceiptPromoTypeId(t['promo_type_id'] as int))
         .toList();
 
 List<Map<String, dynamic>> _filterPromosForItemSingle(
@@ -32,8 +32,7 @@ List<Map<String, dynamic>> _filterPromosForItemSingle(
         )
         .toList();
 
-/// Modal เลือกโปรโมชันเดี่ยว — ไม่รวมประเภทที่ 5 (ลดทั้งใบเสร็จ) และโปรแคตตาล็อก 501+
-/// (โปรเซต 204 ถูกตัดเช่นกัน)
+// (โปรเซต 204)
 Future<ItemSinglePromoResult?> showItemSinglePromotionDialog(
   BuildContext context, {
   ItemSinglePromoResult? initial,
@@ -459,7 +458,14 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
                           final name = row['promo_type_name'] as String;
                           return DropdownMenuItem<int>(
                             value: id,
-                            child: Text(name, style: GoogleFonts.kanit()),
+                            child: Text(
+                              name,
+                              style: GoogleFonts.kanit(
+                                color: _isPromotionType10To50(id)
+                                    ? Colors.red
+                                    : null,
+                              ),
+                            ),
                           );
                         }).toList(),
                         onChanged: (v) => _onPromoTypeChanged(v),
@@ -481,7 +487,17 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
                             final label = row['promo_name'] as String? ?? '';
                             return DropdownMenuItem<int>(
                               value: id,
-                              child: Text(label, style: GoogleFonts.kanit()),
+                              child: Text(
+                                label,
+                                style: GoogleFonts.kanit(
+                                  color: _selectedPromoTypeId != null &&
+                                          _isPromotionType10To50(
+                                            _selectedPromoTypeId!,
+                                          )
+                                      ? Colors.red
+                                      : null,
+                                ),
+                              ),
                             );
                           }).toList(),
                           onChanged: _availablePromotions.isEmpty

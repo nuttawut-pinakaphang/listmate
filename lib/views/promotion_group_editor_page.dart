@@ -1843,7 +1843,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         final name = row['promo_type_name'] as String;
                         return DropdownMenuItem<int>(
                           value: id,
-                          child: Text(name, style: GoogleFonts.kanit()),
+                          child: Text(
+                            name,
+                            style: GoogleFonts.kanit(
+                              color: (id >= 10 && id <= 50) ? Colors.red : null,
+                            ),
+                          ),
                         );
                       }).toList(),
                       onChanged: (int? newValue) async {
@@ -1880,7 +1885,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           final label = row['promo_name'] as String? ?? '';
                           return DropdownMenuItem<int>(
                             value: id,
-                            child: Text(label, style: GoogleFonts.kanit()),
+                            child: Text(
+                              label,
+                              style: GoogleFonts.kanit(
+                                color: _selectedPromoTypeId != null &&
+                                        _selectedPromoTypeId! >= 10 &&
+                                        _selectedPromoTypeId! <= 50
+                                    ? Colors.red
+                                    : null,
+                              ),
+                            ),
                           );
                         }).toList(),
                         onChanged: _availablePromotions.isEmpty

@@ -142,9 +142,17 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       availablePromotions = [];
       return;
     }
-    availablePromotions = await _promotionRepository.getPromotionsByTypeId(
+    final promotions = await _promotionRepository.getPromotionsByTypeId(
       promoTypeId,
     );
+    availablePromotions = promotions
+        .where((p) {
+          final promoId = p['promo_id'] as int? ?? 0;
+          final isLegacyGroupPromo = promoId >= 500 && promoId <= 999;
+          final isNewGroupPromo = promoId >= 2000 && promoId <= 3999;
+          return isLegacyGroupPromo || isNewGroupPromo;
+        })
+        .toList();
   }
 
   int? _findPromoTypeIdByName(String typeName) {
