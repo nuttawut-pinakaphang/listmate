@@ -67,9 +67,11 @@ class PromotionVoiceParserService {
         if (specialPrice == null) return null;
         return {'discount': specialPrice, 'discountUnit': 'บาท'};
       case 1101:
-        final parsed1101 = _extractFlexibleDiscountFromSpeech(normalizedText);
-        if (parsed1101 == null) return null;
-        return parsed1101;
+        final parsedFlexibleDiscount = _extractFlexibleDiscountFromSpeech(
+          normalizedText,
+        );
+        if (parsedFlexibleDiscount == null) return null;
+        return parsedFlexibleDiscount;
       case 1102:
       case 2101:
         return _extractConditionFirstThresholdDiscountFromSpeech(
@@ -96,11 +98,14 @@ class PromotionVoiceParserService {
         );
       case 1203:
       case 2202:
-        final parsed1203 = _extractConditionFirstSpecialPriceFromSpeech(
-          normalizedText,
-          thresholdUnit: 'ชิ้น',
-        );
-        if (parsed1203 != null) return parsed1203;
+        final parsedConditionFirstSpecialPrice =
+            _extractConditionFirstSpecialPriceFromSpeech(
+              normalizedText,
+              thresholdUnit: 'ชิ้น',
+            );
+        if (parsedConditionFirstSpecialPrice != null) {
+          return parsedConditionFirstSpecialPrice;
+        }
         if (numbers.length < 2) return null;
         return {
           'condition': first(),
@@ -110,11 +115,14 @@ class PromotionVoiceParserService {
         };
       case 1204:
       case 2203:
-        final parsed1204 = _extractConditionFirstSpecialPriceFromSpeech(
-          normalizedText,
-          thresholdUnit: 'บาท',
-        );
-        if (parsed1204 != null) return parsed1204;
+        final parsedConditionFirstSpecialPrice =
+            _extractConditionFirstSpecialPriceFromSpeech(
+              normalizedText,
+              thresholdUnit: 'บาท',
+            );
+        if (parsedConditionFirstSpecialPrice != null) {
+          return parsedConditionFirstSpecialPrice;
+        }
         if (numbers.length < 2) return null;
         return {
           'condition': first(),
@@ -126,10 +134,6 @@ class PromotionVoiceParserService {
       case 2301:
         if (numbers.length < 2) return null;
         return {'buy': first(), 'free': second()};
-      case 202:
-        final discount = _extractBundlePriceFromSpeech(normalizedText);
-        if (discount == null) return null;
-        return {'discount': discount, 'discountUnit': 'บาท'};
       case 2204:
         final discount = _extractSpecialSetPriceFromSpeech(normalizedText);
         if (discount == null) return null;
@@ -138,47 +142,19 @@ class PromotionVoiceParserService {
         final discount = _extractGroupAmountDiscountFromSpeech(normalizedText);
         if (discount == null) return null;
         return {'discount': discount, 'discountUnit': 'บาท'};
-      case 302:
-        final freeQty = _extractFreeQuantityFromSpeech(normalizedText);
-        if (freeQty == null) return null;
-        return {'discount': freeQty};
       case 1202:
-        final parsed205 = _extractNextItemSpecialPriceFromSpeech(
-          normalizedText,
-        );
-        if (parsed205 == null) return null;
-        return parsed205;
+        final parsedNextItemSpecialPrice =
+            _extractNextItemSpecialPriceFromSpeech(normalizedText);
+        if (parsedNextItemSpecialPrice == null) return null;
+        return parsedNextItemSpecialPrice;
       case 2201:
-        final parsed2201 = _extractNextItemSpecialPriceFromSpeech(
-          normalizedText,
-        );
-        if (parsed2201 == null) return null;
-        return parsed2201;
-      case 301:
-        final parsed301 = _extractTradeInSpecialPriceFromSpeech(normalizedText);
-        if (parsed301 == null) return null;
-        return parsed301;
-      case 401:
-        final parsed401 = _extractMemberSpecialPriceFromSpeech(normalizedText);
-        if (parsed401 == null) return null;
-        return parsed401;
-      case 402:
-        final parsed402 = _extractMemberDiscountFromSpeech(normalizedText);
-        if (parsed402 == null) return null;
-        return parsed402;
-      case 303:
-        final parsed303 = _extractTradeInFreeWhenThresholdFromSpeech(
-          normalizedText,
-        );
-        if (parsed303 == null) return null;
-        return parsed303;
+        final parsedNextItemSpecialPrice =
+            _extractNextItemSpecialPriceFromSpeech(normalizedText);
+        if (parsedNextItemSpecialPrice == null) return null;
+        return parsedNextItemSpecialPrice;
       case 1302:
       case 2302:
-        final parsed1302 = _extractBuyFirstFreeWhenAmountThresholdFromSpeech(
-          normalizedText,
-        );
-        if (parsed1302 == null) return null;
-        return parsed1302;
+        return _extractFreeWhenAmountThresholdFromSpeech(normalizedText);
       case 3402:
         final parsedBillPercentDiscount =
             _extractGroupPercentDiscountFromSpeech(normalizedText);
@@ -234,8 +210,8 @@ class PromotionVoiceParserService {
         (promoId == 1301 || promoId == 2301) &&
         normalizedText.contains('แถม') &&
         !normalizedText.contains('ซื้อ');
-    final wantsFreeQty303 =
-        (promoId == 303 || promoId == 1302 || promoId == 2302) &&
+    final wantsFreeQtyWhenThreshold =
+        (promoId == 1302 || promoId == 2302) &&
         (normalizedText.contains('รับฟรี') || normalizedText.contains('รับฟร'));
     final wantsStepUp =
         (promoId == 1202 || promoId == 2201) &&
@@ -243,7 +219,7 @@ class PromotionVoiceParserService {
     final wantsStepUpPrice =
         (promoId == 1202 || promoId == 2201) &&
         normalizedText.contains('ในราคา');
-    final wantsPrice = promoId == 301 && normalizedText.contains('ราคา');
+    final wantsPrice = false;
     final hasPriceKeyword =
         normalizedText.contains('ราคา') ||
         normalizedText.contains('ลดเหลือ') ||
@@ -256,10 +232,7 @@ class PromotionVoiceParserService {
       return null;
     }
 
-    final wantsQuantity = promoId == 301 && normalizedText.contains('จำนวน');
-    final wantsPrice401 = promoId == 401 && normalizedText.contains('ราคา');
-    final wantsQuantity401 = promoId == 401 && normalizedText.contains('จำนวน');
-    final wantsQuantity402 = promoId == 402 && normalizedText.contains('จำนวน');
+    final wantsQuantity = false;
     final wantsBillPercentDiscount =
         promoId == 3402 &&
         (normalizedText.contains('ลด ') || normalizedText.contains('ลดราคา'));
@@ -294,14 +267,11 @@ class PromotionVoiceParserService {
         !wantsCondition &&
         !wantsBuy &&
         !wantsFree &&
-        !wantsFreeQty303 &&
+        !wantsFreeQtyWhenThreshold &&
         !wantsStepUp &&
         !wantsStepUpPrice &&
         !wantsPrice &&
         !wantsQuantity &&
-        !wantsPrice401 &&
-        !wantsQuantity401 &&
-        !wantsQuantity402 &&
         !wantsBillPercentDiscount &&
         !wantsBillPercentMaxCap &&
         !wantsBillAmountThresholdDiscount &&
@@ -371,8 +341,7 @@ class PromotionVoiceParserService {
       result['free'] = numbers.first;
     }
 
-    if (wantsFreeQty303 &&
-        (promoId == 303 || promoId == 1302 || promoId == 2302)) {
+    if (wantsFreeQtyWhenThreshold && (promoId == 1302 || promoId == 2302)) {
       final freePart = normalizedText.contains('เมื่อซื้อครบ')
           ? normalizedText.split('เมื่อซื้อครบ').first.trim()
           : normalizedText;
@@ -389,28 +358,6 @@ class PromotionVoiceParserService {
     if (wantsStepUpPrice && (promoId == 1202 || promoId == 2201)) {
       result['discount'] = pickValue();
       result['discountUnit'] = 'บาท';
-    }
-
-    if (wantsPrice && promoId == 301) {
-      result['discount'] = pickValue();
-      result['discountUnit'] = 'บาท';
-    }
-
-    if (wantsQuantity && promoId == 301) {
-      result['condition'] = numbers.first;
-    }
-
-    if (wantsPrice401 && promoId == 401) {
-      result['discount'] = pickValue();
-      result['discountUnit'] = 'บาท';
-    }
-
-    if (wantsQuantity401 && promoId == 401) {
-      result['condition'] = numbers.first;
-    }
-
-    if (wantsQuantity402 && promoId == 402) {
-      result['condition'] = numbers.first;
     }
 
     if (wantsBillPercentDiscount && promoId == 3402) {
@@ -831,85 +778,6 @@ class PromotionVoiceParserService {
     return {'stepUp': stepUp, 'discount': price, 'discountUnit': 'บาท'};
   }
 
-  static Map<String, String>? _extractTradeInSpecialPriceFromSpeech(
-    String normalizedText,
-  ) {
-    if (!normalizedText.contains('ราคา') || !normalizedText.contains('จำนวน')) {
-      return null;
-    }
-
-    final parts = normalizedText.split('จำนวน');
-    if (parts.length < 2) return null;
-    final pricePart = parts.first.trim();
-    final qtyPart = parts.sublist(1).join(' ').trim();
-
-    final price =
-        extractPriceWithBahtSatang(pricePart) ??
-        RegExp(r'\d+(?:\.\d+)?').firstMatch(pricePart)?.group(0);
-    final quantity = RegExp(r'\d+').firstMatch(qtyPart)?.group(0);
-
-    if (price == null || quantity == null) return null;
-
-    return {'discount': price, 'condition': quantity, 'discountUnit': 'บาท'};
-  }
-
-  static Map<String, String>? _extractMemberSpecialPriceFromSpeech(
-    String normalizedText,
-  ) {
-    if (!normalizedText.contains('ราคา') || !normalizedText.contains('จำนวน')) {
-      return null;
-    }
-
-    final parts = normalizedText.split('จำนวน');
-    if (parts.length < 2) return null;
-    final pricePart = parts.first.trim();
-    final qtyPart = parts.sublist(1).join(' ').trim();
-
-    final price =
-        extractPriceWithBahtSatang(pricePart) ??
-        RegExp(r'\d+(?:\.\d+)?').firstMatch(pricePart)?.group(0);
-    final quantity = RegExp(r'\d+').firstMatch(qtyPart)?.group(0);
-    if (price == null || quantity == null) return null;
-
-    return {'discount': price, 'condition': quantity, 'discountUnit': 'บาท'};
-  }
-
-  static Map<String, String>? _extractMemberDiscountFromSpeech(
-    String normalizedText,
-  ) {
-    if (!(normalizedText.contains('ลดราคา') || normalizedText.contains('ลด')) ||
-        !normalizedText.contains('จำนวน')) {
-      return null;
-    }
-
-    final parts = normalizedText.split('จำนวน');
-    if (parts.length < 2) return null;
-    final discountPart = parts.first.trim();
-    final qtyPart = parts.sublist(1).join(' ').trim();
-
-    String? discountValue;
-    if (discountPart.contains('บาท') || discountPart.contains('สตางค์')) {
-      discountValue = extractPriceWithBahtSatang(discountPart);
-    } else {
-      discountValue = RegExp(
-        r'\d+(?:\.\d+)?',
-      ).firstMatch(discountPart)?.group(0);
-    }
-    final quantity = RegExp(r'\d+').firstMatch(qtyPart)?.group(0);
-    if (discountValue == null || quantity == null) return null;
-
-    String discountUnit = 'บาท';
-    if (discountPart.contains('%') || discountPart.contains('เปอร์เซ็นต์')) {
-      discountUnit = '%';
-    }
-
-    return {
-      'discount': discountValue,
-      'condition': quantity,
-      'discountUnit': discountUnit,
-    };
-  }
-
   static Map<String, String>? _extractGroupPercentDiscountFromSpeech(
     String normalizedText,
   ) {
@@ -1021,63 +889,7 @@ class PromotionVoiceParserService {
     return extractPriceWithBahtSatang(normalizedText);
   }
 
-  static String? _extractFreeQuantityFromSpeech(String normalizedText) {
-    if (normalizedText.contains('รับฟรีจำนวน') ||
-        normalizedText.contains('รับฟรี') ||
-        normalizedText.contains('ชิ้น')) {
-      final qtyMatch = RegExp(r'\d+').firstMatch(normalizedText);
-      return qtyMatch?.group(0);
-    }
-
-    final plainNumberOnly = RegExp(r'^\s*\d+\s*$').hasMatch(normalizedText);
-    if (!plainNumberOnly) return null;
-
-    final qtyMatch = RegExp(r'\d+').firstMatch(normalizedText);
-    return qtyMatch?.group(0);
-  }
-
-  static Map<String, String>? _extractTradeInFreeWhenThresholdFromSpeech(
-    String normalizedText,
-  ) {
-    if (!(normalizedText.contains('รับฟรี') ||
-            normalizedText.contains('รับฟร')) ||
-        !normalizedText.contains('เมื่อซื้อครบ')) {
-      return null;
-    }
-
-    final parts = normalizedText.split('เมื่อซื้อครบ');
-    if (parts.length < 2) return null;
-    final freePart = parts.first.trim();
-    final conditionPart = parts.sublist(1).join(' ').trim();
-
-    final freeQtyFromKeyword = RegExp(
-      r'รับฟร\S*(?:\s*จำนวน)?\s*(\d+)',
-    ).firstMatch(normalizedText)?.group(1);
-    final freeQty =
-        freeQtyFromKeyword ?? RegExp(r'\d+').firstMatch(freePart)?.group(0);
-    if (freeQty == null) return null;
-
-    String? conditionValue;
-    String conditionUnit = 'ชิ้น';
-    if (conditionPart.contains('บาท') || conditionPart.contains('สตางค์')) {
-      conditionValue = extractPriceWithBahtSatang(conditionPart);
-      conditionUnit = 'บาท';
-    } else {
-      conditionValue = RegExp(
-        r'\d+(?:\.\d+)?',
-      ).firstMatch(conditionPart)?.group(0);
-      conditionUnit = 'ชิ้น';
-    }
-    if (conditionValue == null) return null;
-
-    return {
-      'discount': freeQty,
-      'condition': conditionValue,
-      'conditionUnit': conditionUnit,
-    };
-  }
-
-  static Map<String, String>? _extractBuyFirstFreeWhenAmountThresholdFromSpeech(
+  static Map<String, String>? _extractFreeWhenAmountThresholdFromSpeech(
     String normalizedText,
   ) {
     if (!normalizedText.contains('ซื้อครบ') ||

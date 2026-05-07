@@ -157,9 +157,6 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       // type 4 = group only
       if (rowTypeId == 4) return true;
 
-      // type 20-40 = ใช้ได้ทั้งเดี่ยวและกลุ่ม
-      if (rowTypeId >= 20 && rowTypeId <= 40) return true;
-
       // type 1-3 = แยกเดี่ยว/กลุ่มด้วยเลขหลักแรกของ promo_id
       if (rowTypeId >= 1 && rowTypeId <= 3) {
         return _firstDigitOfPromoId(promoId) == 2;
@@ -494,10 +491,6 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 202 &&
-        !_isValidPairSpecialPriceCondition(normalizedCondition)) {
-      return incompleteResult;
-    }
     if (selectedCatalogPromoId == 2204 &&
         !_isValidSpecialSetCondition(normalizedCondition)) {
       return incompleteResult;
@@ -520,31 +513,11 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 301 &&
-        !_isValidTradeInSpecialPriceCondition(normalizedCondition)) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 302 &&
-        !_isValidTradeInFreeNoCondition(normalizedCondition)) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 303 &&
-        !_isValidTradeInFreeWhenThreshold(normalizedCondition)) {
-      return incompleteResult;
-    }
     if ((selectedCatalogPromoId == 1302 || selectedCatalogPromoId == 2302) &&
         !_isValidTradeInFreeWhenThresholdWithRequiredUnit(
           normalizedCondition,
           requiredThresholdUnit: 'bath',
         )) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 401 &&
-        !_isValidMemberSpecialPriceCondition(normalizedCondition)) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 402 &&
-        !_isValidMemberDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 3401 &&
@@ -863,39 +836,6 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (parts.length != 3) return false;
     final thresholdUnit = parts[2].trim().toLowerCase();
     return thresholdUnit == requiredThresholdUnit;
-  }
-
-  bool _isValidMemberSpecialPriceCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 2) return false;
-    final specialPrice = double.tryParse(parts[0].trim());
-    final maxDiscountQtyRaw = parts[1].trim();
-    final maxDiscountQty = maxDiscountQtyRaw.isEmpty
-        ? null
-        : int.tryParse(maxDiscountQtyRaw);
-    if (specialPrice == null || specialPrice < 0) return false;
-    if (maxDiscountQty != null && maxDiscountQty <= 0) return false;
-    return true;
-  }
-
-  bool _isValidMemberDiscountCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 3) return false;
-    final maxDiscountQtyRaw = parts[0].trim();
-    final maxDiscountQty = maxDiscountQtyRaw.isEmpty
-        ? null
-        : int.tryParse(maxDiscountQtyRaw);
-    final unit = parts[1].trim().toLowerCase();
-    final discountValue = double.tryParse(parts[2].trim());
-    if (maxDiscountQty != null && maxDiscountQty <= 0) return false;
-    if (discountValue == null || discountValue <= 0) return false;
-    if (unit != 'bath' && unit != 'pct') return false;
-    if (unit == 'pct' && discountValue > 100) return false;
-    return true;
   }
 
   bool _isValidGroupAmountDiscountCondition(String? raw) {

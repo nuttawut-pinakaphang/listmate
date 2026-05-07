@@ -80,7 +80,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedCatalogPromoId == 3402 ||
       _selectedCatalogPromoId == 3403 ||
       _selectedCatalogPromoId == 3404;
-  bool get _isSpecialSetPromo204 => _selectedCatalogPromoId == 2204;
+  bool get _isSpecialSetPromo => _selectedCatalogPromoId == 2204;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
   final Map<dynamic, int> _setRequiredQtyByItemId = {};
@@ -398,7 +398,6 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         promoId == 1204 ||
         promoId == 2202 ||
         promoId == 2203 ||
-        promoId == 202 ||
         promoId == 3401 ||
         promoId == 3403 ||
         promoId == 3404 ||
@@ -417,9 +416,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     final normalizedText = _normalizePromoVoiceText(speechText);
     final parsed = _extractVoiceInputByPromo(promoId, normalizedText);
     if (parsed == null) {
-      // For promo 303, avoid fallback partial parsing when full pattern fails,
+      // For free-when-threshold promos, avoid fallback partial parsing
       // otherwise both fields can accidentally get the same number.
-      if ((promoId == 303 || promoId == 1302 || promoId == 2302) &&
+      if ((promoId == 1302 || promoId == 2302) &&
           (normalizedText.contains('รับฟรี') ||
               normalizedText.contains('รับฟร')) &&
           normalizedText.contains('เมื่อซื้อครบ')) {
@@ -1860,9 +1859,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           value: id,
                           child: Text(
                             name,
-                            style: GoogleFonts.kanit(
-                              color: (id >= 20 && id <= 40) ? Colors.red : null,
-                            ),
+                            style: GoogleFonts.kanit(color: null),
                           ),
                         );
                       }).toList(),
@@ -1902,14 +1899,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             value: id,
                             child: Text(
                               label,
-                              style: GoogleFonts.kanit(
-                                color:
-                                    _selectedPromoTypeId != null &&
-                                        _selectedPromoTypeId! >= 20 &&
-                                        _selectedPromoTypeId! <= 40
-                                    ? Colors.red
-                                    : null,
-                              ),
+                              style: GoogleFonts.kanit(color: null),
                             ),
                           );
                         }).toList(),
@@ -1931,12 +1921,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 1204 &&
                                       newValue != 2202 &&
                                       newValue != 2203 &&
-                                      newValue != 301 &&
-                                      newValue != 303 &&
                                       newValue != 1302 &&
                                       newValue != 2302 &&
-                                      newValue != 401 &&
-                                      newValue != 402 &&
                                       newValue != 3403 &&
                                       newValue != 3404) {
                                     _promoConditionController.clear();
@@ -1967,15 +1953,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 2203) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit = 'บาท';
-                                  } else if (newValue == 202) {
-                                    _selectedDiscountUnit = 'บาท';
-                                  } else if (newValue == 303) {
-                                    _selectedConditionUnit ??= 'ชิ้น';
                                   } else if (newValue == 1302 ||
                                       newValue == 2302) {
                                     _selectedConditionUnit = 'บาท';
-                                  } else if (newValue == 402) {
-                                    _selectedDiscountUnit ??= '%';
                                   } else if (newValue == 3402) {
                                     _selectedDiscountUnit = '%';
                                   } else if (newValue == 3401 ||
@@ -1989,7 +1969,6 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   }
                                   if (newValue == 1301 ||
                                       newValue == 2301 ||
-                                      newValue == 202 ||
                                       newValue == 1201 ||
                                       newValue == 1101 ||
                                       newValue == 1102 ||
@@ -2000,13 +1979,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 1204 ||
                                       newValue == 2202 ||
                                       newValue == 2203 ||
-                                      newValue == 301 ||
-                                      newValue == 302 ||
-                                      newValue == 303 ||
                                       newValue == 1302 ||
                                       newValue == 2302 ||
-                                      newValue == 401 ||
-                                      newValue == 402 ||
                                       newValue == 3401 ||
                                       newValue == 3402 ||
                                       newValue == 3403 ||
@@ -2060,7 +2034,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   ],
                 ),
               ),
-              if (_isSpecialSetPromo204) _buildSetItemsSection(),
+              if (_isSpecialSetPromo) _buildSetItemsSection(),
               if (!_isBillLevelPromo) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(

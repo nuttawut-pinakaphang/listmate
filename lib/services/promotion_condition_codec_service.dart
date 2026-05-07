@@ -78,17 +78,6 @@ class PromotionConditionCodecService {
       );
     }
 
-    if (promoId == 202) {
-      final parts = text.split(':');
-      if (parts.length != 4) return null;
-      final targetPrice = double.tryParse(parts[0].trim());
-      if (targetPrice == null || targetPrice <= 0) return null;
-      return PromotionConditionDraft(
-        discount: parts[0].trim(),
-        discountUnit: 'บาท',
-      );
-    }
-
     if (promoId == 1202 || promoId == 2201) {
       final parts = text.split(':');
       if (parts.length != 2) return null;
@@ -103,32 +92,7 @@ class PromotionConditionCodecService {
       );
     }
 
-    if (promoId == 301) {
-      final parts = text.split(':');
-      if (parts.length != 2) return null;
-      final specialPrice = double.tryParse(parts[0].trim());
-      final maxRedeemQtyRaw = parts[1].trim();
-      final maxRedeemQty = maxRedeemQtyRaw.isEmpty
-          ? null
-          : int.tryParse(maxRedeemQtyRaw);
-      if (specialPrice == null || specialPrice < 0) return null;
-      if (maxRedeemQty != null && maxRedeemQty <= 0) return null;
-      return PromotionConditionDraft(
-        discount: parts[0].trim(),
-        condition: maxRedeemQtyRaw,
-      );
-    }
-
-    if (promoId == 302) {
-      if (text.isEmpty) {
-        return const PromotionConditionDraft(discount: '');
-      }
-      final freeQty = int.tryParse(text);
-      if (freeQty == null || freeQty <= 0) return null;
-      return PromotionConditionDraft(discount: freeQty.toString());
-    }
-
-    if (promoId == 303 || promoId == 1302 || promoId == 2302) {
+    if (promoId == 1302 || promoId == 2302) {
       final parts = text.split(':');
       if (parts.length != 3) return null;
       final freeQtyRaw = parts[0].trim();
@@ -139,52 +103,12 @@ class PromotionConditionCodecService {
       if (freeQtyRaw.isNotEmpty && (freeQty == null || freeQty <= 0))
         return null;
       if (threshold == null || threshold <= 0) return null;
-      if (promoId == 1302 || promoId == 2302) {
-        if (unitToken != 'bath') return null;
-      } else {
-        if (unitToken != 'unit' && unitToken != 'bath') return null;
-      }
+      if (unitToken != 'bath') return null;
 
       return PromotionConditionDraft(
         discount: freeQtyRaw,
         condition: thresholdRaw,
         conditionUnit: unitToken == 'bath' ? 'บาท' : 'ชิ้น',
-      );
-    }
-
-    if (promoId == 401) {
-      final parts = text.split(':');
-      if (parts.length != 2) return null;
-      final specialPrice = double.tryParse(parts[0].trim());
-      final maxDiscountQtyRaw = parts[1].trim();
-      final maxDiscountQty = maxDiscountQtyRaw.isEmpty
-          ? null
-          : int.tryParse(maxDiscountQtyRaw);
-      if (specialPrice == null || specialPrice < 0) return null;
-      if (maxDiscountQty != null && maxDiscountQty <= 0) return null;
-      return PromotionConditionDraft(
-        discount: parts[0].trim(),
-        condition: maxDiscountQtyRaw,
-      );
-    }
-
-    if (promoId == 402) {
-      final parts = text.split(':');
-      if (parts.length != 3) return null;
-      final maxDiscountQtyRaw = parts[0].trim();
-      final maxDiscountQty = maxDiscountQtyRaw.isEmpty
-          ? null
-          : int.tryParse(maxDiscountQtyRaw);
-      final unitToken = parts[1].trim().toLowerCase();
-      final discountValue = double.tryParse(parts[2].trim());
-      if (maxDiscountQty != null && maxDiscountQty <= 0) return null;
-      if (discountValue == null || discountValue <= 0) return null;
-      if (unitToken != 'bath' && unitToken != 'pct') return null;
-      if (unitToken == 'pct' && discountValue > 100) return null;
-      return PromotionConditionDraft(
-        condition: maxDiscountQtyRaw,
-        discount: parts[2].trim(),
-        discountUnit: unitToken == 'bath' ? 'บาท' : '%',
       );
     }
 
@@ -283,12 +207,6 @@ class PromotionConditionCodecService {
       final discountUnitToken = draft.discountUnit == 'บาท' ? 'bath' : 'pct';
       return '$discountRaw:$discountUnitToken:$thresholdRaw:bath';
     }
-    if (promoId == 202) {
-      final targetPriceRaw = (draft.discount ?? '').trim();
-      final targetPrice = double.tryParse(targetPriceRaw);
-      if (targetPrice == null || targetPrice <= 0) return null;
-      return '$targetPriceRaw:bath:2:unit';
-    }
     if (promoId == 1203 || promoId == 2202) {
       final targetPriceRaw = (draft.discount ?? '').trim();
       final thresholdRaw = (draft.condition ?? '').trim();
@@ -323,25 +241,7 @@ class PromotionConditionCodecService {
       if (buyQty <= 0 || freeQty <= 0) return null;
       return '$buyQty:$freeQty';
     }
-    if (promoId == 301) {
-      final specialPriceRaw = (draft.discount ?? '').trim();
-      final maxRedeemQtyRaw = (draft.condition ?? '').trim();
-      final specialPrice = double.tryParse(specialPriceRaw);
-      if (specialPrice == null || specialPrice < 0) return null;
-      if (maxRedeemQtyRaw.isNotEmpty) {
-        final maxRedeemQty = int.tryParse(maxRedeemQtyRaw);
-        if (maxRedeemQty == null || maxRedeemQty <= 0) return null;
-      }
-      return '$specialPriceRaw:$maxRedeemQtyRaw';
-    }
-    if (promoId == 302) {
-      final freeQtyRaw = (draft.discount ?? '').trim();
-      if (freeQtyRaw.isEmpty) return '';
-      final freeQty = int.tryParse(freeQtyRaw);
-      if (freeQty == null || freeQty <= 0) return null;
-      return freeQtyRaw;
-    }
-    if (promoId == 303 || promoId == 1302 || promoId == 2302) {
+    if (promoId == 1302 || promoId == 2302) {
       final freeQtyRaw = (draft.discount ?? '').trim();
       final thresholdRaw = (draft.condition ?? '').trim();
       final freeQty = freeQtyRaw.isEmpty ? null : int.tryParse(freeQtyRaw);
@@ -350,34 +250,8 @@ class PromotionConditionCodecService {
         return null;
       }
       if (threshold == null || threshold <= 0) return null;
-      final thresholdUnitToken = (promoId == 1302 || promoId == 2302)
-          ? 'bath'
-          : (draft.conditionUnit == 'บาท' ? 'bath' : 'unit');
+      final thresholdUnitToken = 'bath';
       return '$freeQtyRaw:$thresholdRaw:$thresholdUnitToken';
-    }
-    if (promoId == 401) {
-      final specialPriceRaw = (draft.discount ?? '').trim();
-      final maxDiscountQtyRaw = (draft.condition ?? '').trim();
-      final specialPrice = double.tryParse(specialPriceRaw);
-      if (specialPrice == null || specialPrice < 0) return null;
-      if (maxDiscountQtyRaw.isNotEmpty) {
-        final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
-        if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
-      }
-      return '$specialPriceRaw:$maxDiscountQtyRaw';
-    }
-    if (promoId == 402) {
-      final maxDiscountQtyRaw = (draft.condition ?? '').trim();
-      final discountRaw = (draft.discount ?? '').trim();
-      final discountValue = double.tryParse(discountRaw);
-      if (maxDiscountQtyRaw.isNotEmpty) {
-        final maxDiscountQty = int.tryParse(maxDiscountQtyRaw);
-        if (maxDiscountQty == null || maxDiscountQty <= 0) return null;
-      }
-      if (discountValue == null || discountValue <= 0) return null;
-      final unitToken = draft.discountUnit == 'บาท' ? 'bath' : 'pct';
-      if (unitToken == 'pct' && discountValue > 100) return null;
-      return '$maxDiscountQtyRaw:$unitToken:$discountRaw';
     }
     if (promoId == 3401) {
       final amountRaw = (draft.discount ?? '').trim();

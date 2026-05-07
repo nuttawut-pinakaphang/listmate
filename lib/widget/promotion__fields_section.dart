@@ -38,40 +38,20 @@ class PromotionFieldsSection extends StatelessWidget {
 
   bool get _isDiscountPrice => promoId == 1201; //ราคาพิเศษ
   bool get _isSingleFlexibleDiscount => promoId == 1101; //ลดราคา เลือกได้ บาท/%
-  bool get _isPriceTagWhenThresholdMet =>
-      promoId == 1203 ||
-      promoId == 1204 ||
-      promoId == 2202 ||
-      promoId == 2203; //ลดเหลือเมื่อซื้อครบเงื่อนไข
-  bool get _isSingleDiscountWhenQtyThreshold =>
-      promoId == 1102; // เมื่อซื้อครบจำนวน ลดราคา
-  bool get _isSingleDiscountWhenAmountThreshold =>
-      promoId == 1103; // เมื่อซื้อครบมูลค่า ลดราคา
-  bool get _isGroupDiscountWhenQtyThreshold =>
-      promoId == 2101; // กลุ่ม เมื่อซื้อครบจำนวน ลดราคา
-  bool get _isGroupDiscountWhenAmountThreshold =>
-      promoId == 2102; // กลุ่ม เมื่อซื้อครบมูลค่า ลดราคา
+  bool get _isPriceTagWhenThresholdMet => promoId == 1203 || promoId == 1204 || promoId == 2202 || promoId == 2203; //ลดเหลือเมื่อซื้อครบเงื่อนไข
+  bool get _isSingleDiscountWhenQtyThreshold =>promoId == 1102; // เมื่อซื้อครบจำนวน ลดราคา
+  bool get _isSingleDiscountWhenAmountThreshold => promoId == 1103; // เมื่อซื้อครบมูลค่า ลดราคา
+  bool get _isGroupDiscountWhenQtyThreshold => promoId == 2101; // กลุ่ม เมื่อซื้อครบจำนวน ลดราคา
+  bool get _isGroupDiscountWhenAmountThreshold => promoId == 2102; // กลุ่ม เมื่อซื้อครบมูลค่า ลดราคา
   bool get _isBuyGetFree => promoId == 1301 || promoId == 2301; //ซื้อแถม
-  bool get _isBundleDiscount => promoId == 202; //ซื้อคู่ถูกกว่า
   bool get _isSpecialSetPrice => promoId == 2204; //ราคาพิเศษเมื่อเป็นเซต Demo
-  bool get _isNextItemSpecialPrice =>
-      promoId == 1202 || promoId == 2201; //ชิ้นถัดไปในราคาพิเศษ
-  bool get _isTradeInSpecialPrice =>
-      promoId == 301; //สิทธิ์แลกซื้อสินค้าในราคาพิเศษ
-  bool get _isTradeInFreeNoCondition =>
-      promoId == 302; //แลกซื้อฟรีแบบไม่มีเงื่อนไข
-  bool get _isTradeInFreeWhenThreshold =>
-      promoId == 303 || promoId == 1302 || promoId == 2302; //รับฟรีเมื่อซื้อครบ
-  bool get _isMemberSpecial => promoId == 401; //ราคาพิเศษสำหรับสมาชิก
-  bool get _isMemberDiscount => promoId == 402; //ลดราคาสินค้าสำหรับสมาชิก
+  bool get _isNextItemSpecialPrice => promoId == 1202 || promoId == 2201; //ชิ้นถัดไปในราคาพิเศษ
+  bool get _isTradeInFreeWhenThreshold => promoId == 1302 || promoId == 2302; //รับฟรีเมื่อซื้อครบ
   bool get _isBillAmountDiscount => promoId == 3401; //ลดทั้งบิลบาท
   bool get _isBillPercentDiscount => promoId == 3402; //ลดทั้งบิล %
-  bool get _isBillFlexibleWhenAmountThreshold =>
-      promoId == 3403; //ซื้อครบบาท ลดบาท/%
-  bool get _isBillFlexibleWhenQtyThreshold =>
-      promoId == 3404; //ซื้อครบชิ้น ลดบาท/%
-  bool get _shouldHideMicForPromo =>
-      promoId == 1300 || promoId == 2300; //ซื้อ 1 แถม 1
+  bool get _isBillFlexibleWhenAmountThreshold => promoId == 3403; //ซื้อครบบาท ลดบาท/%
+  bool get _isBillFlexibleWhenQtyThreshold => promoId == 3404; //ซื้อครบชิ้น ลดบาท/%
+  bool get _shouldHideMicForPromo => promoId == 1300 || promoId == 2300; //ซื้อ 1 แถม 1
 
   @override
   Widget build(BuildContext context) {
@@ -98,16 +78,11 @@ class PromotionFieldsSection extends StatelessWidget {
         _isSingleDiscountWhenAmountThreshold ||
         _isGroupDiscountWhenQtyThreshold ||
         _isGroupDiscountWhenAmountThreshold ||
-        _isBundleDiscount ||
         _isSpecialSetPrice ||
-        _isTradeInSpecialPrice ||
-        _isMemberSpecial ||
-        _isMemberDiscount ||
         _isBillAmountDiscount ||
         _isBillPercentDiscount ||
         _isBillFlexibleWhenAmountThreshold ||
         _isBillFlexibleWhenQtyThreshold ||
-        _isTradeInFreeNoCondition ||
         _isTradeInFreeWhenThreshold ||
         _isNextItemSpecialPrice;
   }
@@ -135,83 +110,7 @@ class PromotionFieldsSection extends StatelessWidget {
       );
     }
 
-    if (_isMemberDiscount) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: _numberField(
-                  controller: discountController,
-                  label: "สมาชิคลดราคา",
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _dropdownPercentAndBath(
-                  value: discountUnitValue,
-                  onChanged: onDiscountUnitChanged,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: _numberField(
-                  controller: conditionController,
-                  label: "จำนวน",
-                  required: false,
-                ),
-              ),
-              const SizedBox(width: 8),
-              _suffixBox("ชิ้น"),
-            ],
-          ),
-        ],
-      );
-    }
-
-    //หน่วยเป็นบาท ชิ้น
-    if (_isTradeInSpecialPrice || _isMemberSpecial) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _numberField(
-                  controller: discountController,
-                  label: "ราคา",
-                ),
-              ),
-              const SizedBox(width: 8),
-              _suffixBox("บาท"),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
-          Row(
-            children: [
-              Expanded(
-                child: _numberField(
-                  controller: conditionController,
-                  label: "จำนวน",
-                  required: false,
-                ),
-              ),
-              const SizedBox(width: 8),
-              _suffixBox("ชิ้น"),
-            ],
-          ),
-        ],
-      );
-    } else if (_isDiscountPrice || _isSpecialSetPrice || _isBundleDiscount) {
+    if (_isDiscountPrice || _isSpecialSetPrice) {
       return Row(
         children: [
           Expanded(
@@ -402,31 +301,7 @@ class PromotionFieldsSection extends StatelessWidget {
       );
     }
 
-    //แลกซื้อฟรีเมื่อซื้อครบจำนวนและราคา
-
-    if (_isTradeInFreeNoCondition) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 10),
-          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
-          SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _numberField(
-                  controller: discountController,
-                  label: "รับฟรีจำนวน",
-                  required: false,
-                ),
-              ),
-              const SizedBox(width: 8),
-              _suffixBox("ชิ้น"),
-            ],
-          ),
-        ],
-      );
-    } else if (_isTradeInFreeWhenThreshold) {
+    if (_isTradeInFreeWhenThreshold) {
       final isAmountThresholdPromo = promoId == 1302 || promoId == 2302;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,9 +531,6 @@ class PromotionFieldsSection extends StatelessWidget {
       case 2301:
         hintText = 'ซื้อ 2 แถม 1';
         break;
-      case 202:
-        hintText = '1. ซื้อคู่ 180 บาท\n2. ราคา 180 บาท\n3. ลดเหลือ 180 บาท';
-        break;
       case 2204:
         hintText = 'ราคา 299 บาท';
         break;
@@ -666,28 +538,9 @@ class PromotionFieldsSection extends StatelessWidget {
       case 2201:
         hintText = 'ชิ้นที่ 2 ในราคา 1 บาท\n*สามารถพูดทีละส่วนได้';
         break;
-      case 301:
-        hintText =
-            '1. ราคา 99 บาท\n2. ราคา 99 บาท + จำนวน 1 ชิ้น\n*สามารถพูดทีละส่วนได้';
-        break;
-      case 302:
-        hintText = '1. รับฟรี 2 ชิ้น\n2. รับฟรีจำนวน 2 ชิ้น';
-        break;
-      case 303:
-        hintText =
-            '1. รับฟรี 2 ชิ้น + เมื่อซื้อครบ 500 บาท\n2. รับฟรี 2 ชิ้น + เมื่อซื้อครบ 5 ชิ้น\n3. รับฟรีจำนวน 2 ชิ้น + เมื่อซื้อครบ 500 บาท\n4. รับฟรีจำนวน 2 ชิ้น + เมื่อซื้อครบ 5 ชิ้น\n*สามารถพูดทีละส่วนได้';
-        break;
       case 1302:
       case 2302:
         hintText = 'ซื้อครบ 500 บาท รับฟรี 2 ชิ้น\n*สามารถพูดทีละส่วนได้';
-        break;
-      case 401:
-        hintText =
-            '1. ราคา 99 บาท\n2. ราคา 99 บาท จำนวน 1 ชิ้น\n*สามารถพูดทีละส่วนได้';
-        break;
-      case 402:
-        hintText =
-            '1. ลด 99 บาท\n2. ราคา 10 เปอร์เซ็นต์\n3. ลดราคา 99 บาท + จำนวน 1 ชิ้น\n4. ลดราคา 10 เปอร์เซ็นต์ + จำนวน 1 ชิ้น\n*สามารถพูดทีละส่วนได้';
         break;
       case 3401:
         hintText = '1. ลดราคา 100 บาท\n2. ลด 100 บาท';

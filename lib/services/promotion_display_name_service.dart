@@ -62,14 +62,9 @@ class PromotionDisplayNameService {
           return 'ซื้อ ${decoded.buy} แถม ${decoded.free}';
         }
         break;
-      case 202:
-        if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
-          return 'ซื้อคู่ ${decoded.discount} บาท';
-        }
-        break;
       case 2204:
-        final s204 = _displayNameFor204Set(raw);
-        if (s204 != null) return s204;
+        final specialSetName = _displayNameForSpecialSet(raw);
+        if (specialSetName != null) return specialSetName;
         break;
       case 1202:
       case 2201:
@@ -79,41 +74,12 @@ class PromotionDisplayNameService {
           return 'ชิ้นที่ ${decoded.stepUp} ราคา ${decoded.discount}';
         }
         break;
-      case 301:
-        if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
-          return 'แลกซื้อ ${decoded.discount} บาท';
-        }
-        break;
-      case 302:
-        if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
-          final q = decoded.discount!;
-          return q == '0' || q.isEmpty ? 'แลกซื้อฟรี' : 'แลกซื้อฟรี $q ชิ้น';
-        }
-        break;
-      case 303:
-        if (decoded != null &&
-            (decoded.discount ?? '').isNotEmpty &&
-            (decoded.condition ?? '').isNotEmpty) {
-          return 'แลกซื้อฟรี เมื่อซื้อครบ ${decoded.condition} บาท';
-        }
-        break;
       case 1302:
       case 2302:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
           return 'ซื้อครบ ${decoded.condition} บาท รับฟรี ${decoded.discount} ชิ้น';
-        }
-        break;
-      case 401:
-        if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
-          return 'สมาชิกซื้อในราคา ${decoded.discount} บาท';
-        }
-        break;
-      case 402:
-        if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
-          final u = decoded.discountUnit == 'บาท' ? 'บาท' : '%';
-          return 'สมาชิกลด ${decoded.discount}$u';
         }
         break;
       case 3401:
@@ -153,7 +119,7 @@ class PromotionDisplayNameService {
   }
 
   /// ราคาพิเศษเมื่อเป็นเซต — รูปแบบ JSON หรือ legacy ราคาเดี่ยว
-  static String? _displayNameFor204Set(String raw) {
+  static String? _displayNameForSpecialSet(String raw) {
     if (raw.isEmpty) return null;
     try {
       final o = jsonDecode(raw);

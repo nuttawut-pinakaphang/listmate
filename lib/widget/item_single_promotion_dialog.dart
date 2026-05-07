@@ -9,8 +9,6 @@ import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/widget/voice.dart';
 
 bool _isBillReceiptPromoTypeId(int promoTypeId) => promoTypeId == 4;
-bool _isPromotionType20To40(int promoTypeId) =>
-    promoTypeId >= 20 && promoTypeId <= 40;
 
 int _firstDigitOfPromoId(int promoId) {
   final text = promoId.abs().toString();
@@ -32,9 +30,6 @@ List<Map<String, dynamic>> _filterPromosForItemSingle(
 
   // type 4 = group only
   if (promoTypeId == 4) return false;
-
-  // type 20-40 = ใช้ได้ทั้งเดี่ยวและกลุ่ม
-  if (promoTypeId >= 20 && promoTypeId <= 40) return true;
 
   // type 1-3 = แยกเดี่ยว/กลุ่มด้วยเลขหลักแรกของ promo_id
   if (promoTypeId >= 1 && promoTypeId <= 3) {
@@ -246,7 +241,6 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
         promoId == 1204 ||
         promoId == 2202 ||
         promoId == 2203 ||
-        promoId == 202 ||
         promoId == 3401 ||
         promoId == 3403 ||
         promoId == 3404 ||
@@ -265,7 +259,7 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
     final normalizedText = _normalizePromoVoiceText(speechText);
     final parsed = _extractVoiceInputByPromo(promoId, normalizedText);
     if (parsed == null) {
-      if ((promoId == 303 || promoId == 1302 || promoId == 2302) &&
+      if ((promoId == 1302 || promoId == 2302) &&
           (normalizedText.contains('รับฟรี') ||
               normalizedText.contains('รับฟร')) &&
           normalizedText.contains('เมื่อซื้อครบ')) {
@@ -508,11 +502,7 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
                             value: id,
                             child: Text(
                               name,
-                              style: GoogleFonts.kanit(
-                                color: _isPromotionType20To40(id)
-                                    ? Colors.red
-                                    : null,
-                              ),
+                              style: GoogleFonts.kanit(color: null),
                             ),
                           );
                         }).toList(),
@@ -537,15 +527,7 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
                               value: id,
                               child: Text(
                                 label,
-                                style: GoogleFonts.kanit(
-                                  color:
-                                      _selectedPromoTypeId != null &&
-                                          _isPromotionType20To40(
-                                            _selectedPromoTypeId!,
-                                          )
-                                      ? Colors.red
-                                      : null,
-                                ),
+                                style: GoogleFonts.kanit(color: null),
                               ),
                             );
                           }).toList(),
