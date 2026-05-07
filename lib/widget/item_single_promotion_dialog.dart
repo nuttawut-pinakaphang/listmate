@@ -48,7 +48,7 @@ List<Map<String, dynamic>> _filterPromosForItemSingle(
   return isSingleByRange;
 }).toList();
 
-// (โปรเซต 204)
+// (โปรเซต 2204)
 Future<ItemSinglePromoResult?> showItemSinglePromotionDialog(
   BuildContext context, {
   ItemSinglePromoResult? initial,
@@ -253,6 +253,9 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
         promoId == 1101) {
       _selectedDiscountUnit = 'บาท';
     }
+    if (promoId == 1302 || promoId == 2302) {
+      _selectedConditionUnit = 'บาท';
+    }
   }
 
   void _applyPromoSpeechToFields(String speechText) {
@@ -262,7 +265,7 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
     final normalizedText = _normalizePromoVoiceText(speechText);
     final parsed = _extractVoiceInputByPromo(promoId, normalizedText);
     if (parsed == null) {
-      if (promoId == 303 &&
+      if ((promoId == 303 || promoId == 1302 || promoId == 2302) &&
           (normalizedText.contains('รับฟรี') ||
               normalizedText.contains('รับฟร')) &&
           normalizedText.contains('เมื่อซื้อครบ')) {
@@ -400,6 +403,8 @@ class _ItemSinglePromotionDialogState extends State<ItemSinglePromotionDialog> {
         _selectedConditionUnit = 'ชิ้น';
       } else if (promoId == 1204 || promoId == 2203) {
         _selectedDiscountUnit = 'บาท';
+        _selectedConditionUnit = 'บาท';
+      } else if (promoId == 1302 || promoId == 2302) {
         _selectedConditionUnit = 'บาท';
       } else if (promoId == 3402) {
         _selectedDiscountUnit = '%';

@@ -51,9 +51,9 @@ class PromotionFieldsSection extends StatelessWidget {
       promoId == 2101; // กลุ่ม เมื่อซื้อครบจำนวน ลดราคา
   bool get _isGroupDiscountWhenAmountThreshold =>
       promoId == 2102; // กลุ่ม เมื่อซื้อครบมูลค่า ลดราคา
-  bool get _isBuyGetFree => promoId == 201; //ซื้อแถม
+  bool get _isBuyGetFree => promoId == 1301 || promoId == 2301; //ซื้อแถม
   bool get _isBundleDiscount => promoId == 202; //ซื้อคู่ถูกกว่า
-  bool get _isSpecialSetPrice => promoId == 204; //ราคาพิเศษเมื่อเป็นเซต Demo
+  bool get _isSpecialSetPrice => promoId == 2204; //ราคาพิเศษเมื่อเป็นเซต Demo
   bool get _isNextItemSpecialPrice =>
       promoId == 1202 || promoId == 2201; //ชิ้นถัดไปในราคาพิเศษ
   bool get _isTradeInSpecialPrice =>
@@ -61,7 +61,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isTradeInFreeNoCondition =>
       promoId == 302; //แลกซื้อฟรีแบบไม่มีเงื่อนไข
   bool get _isTradeInFreeWhenThreshold =>
-      promoId == 303; //แลกซื้อฟรีเมื่อซื้อครบเงื่อนไข
+      promoId == 303 || promoId == 1302 || promoId == 2302; //รับฟรีเมื่อซื้อครบ
   bool get _isMemberSpecial => promoId == 401; //ราคาพิเศษสำหรับสมาชิก
   bool get _isMemberDiscount => promoId == 402; //ลดราคาสินค้าสำหรับสมาชิก
   bool get _isBillAmountDiscount => promoId == 3401; //ลดทั้งบิลบาท
@@ -427,13 +427,35 @@ class PromotionFieldsSection extends StatelessWidget {
         ],
       );
     } else if (_isTradeInFreeWhenThreshold) {
+      final isAmountThresholdPromo = promoId == 1302 || promoId == 2302;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
           const SizedBox(height: 10),
-          const Center(child: Text("ไม่ต้องระบุหากไม่จำกัดจำนวน")),
           SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _numberField(
+                  controller: conditionController,
+                  label: "ซื้อครบ",
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isAmountThresholdPromo)
+                _suffixBox("บาท")
+              else
+                Expanded(
+                  child: _dropdownChinAndBath(
+                    value: conditionUnitValue,
+                    onChanged: onConditionUnitChanged,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -445,26 +467,6 @@ class PromotionFieldsSection extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _suffixBox("ชิ้น"),
-            ],
-          ),
-
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: _numberField(
-                  controller: conditionController,
-                  label: "เมื่อซื้อครบ",
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _dropdownChinAndBath(
-                  value: conditionUnitValue,
-                  onChanged: onConditionUnitChanged,
-                ),
-              ),
             ],
           ),
         ],
@@ -650,13 +652,14 @@ class PromotionFieldsSection extends StatelessWidget {
       case 2203:
         hintText = 'ซื้อครบ 500 บาท ลดเหลือ 80 บาท\n*สามารถพูดทีละส่วนได้';
         break;
-      case 201:
+      case 1301:
+      case 2301:
         hintText = 'ซื้อ 2 แถม 1';
         break;
       case 202:
         hintText = '1. ซื้อคู่ 180 บาท\n2. ราคา 180 บาท\n3. ลดเหลือ 180 บาท';
         break;
-      case 204:
+      case 2204:
         hintText = 'ราคา 299 บาท';
         break;
       case 1202:
@@ -673,6 +676,10 @@ class PromotionFieldsSection extends StatelessWidget {
       case 303:
         hintText =
             '1. รับฟรี 2 ชิ้น + เมื่อซื้อครบ 500 บาท\n2. รับฟรี 2 ชิ้น + เมื่อซื้อครบ 5 ชิ้น\n3. รับฟรีจำนวน 2 ชิ้น + เมื่อซื้อครบ 500 บาท\n4. รับฟรีจำนวน 2 ชิ้น + เมื่อซื้อครบ 5 ชิ้น\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 1302:
+      case 2302:
+        hintText = 'ซื้อครบ 500 บาท รับฟรี 2 ชิ้น\n*สามารถพูดทีละส่วนได้';
         break;
       case 401:
         hintText =

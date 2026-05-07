@@ -80,7 +80,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedCatalogPromoId == 3402 ||
       _selectedCatalogPromoId == 3403 ||
       _selectedCatalogPromoId == 3404;
-  bool get _isSpecialSetPromo204 => _selectedCatalogPromoId == 204;
+  bool get _isSpecialSetPromo204 => _selectedCatalogPromoId == 2204;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
   final Map<dynamic, int> _setRequiredQtyByItemId = {};
@@ -208,7 +208,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (_didHydrateConditionFromDb) return;
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return;
-    if (promoId == 204) {
+    if (promoId == 2204) {
       _tryHydrateSetPromoFromExistingCondition();
       _didHydrateConditionFromDb = true;
       return;
@@ -305,7 +305,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   void _tryHydrateSetPromoFromExistingCondition() {
-    if (_selectedCatalogPromoId != 204) return;
+    if (_selectedCatalogPromoId != 2204) return;
     final raw = _viewModel.existingConditionValue.trim();
     if (raw.isEmpty) return;
 
@@ -405,6 +405,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         promoId == 1101) {
       _selectedDiscountUnit = 'บาท';
     }
+    if (promoId == 1302 || promoId == 2302) {
+      _selectedConditionUnit = 'บาท';
+    }
   }
 
   void _applyPromoSpeechToFields(String speechText) {
@@ -416,7 +419,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (parsed == null) {
       // For promo 303, avoid fallback partial parsing when full pattern fails,
       // otherwise both fields can accidentally get the same number.
-      if (promoId == 303 &&
+      if ((promoId == 303 || promoId == 1302 || promoId == 2302) &&
           (normalizedText.contains('รับฟรี') ||
               normalizedText.contains('รับฟร')) &&
           normalizedText.contains('เมื่อซื้อครบ')) {
@@ -1669,7 +1672,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   String? _buildConditionValueForSave() {
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return '';
-    if (promoId == 204) {
+    if (promoId == 2204) {
       final setPriceRaw = _promoDiscountController.text.trim();
       final setPrice = double.tryParse(setPriceRaw);
       if (setPrice == null || setPrice <= 0) return null;
@@ -1916,7 +1919,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                 setState(() {
                                   _didHydrateConditionFromDb = false;
                                   _viewModel.setCatalogPromoId(newValue);
-                                  if (newValue != 201) {
+                                  if (newValue != 1301 && newValue != 2301) {
                                     _promoBuyController.clear();
                                     _promoFreeController.clear();
                                   }
@@ -1930,6 +1933,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 2203 &&
                                       newValue != 301 &&
                                       newValue != 303 &&
+                                      newValue != 1302 &&
+                                      newValue != 2302 &&
                                       newValue != 401 &&
                                       newValue != 402 &&
                                       newValue != 3403 &&
@@ -1966,6 +1971,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _selectedDiscountUnit = 'บาท';
                                   } else if (newValue == 303) {
                                     _selectedConditionUnit ??= 'ชิ้น';
+                                  } else if (newValue == 1302 ||
+                                      newValue == 2302) {
+                                    _selectedConditionUnit = 'บาท';
                                   } else if (newValue == 402) {
                                     _selectedDiscountUnit ??= '%';
                                   } else if (newValue == 3402) {
@@ -1979,7 +1987,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   } else if (newValue == 3404) {
                                     _selectedConditionUnit = 'ชิ้น';
                                   }
-                                  if (newValue == 201 ||
+                                  if (newValue == 1301 ||
+                                      newValue == 2301 ||
                                       newValue == 202 ||
                                       newValue == 1201 ||
                                       newValue == 1101 ||
@@ -1994,6 +2003,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 301 ||
                                       newValue == 302 ||
                                       newValue == 303 ||
+                                      newValue == 1302 ||
+                                      newValue == 2302 ||
                                       newValue == 401 ||
                                       newValue == 402 ||
                                       newValue == 3401 ||

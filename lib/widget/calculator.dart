@@ -69,11 +69,12 @@ PromotionResult _calculatePromotionByPromoId(
     case 1300: // ซื้อ 1 แถม 1 (เดี่ยว)
     case 2300: // ซื้อ 1 แถม 1 (กลุ่ม)
       return _calculateBogoForGroup(items);
-    case 201:
+    case 1301:
+    case 2301:
       return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
     case 202:
       return _calculatePairSpecialPrice(items, conditionValue: conditionValue);
-    case 204:
+    case 2204:
       return _calculateSpecialSetPrice(items, conditionValue: conditionValue);
     case 1202:
     case 2201:
@@ -95,6 +96,13 @@ PromotionResult _calculatePromotionByPromoId(
       return _calculateTradeInFreeWhenThreshold(
         items,
         conditionValue: conditionValue,
+      );
+    case 1302:
+    case 2302:
+      return _calculateTradeInFreeWhenThresholdWithRequiredUnit(
+        items,
+        conditionValue: conditionValue,
+        requiredThresholdUnit: 'bath',
       );
     case 401:
       return _calculateMemberSpecialPrice(
@@ -506,7 +514,7 @@ PromotionResult _calculatePriceTagDiscount(
   );
 }
 
-//103 ลด%
+// ลดราคาเป็นเปอร์เซ็นต์ (ฟังก์ชันกลาง)
 PromotionResult _calculatePercentageDiscount(
   List<CartItem> items, {
   required String? conditionValue,
@@ -524,7 +532,7 @@ PromotionResult _calculatePercentageDiscount(
   );
 }
 
-//104 บาท
+// ลดราคาเป็นจำนวนเงิน (ฟังก์ชันกลาง)
 PromotionResult _calculateAmountDiscount(
   List<CartItem> items, {
   required String? conditionValue,
@@ -711,7 +719,7 @@ PromotionResult _calculatePairSpecialPrice(
   return _calculatePackPriceDiscount(items, condition: condition);
 }
 
-// 204 ราคาพิเศษเมื่อเป็นเซต (สูตรหลายสินค้าในเซตเดียวกัน)
+// 2204 ราคาพิเศษเมื่อเป็นเซต (สูตรหลายสินค้าในเซตเดียวกัน)
 PromotionResult _calculateSpecialSetPrice(
   List<CartItem> items, {
   required String? conditionValue,
@@ -1045,7 +1053,7 @@ PromotionResult _calculateTradeInFreeNoCondition(
   );
 }
 
-// 303 รับฟรีเมื่อซื้อครบเงื่อนไข (ฟรีQty(ว่างได้):threshold:unit/bath)
+// รับฟรีเมื่อซื้อครบเงื่อนไข (ฟรีQty(ว่างได้):threshold:unit/bath)
 PromotionResult _calculateTradeInFreeWhenThreshold(
   List<CartItem> items, {
   required String? conditionValue,
@@ -1093,6 +1101,68 @@ PromotionResult _calculateTradeInFreeWhenThreshold(
     totalDiscount: totalDiscount,
     netTotal: totalBeforeDiscount - totalDiscount,
     discountDetails: discountDetails,
+  );
+}
+
+// 1302/2302: รับฟรีเมื่อซื้อครบยอดบาท โดยของฟรีต้องมาจากมูลค่าส่วนเกินจากยอดตั้งต้น
+PromotionResult _calculateTradeInFreeWhenThresholdWithRequiredUnit(
+  List<CartItem> items, {
+  required String? conditionValue,
+  required String requiredThresholdUnit,
+}) {
+  final condition = _parseTradeInFreeWhenThresholdCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit != requiredThresholdUnit) {
+    return _noDiscountResultFromCart(items);
+  }
+  if (requiredThresholdUnit != 'bath') {
+    return _calculateTradeInFreeWhenThreshold(
+      items,
+      conditionValue: conditionValue,
+    );
+  }
+
+  double totalBeforeDiscount = 0;
+  final unitPrices = <double>[];
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    for (var i = 0; i < item.quantity; i++) {
+      unitPrices.add(item.price);
+    }
+  }
+  if (unitPrices.isEmpty) return _noDiscountResultFromCart(items);
+  if (totalBeforeDiscount < condition.thresholdValue) {
+    return _noDiscountResultFromCart(items);
+  }
+
+  // Free items must come from value above the qualifying threshold.
+  final maxFreeBudget = totalBeforeDiscount - condition.thresholdValue;
+  if (maxFreeBudget <= 0) return _noDiscountResultFromCart(items);
+
+  final targetFreeQty = condition.freeQty == null
+      ? unitPrices.length
+      : min(condition.freeQty!, unitPrices.length);
+  if (targetFreeQty <= 0) return _noDiscountResultFromCart(items);
+
+  unitPrices.sort();
+  var freeCount = 0;
+  var totalDiscount = 0.0;
+  for (final price in unitPrices) {
+    if (freeCount >= targetFreeQty) break;
+    if (totalDiscount + price > maxFreeBudget) break;
+    totalDiscount += price;
+    freeCount++;
+  }
+
+  if (totalDiscount <= 0) return _noDiscountResultFromCart(items);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: [
+      DiscountDetail(name: 'ส่วนลดโปรโมชัน', discountAmount: totalDiscount),
+    ],
   );
 }
 
@@ -1165,7 +1235,7 @@ PromotionResult _calculateBogoForGroup(List<CartItem> items) {
   );
 }
 
-// 201 ซื้อ x แถม y
+// 1301/2301 ซื้อ x แถม y
 PromotionResult _calculateBuyXGetYForGroup(
   List<CartItem> items, {
   required String? conditionValue,

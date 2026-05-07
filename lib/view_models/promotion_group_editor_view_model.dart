@@ -453,7 +453,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       return incompleteResult;
     }
     final normalizedCondition = conditionValue?.trim();
-    if (selectedCatalogPromoId == 201) {
+    if (selectedCatalogPromoId == 1301 || selectedCatalogPromoId == 2301) {
       if (normalizedCondition == null || normalizedCondition.isEmpty) {
         return incompleteResult;
       }
@@ -498,7 +498,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidPairSpecialPriceCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 204 &&
+    if (selectedCatalogPromoId == 2204 &&
         !_isValidSpecialSetCondition(normalizedCondition)) {
       return incompleteResult;
     }
@@ -530,6 +530,13 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     }
     if (selectedCatalogPromoId == 303 &&
         !_isValidTradeInFreeWhenThreshold(normalizedCondition)) {
+      return incompleteResult;
+    }
+    if ((selectedCatalogPromoId == 1302 || selectedCatalogPromoId == 2302) &&
+        !_isValidTradeInFreeWhenThresholdWithRequiredUnit(
+          normalizedCondition,
+          requiredThresholdUnit: 'bath',
+        )) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 401 &&
@@ -844,6 +851,18 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (thresholdValue == null || thresholdValue <= 0) return false;
     if (thresholdUnit != 'unit' && thresholdUnit != 'bath') return false;
     return true;
+  }
+
+  bool _isValidTradeInFreeWhenThresholdWithRequiredUnit(
+    String? raw, {
+    required String requiredThresholdUnit,
+  }) {
+    final text = (raw ?? '').trim();
+    if (!_isValidTradeInFreeWhenThreshold(text)) return false;
+    final parts = text.split(':');
+    if (parts.length != 3) return false;
+    final thresholdUnit = parts[2].trim().toLowerCase();
+    return thresholdUnit == requiredThresholdUnit;
   }
 
   bool _isValidMemberSpecialPriceCondition(String? raw) {

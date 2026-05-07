@@ -10,7 +10,7 @@ class PromotionConditionCodecService {
     final text = raw.trim();
     if (text.isEmpty) return null;
 
-    if (promoId == 201) {
+    if (promoId == 1301 || promoId == 2301) {
       final parts = text.split(':');
       if (parts.length != 2) return null;
       final buyQty = int.tryParse(parts[0].trim());
@@ -128,7 +128,7 @@ class PromotionConditionCodecService {
       return PromotionConditionDraft(discount: freeQty.toString());
     }
 
-    if (promoId == 303) {
+    if (promoId == 303 || promoId == 1302 || promoId == 2302) {
       final parts = text.split(':');
       if (parts.length != 3) return null;
       final freeQtyRaw = parts[0].trim();
@@ -139,7 +139,11 @@ class PromotionConditionCodecService {
       if (freeQtyRaw.isNotEmpty && (freeQty == null || freeQty <= 0))
         return null;
       if (threshold == null || threshold <= 0) return null;
-      if (unitToken != 'unit' && unitToken != 'bath') return null;
+      if (promoId == 1302 || promoId == 2302) {
+        if (unitToken != 'bath') return null;
+      } else {
+        if (unitToken != 'unit' && unitToken != 'bath') return null;
+      }
 
       return PromotionConditionDraft(
         discount: freeQtyRaw,
@@ -312,7 +316,7 @@ class PromotionConditionCodecService {
       if (specialPrice == null || specialPrice < 0) return null;
       return '$nthRaw:$specialPriceRaw';
     }
-    if (promoId == 201) {
+    if (promoId == 1301 || promoId == 2301) {
       final buyQty = int.tryParse((draft.buy ?? '').trim());
       final freeQty = int.tryParse((draft.free ?? '').trim());
       if (buyQty == null || freeQty == null) return null;
@@ -337,7 +341,7 @@ class PromotionConditionCodecService {
       if (freeQty == null || freeQty <= 0) return null;
       return freeQtyRaw;
     }
-    if (promoId == 303) {
+    if (promoId == 303 || promoId == 1302 || promoId == 2302) {
       final freeQtyRaw = (draft.discount ?? '').trim();
       final thresholdRaw = (draft.condition ?? '').trim();
       final freeQty = freeQtyRaw.isEmpty ? null : int.tryParse(freeQtyRaw);
@@ -346,7 +350,9 @@ class PromotionConditionCodecService {
         return null;
       }
       if (threshold == null || threshold <= 0) return null;
-      final thresholdUnitToken = draft.conditionUnit == 'บาท' ? 'bath' : 'unit';
+      final thresholdUnitToken = (promoId == 1302 || promoId == 2302)
+          ? 'bath'
+          : (draft.conditionUnit == 'บาท' ? 'bath' : 'unit');
       return '$freeQtyRaw:$thresholdRaw:$thresholdUnitToken';
     }
     if (promoId == 401) {

@@ -54,7 +54,8 @@ class PromotionDisplayNameService {
       case 1300:
       case 2300:
         return '1 แถม 1';
-      case 201:
+      case 1301:
+      case 2301:
         if (decoded != null &&
             (decoded.buy ?? '').isNotEmpty &&
             (decoded.free ?? '').isNotEmpty) {
@@ -66,7 +67,7 @@ class PromotionDisplayNameService {
           return 'ซื้อคู่ ${decoded.discount} บาท';
         }
         break;
-      case 204:
+      case 2204:
         final s204 = _displayNameFor204Set(raw);
         if (s204 != null) return s204;
         break;
@@ -94,6 +95,14 @@ class PromotionDisplayNameService {
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
           return 'แลกซื้อฟรี เมื่อซื้อครบ ${decoded.condition} บาท';
+        }
+        break;
+      case 1302:
+      case 2302:
+        if (decoded != null &&
+            (decoded.discount ?? '').isNotEmpty &&
+            (decoded.condition ?? '').isNotEmpty) {
+          return 'ซื้อครบ ${decoded.condition} บาท รับฟรี ${decoded.discount} ชิ้น';
         }
         break;
       case 401:

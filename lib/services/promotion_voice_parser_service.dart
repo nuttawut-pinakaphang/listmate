@@ -122,14 +122,15 @@ class PromotionVoiceParserService {
           'discountUnit': 'บาท',
           'conditionUnit': 'บาท',
         };
-      case 201:
+      case 1301:
+      case 2301:
         if (numbers.length < 2) return null;
         return {'buy': first(), 'free': second()};
       case 202:
         final discount = _extractBundlePriceFromSpeech(normalizedText);
         if (discount == null) return null;
         return {'discount': discount, 'discountUnit': 'บาท'};
-      case 204:
+      case 2204:
         final discount = _extractSpecialSetPriceFromSpeech(normalizedText);
         if (discount == null) return null;
         return {'discount': discount, 'discountUnit': 'บาท'};
@@ -171,6 +172,13 @@ class PromotionVoiceParserService {
         );
         if (parsed303 == null) return null;
         return parsed303;
+      case 1302:
+      case 2302:
+        final parsed1302 = _extractBuyFirstFreeWhenAmountThresholdFromSpeech(
+          normalizedText,
+        );
+        if (parsed1302 == null) return null;
+        return parsed1302;
       case 3402:
         final parsedBillPercentDiscount =
             _extractGroupPercentDiscountFromSpeech(normalizedText);
@@ -219,15 +227,15 @@ class PromotionVoiceParserService {
         promoId == 2203;
     final wantsCondition = hasThresholdKeyword;
     final wantsBuy =
-        promoId == 201 &&
+        (promoId == 1301 || promoId == 2301) &&
         normalizedText.contains('ซื้อ') &&
         !normalizedText.contains('แถม');
     final wantsFree =
-        promoId == 201 &&
+        (promoId == 1301 || promoId == 2301) &&
         normalizedText.contains('แถม') &&
         !normalizedText.contains('ซื้อ');
     final wantsFreeQty303 =
-        promoId == 303 &&
+        (promoId == 303 || promoId == 1302 || promoId == 2302) &&
         (normalizedText.contains('รับฟรี') || normalizedText.contains('รับฟร'));
     final wantsStepUp =
         (promoId == 1202 || promoId == 2201) &&
@@ -345,6 +353,8 @@ class PromotionVoiceParserService {
         result['conditionUnit'] = 'ชิ้น';
       } else if (promoId == 1204 || promoId == 2203) {
         result['conditionUnit'] = 'บาท';
+      } else if (promoId == 1302 || promoId == 2302) {
+        result['conditionUnit'] = 'บาท';
       } else if (normalizedText.contains('ชิ้น')) {
         result['conditionUnit'] = 'ชิ้น';
       } else if (normalizedText.contains('บาท') ||
@@ -353,15 +363,16 @@ class PromotionVoiceParserService {
       }
     }
 
-    if (wantsBuy && promoId == 201) {
+    if (wantsBuy && (promoId == 1301 || promoId == 2301)) {
       result['buy'] = numbers.first;
     }
 
-    if (wantsFree && promoId == 201) {
+    if (wantsFree && (promoId == 1301 || promoId == 2301)) {
       result['free'] = numbers.first;
     }
 
-    if (wantsFreeQty303 && promoId == 303) {
+    if (wantsFreeQty303 &&
+        (promoId == 303 || promoId == 1302 || promoId == 2302)) {
       final freePart = normalizedText.contains('เมื่อซื้อครบ')
           ? normalizedText.split('เมื่อซื้อครบ').first.trim()
           : normalizedText;
@@ -1063,6 +1074,31 @@ class PromotionVoiceParserService {
       'discount': freeQty,
       'condition': conditionValue,
       'conditionUnit': conditionUnit,
+    };
+  }
+
+  static Map<String, String>? _extractBuyFirstFreeWhenAmountThresholdFromSpeech(
+    String normalizedText,
+  ) {
+    if (!normalizedText.contains('ซื้อครบ') ||
+        !(normalizedText.contains('รับฟรี') ||
+            normalizedText.contains('รับฟร'))) {
+      return null;
+    }
+    final parts = normalizedText.split(RegExp(r'รับฟรี|รับฟร'));
+    if (parts.length < 2) return null;
+    final conditionPart = parts.first.trim();
+    final freePart = parts.sublist(1).join(' ').trim();
+    final conditionSource = conditionPart.split('ซื้อครบ').last.trim();
+    final conditionValue = extractPriceWithBahtSatang(conditionSource);
+    if (conditionValue == null) return null;
+    final freeQty = RegExp(r'\d+').firstMatch(freePart)?.group(0);
+    if (freeQty == null) return null;
+
+    return {
+      'discount': freeQty,
+      'condition': conditionValue,
+      'conditionUnit': 'บาท',
     };
   }
 }
