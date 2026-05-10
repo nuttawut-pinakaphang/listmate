@@ -7,16 +7,6 @@ import 'package:listmate/repositories/promotion_repository.dart';
 import 'package:listmate/services/promotion_condition_codec_service.dart';
 import 'package:listmate/services/promotion_display_name_service.dart';
 
-/// Per-item catalog promo (Items.promo_id) is incompatible with group membership.
-void _clearSingleItemPromoFromDraft(Map<String, dynamic> item) {
-  item.remove('item_promo_id');
-  item.remove('item_condition_value');
-  item.remove('item_promo_display_name');
-  item['promo_id'] = null;
-  item['condition_value'] = null;
-  item['promo_display_name'] = null;
-}
-
 class SavePromotionGroupResult {
   final bool success;
   final String? errorTitle;
@@ -310,7 +300,6 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     final selectedPromoTypeName = _selectedPromoTypeName();
     itemsInGroup = selectedItems.map((item) {
       final mapped = Map<String, dynamic>.from(item);
-      _clearSingleItemPromoFromDraft(mapped);
       mapped['title_id'] = listId;
       mapped['history_id'] = historyId;
       mapped['promotion'] = 1;
@@ -412,12 +401,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         updatedItem['barcode'] = resultData['barcode'];
         updatedItem['price'] = resultData['price'];
         updatedItem['quantity'] = resultData['quantity'];
-        _clearSingleItemPromoFromDraft(updatedItem);
         itemsInGroup[index] = updatedItem;
       }
     } else {
       final row = Map<String, dynamic>.from(resultData);
-      _clearSingleItemPromoFromDraft(row);
       itemsInGroup.add({
         ...row,
         'title_id': listId,

@@ -10,7 +10,6 @@ import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
 import 'package:listmate/views/promotion_group_editor_page.dart';
-import 'package:listmate/services/promotion_display_name_service.dart';
 
 class HistoryDetailPage extends StatefulWidget {
   final int historyId;
@@ -307,40 +306,6 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     if (mounted) setState(() {});
   }
 
-  String? _singleItemPromoSubtitle(Map<String, dynamic> item) {
-    final pr = item['promotion'];
-    final int promoFlag = pr is int
-        ? pr
-        : pr is num
-            ? pr.toInt()
-            : int.tryParse(pr?.toString() ?? '') ?? 0;
-    if (promoFlag == 1) return null;
-
-    final raw = item['item_promo_id'] ?? item['promo_id'];
-    if (raw == null) return null;
-    final int? pid = raw is int
-        ? (raw > 0 ? raw : null)
-        : raw is num
-            ? (raw.toInt() > 0 ? raw.toInt() : null)
-            : int.tryParse(raw.toString());
-    if (pid == null || pid <= 0) return null;
-
-    final stored = (item['item_promo_display_name'] ?? item['promo_display_name'])
-            ?.toString()
-            .trim() ??
-        '';
-    if (stored.isNotEmpty) return stored;
-
-    final cv =
-        (item['item_condition_value'] ?? item['condition_value'])?.toString() ??
-            '';
-    return PromotionDisplayNameService.forPromoLine(
-      promoId: pid,
-      conditionValue: cv,
-      catalogPromoName: null,
-    );
-  }
-
   Widget _buildHistoryItemCard(Map<String, dynamic> item) {
     final name = item['name'] ?? "ไม่มีชื่อสินค้า";
     final quantity = (item['quantity'] as num?)?.toInt() ?? 0;
@@ -357,7 +322,6 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
             : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
                 ? (item['promo_type'] as String).trim()
                 : 'โปรโมชัน');
-    final String? singlePromoLine = _singleItemPromoSubtitle(item);
     final bool isCheckedOut = (item['is_checked_out'] as int?) == 1;
 
     return ExpansionTile(
@@ -406,19 +370,6 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       '$promoLabel ($promo_group_name)',
-                      style: GoogleFonts.kanit(
-                        fontSize: 13,
-                        color: isCheckedOut ? Colors.grey[600] : const Color.fromRGBO(140,82,255,1),
-                        decoration:
-                            isCheckedOut ? TextDecoration.lineThrough : null,
-                      ),
-                    ),
-                  ),
-                if (!hasPromo && singlePromoLine != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      singlePromoLine,
                       style: GoogleFonts.kanit(
                         fontSize: 13,
                         color: isCheckedOut ? Colors.grey[600] : const Color.fromRGBO(140,82,255,1),

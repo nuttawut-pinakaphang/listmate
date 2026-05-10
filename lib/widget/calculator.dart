@@ -1127,25 +1127,6 @@ _parseBillFlexibleWhenThresholdCondition(
   return (discount: discount, unit: unit, threshold: threshold, maxCap: maxCap);
 }
 
-int? _itemRowPromoId(Map<String, dynamic> item) {
-  final raw = item['item_promo_id'] ?? item['promo_id'];
-  if (raw == null) return null;
-  if (raw is int) return raw > 0 ? raw : null;
-  if (raw is num) {
-    final v = raw.toInt();
-    return v > 0 ? v : null;
-  }
-  final p = int.tryParse(raw.toString());
-  return (p != null && p > 0) ? p : null;
-}
-
-String? _itemRowConditionValue(Map<String, dynamic> item) {
-  final raw = item['item_condition_value'] ?? item['condition_value'];
-  if (raw == null) return null;
-  final s = raw.toString().trim();
-  return s.isEmpty ? null : s;
-}
-
 Map<String, dynamic> calculateTotals(
   List<Map<String, dynamic>> allItems,
   List<Map<String, dynamic>> allGroups,
@@ -1215,29 +1196,7 @@ Map<String, dynamic> calculateTotals(
       for (final item in itemsInGroup) {
         final price = (item['price'] as num?)?.toDouble() ?? 0.0;
         final qty = (item['quantity'] as int?) ?? 1;
-        final promoId = _itemRowPromoId(item);
-        final conditionValue = _itemRowConditionValue(item);
-
-        if (promoId != null) {
-          final cartItem = CartItem(
-            name: (item['name'] as String?) ?? '',
-            quantity: qty,
-            price: price,
-          );
-          final promoResult = _calculatePromotionByPromoId(promoId, [
-            cartItem,
-          ], conditionValue);
-          totalBeforeDiscount += promoResult.totalBeforeDiscount;
-          totalDiscount += promoResult.totalDiscount;
-          for (final detail in promoResult.discountDetails) {
-            itemLevelPromoDetails.add({
-              'name': detail.name,
-              'discount': detail.discountAmount,
-            });
-          }
-        } else {
-          totalBeforeDiscount += price * qty;
-        }
+        totalBeforeDiscount += price * qty;
       }
     }
   });

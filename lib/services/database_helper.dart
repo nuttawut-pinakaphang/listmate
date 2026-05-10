@@ -5,7 +5,7 @@ import 'package:path/path.dart';
 class DBHelper {
   static Database? _db;
   static const String dbName = 'shopping.db';
-  static const int dbVersion = 9;
+  static const int dbVersion = 10;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -89,6 +89,9 @@ class DBHelper {
         if (oldVersion < 9) {
           await _migrateToV9(db);
         }
+        if (oldVersion < 10) {
+          await _migrateToV10(db);
+        }
       },
     );
   }
@@ -155,12 +158,8 @@ class DBHelper {
         price REAL NOT NULL,
         quantity INTEGER NOT NULL,
         is_checked_out INTEGER NOT NULL DEFAULT 0,
-        promo_id INTEGER,
-        condition_value TEXT,
-        promo_display_name TEXT,
         FOREIGN KEY (title_id) REFERENCES Title(title_id) ON DELETE CASCADE,
-        FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE,
-        FOREIGN KEY (promo_id) REFERENCES Promotions(promo_id) ON DELETE SET NULL
+        FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE
       )
     ''');
     await db.execute('''
@@ -481,6 +480,37 @@ class DBHelper {
     }
   }
 
+  /// Drops per-row promo catalog columns from Items (promotions are group-only).
+  Future<void> _migrateToV10(Database db) async {
+    await db.execute('PRAGMA foreign_keys = OFF');
+    await db.transaction((txn) async {
+      await txn.execute('''
+        CREATE TABLE Items_new (
+          item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title_id INTEGER NOT NULL,
+          history_id INTEGER,
+          barcode TEXT,
+          name TEXT NOT NULL,
+          price REAL NOT NULL,
+          quantity INTEGER NOT NULL,
+          is_checked_out INTEGER NOT NULL DEFAULT 0,
+          FOREIGN KEY (title_id) REFERENCES Title(title_id) ON DELETE CASCADE,
+          FOREIGN KEY (history_id) REFERENCES History(history_id) ON DELETE CASCADE
+        )
+      ''');
+      await txn.execute('''
+        INSERT INTO Items_new (
+          item_id, title_id, history_id, barcode, name, price, quantity, is_checked_out
+        )
+        SELECT item_id, title_id, history_id, barcode, name, price, quantity, is_checked_out
+        FROM Items
+      ''');
+      await txn.execute('DROP TABLE Items');
+      await txn.execute('ALTER TABLE Items_new RENAME TO Items');
+    });
+    await db.execute('PRAGMA foreign_keys = ON');
+  }
+
   int _intFromDb(dynamic v) {
     if (v == null) return 0;
     if (v is int) return v;
@@ -489,32 +519,12 @@ class DBHelper {
   }
 
   Map<String, dynamic> _stripItemToBaseColumns(Map<String, dynamic> item) {
-    // รองรับทั้ง map จากฟอร์ม (promo_id/condition_value/...) และแถวที่ hydrate แล้ว
-    // (item_promo_id/item_condition_value/item_promo_display_name)
-    final promoId = item.containsKey('promo_id')
-        ? item['promo_id']
-        : item['item_promo_id'];
-    final conditionValue = item.containsKey('condition_value')
-        ? item['condition_value']
-        : item['item_condition_value'];
-    final promoDisplayName = item.containsKey('promo_display_name')
-        ? item['promo_display_name']
-        : item['item_promo_display_name'];
-
     return {
       if (item.containsKey('barcode')) 'barcode': item['barcode'],
       'name': item['name'],
       'price': item['price'],
       'quantity': item['quantity'],
       'is_checked_out': item['is_checked_out'] ?? 0,
-      if (item.containsKey('promo_id') || item.containsKey('item_promo_id'))
-        'promo_id': promoId,
-      if (item.containsKey('condition_value') ||
-          item.containsKey('item_condition_value'))
-        'condition_value': conditionValue,
-      if (item.containsKey('promo_display_name') ||
-          item.containsKey('item_promo_display_name'))
-        'promo_display_name': promoDisplayName,
     };
   }
 
@@ -561,9 +571,6 @@ class DBHelper {
       i.price,
       i.quantity,
       i.is_checked_out,
-      i.promo_id AS item_promo_id,
-      i.condition_value AS item_condition_value,
-      i.promo_display_name AS item_promo_display_name,
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
@@ -583,9 +590,6 @@ class DBHelper {
       i.price,
       i.quantity,
       i.is_checked_out,
-      i.promo_id AS item_promo_id,
-      i.condition_value AS item_condition_value,
-      i.promo_display_name AS item_promo_display_name,
       CASE WHEN m.item_id IS NOT NULL THEN 1 ELSE 0 END AS promotion,
       m.promo_group_id AS promo_group_id,
       g.promo_group_name AS promo_group_name,
@@ -1010,9 +1014,6 @@ class DBHelper {
 
       for (final item in items) {
         final ins = _stripItemToBaseColumns(item);
-        ins['promo_id'] = null;
-        ins['condition_value'] = null;
-        ins['promo_display_name'] = null;
         final itemId = _itemIdFromDynamic(item['item_id']);
         int mappedItemId;
         final shouldReuseExistingItem = itemId != null;
@@ -1315,6 +1316,9 @@ class DBHelper {
     final gid = copy.remove('promo_group_id') as String?;
     copy.remove('promo_group_name');
     copy.remove('promo_type');
+    copy.remove('promo_id');
+    copy.remove('condition_value');
+    copy.remove('promo_display_name');
     copy.remove('title_Id'); // ชื่อคอลัมน์เก่าเท่านั้น — ห้ามลบ title_id
     final id = await db.insert(
       'Items',
@@ -1364,6 +1368,9 @@ class DBHelper {
     newItemData.remove('promo_group_name');
     newItemData.remove('promo_type');
     newItemData.remove('title_Id');
+    newItemData.remove('promo_id');
+    newItemData.remove('condition_value');
+    newItemData.remove('promo_display_name');
 
     final id = await db.insert(
       'Items',
