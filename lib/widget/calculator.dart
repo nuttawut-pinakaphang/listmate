@@ -35,11 +35,15 @@ PromotionResult _calculatePromotionByPromoId(
   List<CartItem> items,
   String? conditionValue,
 ) {
+  // Mapping promoId กับฟังก์ชันการคำนวณ
   switch (promoId) {
+    // 1201: ลดจากราคาป้าย
     case 1201:
       return _calculatePriceTagDiscount(items, conditionValue: conditionValue);
+    // 1101: ลดแบบกำหนดหน่วย (บาท/%)
     case 1101:
       return _calculateFlexibleDiscount(items, conditionValue: conditionValue);
+    // 1102, 2101: ลดเมื่อถึงจำนวนขั้นต่ำ (unit)
     case 1102:
     case 2101:
       return _calculateConditionalThresholdDiscountWithRequiredUnit(
@@ -47,6 +51,7 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
         requiredThresholdUnit: 'unit',
       );
+    // 1103, 2102: ลดเมื่อถึงยอดขั้นต่ำ (bath)
     case 1103:
     case 2102:
       return _calculateConditionalThresholdDiscountWithRequiredUnit(
@@ -54,32 +59,39 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
         requiredThresholdUnit: 'bath',
       );
+    // 1203, 2202: ราคาพิเศษเมื่อถึงเงื่อนไข
     case 1203:
     case 2202:
       return _calculatePriceWhenThresholdMet(
         items,
         conditionValue: conditionValue,
       );
+    // 1204, 2203: ราคาพิเศษเมื่อถึงยอดขั้นต่ำ
     case 1204:
     case 2203:
       return _calculateSpecialPriceWhenAmountThreshold(
         items,
         conditionValue: conditionValue,
       );
+    // 1300, 2300: ซื้อ 1 แถม 1 (ระดับกลุ่ม)
     case 1300:
     case 2300:
       return _calculateBogoForGroup(items);
+    // 1301, 2301: ซื้อ X แถม Y (ระดับกลุ่ม)
     case 1301:
     case 2301:
       return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
+    // 2204: ราคาชุดพิเศษ
     case 2204:
       return _calculateSpecialSetPrice(items, conditionValue: conditionValue);
+    // 1202, 2201: ชิ้นที่ n ราคาพิเศษ
     case 1202:
     case 2201:
       return _calculateNextItemSpecialPrice(
         items,
         conditionValue: conditionValue,
       );
+    // 1302, 2302: ครบเงื่อนไขแล้วแถม 
     case 1302:
     case 2302:
       return _calculateTradeInFreeWhenThresholdWithRequiredUnit(
@@ -87,22 +99,26 @@ PromotionResult _calculatePromotionByPromoId(
         conditionValue: conditionValue,
         requiredThresholdUnit: 'bath',
       );
+    // 3401: ลดทั้งบิลเป็นจำนวนเงิน
     case 3401:
       return _calculateGroupAmountDiscount(
         items,
         conditionValue: conditionValue,
       );
+    // 3402: ลดทั้งบิลเป็นเปอร์เซ็นต์ (มีเพดาน)
     case 3402:
       return _calculateGroupPercentDiscount(
         items,
         conditionValue: conditionValue,
       );
+    // 3403: ลดทั้งบิลเมื่อถึงยอดขั้นต่ำ 
     case 3403:
       return _calculateBillFlexibleDiscountWhenThreshold(
         items,
         conditionValue: conditionValue,
         requiredThresholdUnit: 'bath',
       );
+    // 3404: ลดทั้งบิลเมื่อถึงจำนวนขั้นต่ำ 
     case 3404:
       return _calculateBillFlexibleDiscountWhenThreshold(
         items,
@@ -376,7 +392,7 @@ PromotionResult _calculatePerItemDiscount(
   );
 }
 
-// ลดตามป้าย/ราคาพิเศษ
+// 1201 ลดตามป้าย/ราคาพิเศษ
 PromotionResult _calculatePriceTagDiscount(
   List<CartItem> items, {
   required String? conditionValue,
@@ -460,6 +476,7 @@ PromotionResult _calculateConditionalThresholdDiscount(
   );
 }
 
+// 1102/2101/1103/2102 
 PromotionResult _calculateConditionalThresholdDiscountWithRequiredUnit(
   List<CartItem> items, {
   required String? conditionValue,
@@ -490,7 +507,7 @@ PromotionResult _calculatePriceWhenThresholdMet(
   return _calculatePackPriceDiscount(items, condition: condition);
 }
 
-// 1204/2203 ซื้อครบยอดเงิน X บาท ลดเหลือ Y บาท (คิดได้หลายรอบตามยอดรวม)
+// 1204/2203 ซื้อครบยอดเงิน X บาท ลดเหลือ Y บาท 
 PromotionResult _calculateSpecialPriceWhenAmountThreshold(
   List<CartItem> items, {
   required String? conditionValue,
@@ -533,7 +550,7 @@ PromotionResult _calculateSpecialPriceWhenAmountThreshold(
   );
 }
 
-// 2204 ราคาพิเศษเมื่อเป็นเซต (สูตรหลายสินค้าในเซตเดียวกัน)
+// 2204 ราคาพิเศษเมื่อเป็นเซต 
 PromotionResult _calculateSpecialSetPrice(
   List<CartItem> items, {
   required String? conditionValue,
@@ -584,6 +601,7 @@ PromotionResult _calculateSpecialSetPrice(
   );
 }
 
+// 1203/2202 คำนวณส่วนลดแบบแพ็กราคา 
 PromotionResult _calculatePackPriceDiscount(
   List<CartItem> items, {
   required ThresholdDiscountCondition condition,
@@ -678,7 +696,7 @@ PromotionResult _calculateNextItemSpecialPrice(
   );
 }
 
-// 1302/2302: รับฟรีเมื่อซื้อครบยอดบาท โดยของฟรีต้องมาจากมูลค่าส่วนเกินจากยอดตั้งต้น
+// 1302/2302 รับฟรีเมื่อซื้อครบยอดบาท 
 PromotionResult _calculateTradeInFreeWhenThresholdWithRequiredUnit(
   List<CartItem> items, {
   required String? conditionValue,
@@ -744,7 +762,7 @@ List<double> _expandUnitPrices(List<CartItem> items) {
   return prices;
 }
 
-// ซื้อ 1 แถม 1
+// 1300/2300 ซื้อ 1 แถม 1
 PromotionResult _calculateBogoForGroup(List<CartItem> items) {
   double totalBeforeDiscount = 0;
   int totalQuantity = 0; //จํานวนสินค้าทั้งหมด
@@ -921,6 +939,7 @@ PromotionResult _calculateGroupPercentDiscount(
   );
 }
 
+// 3403/3404 ลดทั้งบิลเมื่อถึงยอด
 PromotionResult _calculateBillFlexibleDiscountWhenThreshold(
   List<CartItem> items, {
   required String? conditionValue,
@@ -1021,10 +1040,12 @@ double _calculateBillLevelDiscountByPromoId(
   if (currentSubtotal <= 0) return 0;
 
   switch (promoId) {
+    // 3401: ลดทั้งบิลเป็นจำนวนเงิน
     case 3401:
       final amount = _parsePositiveNumber(conditionValue);
       if (amount == null) return 0;
       return min<double>(amount, currentSubtotal);
+    // 3402: ลดทั้งบิลเป็นเปอร์เซ็นต์ (มีเพดาน)
     case 3402:
       final condition = _parseGroupPercentDiscountCondition(conditionValue);
       if (condition == null) return 0;
@@ -1033,6 +1054,7 @@ double _calculateBillLevelDiscountByPromoId(
         discount = min<double>(discount, condition.maxDiscount!);
       }
       return min<double>(discount, currentSubtotal);
+    // 3403: ลดทั้งบิลเมื่อถึงยอดขั้นต่ำ 
     case 3403:
       final parsedAmountThresholdDiscount =
           _parseBillFlexibleWhenThresholdCondition(
@@ -1048,6 +1070,7 @@ double _calculateBillLevelDiscountByPromoId(
         discount = min<double>(discount, parsedAmountThresholdDiscount.maxCap!);
       }
       return min<double>(discount, currentSubtotal);
+    // 3404: ลดทั้งบิลเมื่อถึงจำนวนขั้นต่ำ 
     case 3404:
       final parsedQuantityThresholdDiscount =
           _parseBillFlexibleWhenThresholdCondition(

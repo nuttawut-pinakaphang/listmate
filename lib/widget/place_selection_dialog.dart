@@ -21,7 +21,7 @@ class PlaceSelectionDialog extends StatelessWidget {
 
   Widget _buildDialogContent(BuildContext context) {
     return Container(
-      // กำหนดความกว้างของ Dialog เพื่อไม่ให้กว้างเกินไปบนจอใหญ่
+      // กำหนดความกว้างของ Dialog 
       width: MediaQuery.of(context).size.width * 0.8,
       decoration: BoxDecoration(
         color: const Color.fromARGB(255, 255, 255, 255),
@@ -55,7 +55,7 @@ class PlaceSelectionDialog extends StatelessWidget {
             ),
           ),
 
-          // --- ส่วนของรายการที่เลื่อนได้ ---
+          //ส่วนของรายการที่เลื่อนได้
           SizedBox(
             height: 250,
             child: ListView.separated(

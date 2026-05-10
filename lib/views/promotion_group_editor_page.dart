@@ -616,12 +616,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       builder: (context) => AlertDialog(
         title: Center(
           child: Text(
-            'นำออกจากกลุ่มโปรโมชัน',
+            'นำออกจากโปรโมชัน',
             style: GoogleFonts.kanit(fontSize: 22, fontWeight: FontWeight.bold),
           ),
         ),
         content: Text(
-          'ต้องการนำ "$itemName" ออกจากกลุ่มนี้ให้กลับเป็นสินค้าปกติ (ไม่มีโปรโมชัน) หรือไม่?',
+          'ต้องการนำ "$itemName" ออกจากโปรโมชันนี้ให้กลับเป็นสินค้าปกติ (ไม่มีโปรโมชัน) หรือไม่?',
           style: GoogleFonts.kanit(fontSize: 16),
         ),
         actions: [
@@ -1228,7 +1228,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         _showErrorDialog(
                           dialogContext,
                           'ชื่อสินค้าซ้ำ',
-                          'มีสินค้าชื่อ "$newItemName" อยู่ในกลุ่มนี้แล้ว',
+                          'มีสินค้าชื่อ "$newItemName" อยู่ในโปรโมชันนี้แล้ว',
                         );
                         return;
                       }
@@ -1246,7 +1246,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         _showErrorDialog(
                           dialogContext,
                           'ชื่อสินค้าซ้ำ',
-                          'มีสินค้าชื่อ "$newItemName" อยู่ในรายการนี้แล้ว (ในกลุ่มอื่น หรือเป็นสินค้าปกติ)',
+                          'มีสินค้าชื่อ "$newItemName" อยู่ในรายการนี้แล้ว (ในโปรโมชันอื่น หรือเป็นสินค้าปกติ)',
                         );
                         return;
                       }
@@ -1553,7 +1553,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           //ชื่อสินค้าซํ้า
                           dialogContext,
                           'ชื่อสินค้าซ้ำ',
-                          'มีสินค้าชื่อ "$newItemName" อยู่ในกลุ่มนี้แล้ว',
+                          'มีสินค้าชื่อ "$newItemName" อยู่ในโปรโมชันนี้แล้ว',
                         );
                         return;
                       }
@@ -1569,10 +1569,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       if (isDuplicateInDB) {
                         if (!mounted) return;
                         _showErrorDialog(
-                          //ชื่อในกลุ่มซํ้าในmain
+                          //ชื่อในโปรโมชันซํ้าในmain
                           dialogContext,
                           'ชื่อสินค้าซ้ำ',
-                          'มีสินค้าชื่อ "$newItemName" อยู่ในรายการสินค้านี้แล้ว (หน้าหลัก หรือในกลุ่มสินค้าอื่น)',
+                          'มีสินค้าชื่อ "$newItemName" อยู่ในรายการสินค้านี้แล้ว (หน้าหลัก หรือในโปรโมชันสินค้าอื่น)',
                         );
                         return;
                       }
@@ -1771,7 +1771,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            widget.isEditing ? 'แก้ไขกลุ่มสินค้า' : 'สร้างกลุ่มสินค้าใหม่',
+            widget.isEditing ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชันใหม่',
             style: GoogleFonts.kanit(fontWeight: FontWeight.bold, fontSize: 20),
           ),
           backgroundColor: const Color(0xFF65558F),
@@ -1820,7 +1820,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                     TextFormField(
                       controller: _groupNameController,
                       decoration: InputDecoration(
-                        labelText: 'ชื่อกลุ่มสินค้า',
+                        labelText: 'ชื่อโปรโมชัน',
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           onPressed: _handleGroupNameMicPressed,
@@ -1831,13 +1831,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                 : const Color(0xFF65558F),
                           ),
                           tooltip: _isListeningGroupName
-                              ? 'หยุดพูดชื่อกลุ่ม'
-                              : 'พูดชื่อกลุ่มสินค้า',
+                              ? 'หยุดพูดชื่อโปรโมชัน'
+                              : 'พูดชื่อโปรโมชันสินค้า',
                         ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'กรุณากรอกชื่อกลุ่มสินค้า';
+                          return 'กรุณากรอกชื่อโปรโมชัน';
                         }
                         return null;
                       },
@@ -2043,7 +2043,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   ),
                   child: Center(
                     child: Text(
-                      'สินค้าในกลุ่ม (${_itemsInGroup.length} รายการ)',
+                      'สินค้าในโปรโมชัน (${_itemsInGroup.length} รายการ)',
                       style: GoogleFonts.kanit(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -2059,7 +2059,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       : _itemsInGroup.isEmpty
                       ? Center(
                           child: Text(
-                            'ยังไม่มีสินค้าในกลุ่มนี้\nกดปุ่ม + เพื่อเพิ่มสินค้า',
+                            'ยังไม่มีสินค้าในโปรโมชันนี้\nกดปุ่ม + เพื่อเพิ่มสินค้า',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.kanit(
                               fontSize: 16,
@@ -2193,7 +2193,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       child: const Icon(Icons.shopping_cart),
                       backgroundColor: const Color(0xFF65558F),
                       foregroundColor: Colors.white,
-                      label: 'เลือกสินค้าที่มีอยู่',
+                      label: 'แสกนสินค้าที่มีอยู่',
                       labelStyle: GoogleFonts.kanit(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,

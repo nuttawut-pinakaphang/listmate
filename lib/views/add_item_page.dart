@@ -505,7 +505,7 @@ class _AddItemPageState extends State<AddItemPage> {
     final int? historyId = item['history_id'];
     final String listName = widget.titleText ?? "ประวัติ";
     final String newGroupId = _uuid.v4();
-    final String baseGroupName = "กลุ่มโปรโมชันใหม่";
+    final String baseGroupName = "โปรโมชันใหม่";
     final String newGroupName = await _viewModel.nextPromoGroupName(
       baseName: baseGroupName,
       listId: listId,

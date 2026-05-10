@@ -560,8 +560,8 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
     if (isDuplicate) {
       return SavePromotionGroupResult.error(
-        'ชื่อกลุ่มสินค้าซ้ำ',
-        'มีกลุ่มสินค้า "$groupName" อยู่ในรายการนี้แล้ว',
+        'ชื่อโปรโมชันสินค้าซ้ำ',
+        'มีโปรโมชันสินสินค้า "$groupName" อยู่ในรายการนี้แล้ว',
       );
     }
 

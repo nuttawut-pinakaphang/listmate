@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 class DuplicateTitleHandler {
   static const Color _primaryColor = Colors.green;
-  static const Color _dialogBackgroundColor = Color(0xFFE6E6FA);// สีพื้นหลังเดิม
+  static const Color _dialogBackgroundColor = Color(0xFFE6E6FA);
   static final TextStyle _titleTextStyle = GoogleFonts.kanit(
     fontWeight: FontWeight.bold,
     fontSize: 20,

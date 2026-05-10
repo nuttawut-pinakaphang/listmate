@@ -67,12 +67,12 @@ class _PromotionListPageState extends State<PromotionListPage> {
       builder: (ctx) => AlertDialog(
         title: Center(
           child: Text(
-            'ลบกลุ่มโปรโมชัน',
+            'ลบโปรโมชัน',
             style: GoogleFonts.kanit(fontSize: 22, fontWeight: FontWeight.bold),
           ),
         ),
         content: Text(
-          'คุณต้องการลบกลุ่ม "$groupName" ใช่หรือไม่?\nสินค้าทั้งหมดในกลุ่มนี้จะถูกลบไปด้วย',
+          'คุณต้องการลบโปรโมชัน "$groupName" ใช่หรือไม่?\nสินค้าทั้งหมดในโปรโมชันนี้จะถูกลบไปด้วย',
           style: GoogleFonts.kanit(),
         ),
         actions: [
@@ -123,7 +123,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
               : _viewModel.promotionGroups.isEmpty
               ? Center(
                   child: Text(
-                    'ไม่มีกลุ่มสินค้าโปรโมชัน\nกด [+] เพื่อเพิ่มกลุ่มสินค้าใหม่',
+                    'ไม่มีโปรโมชัน\nกด [+] เพื่อเพิ่มโปรโมชันใหม่',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.kanit(fontSize: 18, color: Colors.grey),
                   ),
@@ -133,7 +133,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                   itemCount: _viewModel.promotionGroups.length,
                   itemBuilder: (context, index) {
                     final group = _viewModel.promotionGroups[index];
-                    final String groupName = group['name'] ?? 'ไม่มีชื่อกลุ่ม';
+                    final String groupName = group['name'] ?? 'ไม่มีชื่อโปรโมชัน';
                     final String groupType = group['promo_name'] ?? 'N/A';
                     final int itemCount =
                         (group['item_count'] as num?)?.toInt() ?? 0;

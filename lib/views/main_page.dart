@@ -535,7 +535,8 @@ class _MainPageState extends State<MainPage>
     final controller = _quantityControllers[index];
     final int quantity = int.tryParse(controller.text) ?? 0;
     final double price = (item['price'] as num?)?.toDouble() ?? 0.0;
-    final double originalItemTotal = price * quantity;
+    //final double originalItemTotal = price * quantity;//ราคาหลังรายการ
+    final double originalItemTotal = price;
     final bool hasPromo = item['promotion'] == 1;
     final int itemId = item['item_id'];
     final String promo_group_name = item['promo_group_name'] ?? 'โปรโมชัน';
