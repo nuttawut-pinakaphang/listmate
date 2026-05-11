@@ -6,6 +6,8 @@ class TitleRepository {
   final DBHelper _dbHelper;
 
   Future<int> createNewTitle(String title) => _dbHelper.createNewTitle(title);
+  Future<Map<String, dynamic>?> getTitleById(int titleId) =>
+      _dbHelper.getTitleById(titleId);
   Future<String> findNextAvailableTitle(String title) =>
       _dbHelper.findNextAvailableTitle(title);
   Future<void> deleteListById(int id) => _dbHelper.deleteListById(id);

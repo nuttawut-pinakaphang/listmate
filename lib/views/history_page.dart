@@ -6,7 +6,9 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:listmate/view_models/history_view_model.dart';
 
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key});
+  final ValueNotifier<int>? historyRefreshTick;
+
+  const HistoryPage({super.key, this.historyRefreshTick});
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -18,9 +20,14 @@ class _HistoryPageState extends State<HistoryPage> {
   final stt.SpeechToText _speech = stt.SpeechToText();
   bool _isListening = false;
 
+  void _onHistoryRefreshTick() {
+    _viewModel.loadHistory();
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.historyRefreshTick?.addListener(_onHistoryRefreshTick);
     _searchController.addListener(() {
       _viewModel.setSearchQuery(_searchController.text);
     });
@@ -29,6 +36,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   void dispose() {
+    widget.historyRefreshTick?.removeListener(_onHistoryRefreshTick);
     _searchController.dispose();
     _viewModel.dispose();
     super.dispose();
@@ -307,16 +315,58 @@ class _HistoryPageState extends State<HistoryPage> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              Text(
-                                                item['title'] ?? //.substring(0,10) ตัดชื่อรายการสินค้า
-                                                    'ไม่มีชื่อรายการ',
-                                                style: GoogleFonts.kanit(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Colors.black87,
-                                                ),
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
+                                              Row(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      item['title'] ??
+                                                          'ไม่มีชื่อรายการ',
+                                                      style: GoogleFonts.kanit(
+                                                        fontSize: 16,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: Colors.black87,
+                                                      ),
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  if ((item['is_pending'] ??
+                                                          0) ==
+                                                      1) ...[
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 2,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                          0xFFE8F5E9,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                      ),
+                                                      child: Text(
+                                                        'กำลังซื้อ',
+                                                        style: GoogleFonts.kanit(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: const Color(
+                                                            0xFF2E7D32,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
                                               ),
                                               const SizedBox(height: 4),
                                               Text(

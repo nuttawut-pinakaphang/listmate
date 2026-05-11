@@ -135,6 +135,24 @@ class MainViewModel extends ChangeNotifier {
     return _titleRepository.findNextAvailableTitle(title);
   }
 
+  Future<void> syncPendingHistorySnapshot({
+    required int titleId,
+    required String titleText,
+    required double totalBefore,
+    required double totalDiscount,
+    required List<Map<String, dynamic>> promoItemDetails,
+  }) async {
+    await _titleRepository.updateTitleTextById(titleId, titleText);
+    final discountList = buildDiscountList(promoItemDetails);
+    await _historyRepository.upsertPendingHistorySnapshot(
+      titleId: titleId,
+      titleText: titleText,
+      totalBefore: totalBefore,
+      totalDiscount: totalDiscount,
+      discounts: discountList,
+    );
+  }
+
   Future<void> persistHistorySnapshot({
     required int titleId,
     required String titleText,
@@ -144,22 +162,18 @@ class MainViewModel extends ChangeNotifier {
   }) async {
     await _titleRepository.updateTitleTextById(titleId, titleText);
     final discountList = buildDiscountList(promoItemDetails);
-    await _historyRepository.saveCurrentListToHistory(
+    await _historyRepository.upsertPendingHistorySnapshot(
       titleId: titleId,
       titleText: titleText,
       totalBefore: totalBefore,
       totalDiscount: totalDiscount,
       discounts: discountList,
     );
+    await _historyRepository.finalizePendingHistory(titleId);
   }
 
-  Future<void> deleteTemporaryListIfNeeded({
-    required int? currentListId,
-  }) async {
-    if (currentListId != null) {
-      await _titleRepository.deleteListById(currentListId);
-    }
-  }
+  Future<Map<String, dynamic>?> getTitleById(int titleId) =>
+      _titleRepository.getTitleById(titleId);
 
   Future<void> toggleCheckout({
     required int itemId,

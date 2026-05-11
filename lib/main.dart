@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:listmate/views/main_page.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:listmate/views/user_guide.dart';
 import 'package:listmate/views/history_page.dart';
@@ -51,15 +50,18 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> with TickerProviderStateMixin {
   late TabController _tabController;
+  late final ValueNotifier<int> _historyRefreshTick;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _historyRefreshTick = ValueNotifier<int>(0);
   }
 
   @override
   void dispose() {
+    _historyRefreshTick.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -127,7 +129,13 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       body: TabBarView(
         //
         controller: _tabController,
-        children: [MainPage(tabController: _tabController), HistoryPage()],
+        children: [
+          MainPage(
+            tabController: _tabController,
+            onHistoryDataChanged: () => _historyRefreshTick.value++,
+          ),
+          HistoryPage(historyRefreshTick: _historyRefreshTick),
+        ],
       ),
     );
   }

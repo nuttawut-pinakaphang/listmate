@@ -26,6 +26,28 @@ class HistoryRepository {
     );
   }
 
+  Future<void> upsertPendingHistorySnapshot({
+    required int titleId,
+    required String titleText,
+    required double totalBefore,
+    required double totalDiscount,
+    required List<Discount> discounts,
+  }) {
+    return _dbHelper.upsertPendingHistorySnapshot(
+      titleId: titleId,
+      titleText: titleText,
+      totalBefore: totalBefore,
+      totalDiscount: totalDiscount,
+      discounts: discounts,
+    );
+  }
+
+  Future<void> finalizePendingHistory(int titleId) =>
+      _dbHelper.finalizePendingHistory(titleId);
+
+  Future<Map<String, dynamic>?> getHistoryById(int historyId) =>
+      _dbHelper.getHistoryById(historyId);
+
   Future<List<Discount>> getDiscountsForHistory(int historyId) =>
       _dbHelper.getDiscountsForHistory(historyId);
 

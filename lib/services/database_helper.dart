@@ -5,7 +5,7 @@ import 'package:path/path.dart';
 class DBHelper {
   static Database? _db;
   static const String dbName = 'shopping.db';
-  static const int dbVersion = 10;
+  static const int dbVersion = 11;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -92,6 +92,11 @@ class DBHelper {
         if (oldVersion < 10) {
           await _migrateToV10(db);
         }
+        if (oldVersion < 11) {
+          await db.execute(
+            'ALTER TABLE History ADD COLUMN is_pending INTEGER NOT NULL DEFAULT 0',
+          );
+        }
       },
     );
   }
@@ -133,6 +138,7 @@ class DBHelper {
         total_discount REAL DEFAULT 0,
         net_total REAL DEFAULT 0,
         datetime TEXT NOT NULL,
+        is_pending INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (title_id) REFERENCES Title(title_id) ON DELETE CASCADE
       )
     ''');
@@ -185,22 +191,6 @@ class DBHelper {
   //ประเภท และโปร
   Future<void> _seedSamplePromotionTypesAndPromotions(Database db) async {
     const typeRows = <List<Object>>[
-      //[10, 'ส่วนลดราคาสินค้า', 'โปรโมชันลดราคาที่ตัวสินค้าโดยตรง'],
-      //[20,'โปรโมชันจับคู่และของแถม','โปรโมชันที่ต้องซื้อตามจำนวนหรือจับคู่ เช่น 1 แถม 1, ซื้อหลายชิ้นถูกกว่า, ชิ้นที่ 2 ราคาพิเศษ หรือแถมของ',],
-      //[
-      //  30,
-      //  'โปรโมชันแลกซื้อ',
-      //  'สิทธิ์ซื้อสินค้าในราคาพิเศษ เมื่อมียอดซื้อสินค้าครบตามที่กำหนด',
-      //],
-      //[
-
-      //  40,
-      //  'โปรโมชันเฉพาะสมาชิก',
-      //  'สิทธิพิเศษสำหรับสมาชิกร้านค้า รวมถึงสิทธิ์จากพาร์ทเนอร์',
-      //],
-      //[50, 'ลดทั้งใบเสร็จ', 'โปรโมชันลดราคาทั้งใบเสร็จ'],
-
-      //ใหม่
       [1, 'ลดราคา', 'โปรโมชันลดราคา'],
       [2, 'ราคาพิเศษ', 'โปรโมชันราคาพิเศษ'],
       [3, 'ซื้อแถม/รับฟรี', 'โปรโมชันซื้อแถม/รับฟรี'],
@@ -214,29 +204,6 @@ class DBHelper {
     }
 
     const promoRows = <List<Object>>[
-      //[101, 'ป้ายเหลือง/ป้ายแดง', '-', 10],
-      //[102, 'ลดราคาตามป้าย', '-', 10],
-      //[103, 'ลดราคาเป็นเปอร์เซ็นต์', '-', 10],
-      //[104, 'ลดราคาเป็นจำนวนเงิน', '-', 10],
-      //[105, 'ลดราคาสินค้าเมื่อซื้อครบเงื่อนไข', '-', 10],
-      //[106, 'ลดตามป้ายเมื่อซื้อครบเงื่อนไข', '-', 10],
-      //[200, 'ซื้อ 1 แถม 1', '-', 20],
-      //[201, 'ซื้อแถม', '-', 20],
-      //[202, 'ซื้อคู่ถูกกว่า', '-', 20],
-      //[203, 'ราคาพิเศษเมื่อซื้อครบจำนวน', '-', 20],
-      //[204, 'ราคาพิเศษเมื่อเป็นเซต', '-', 20],
-      //[205, 'ชิ้นถัดไปในราคาพิเศษ', '-', 20],
-      //[301, 'สิทธิ์แลกซื้อสินค้าในราคาพิเศษ', '-', 30],
-      //[302, 'แลกซื้อฟรีแบบไม่มีเงื่อนไข', '-', 30],
-      //[303, 'แลกซื้อฟรีเมื่อซื้อครบเงื่อนไข', '-', 30],
-      //[401, 'ราคาพิเศษสำหรับสมาชิก', '-', 40],
-      //[402, 'ลดราคาสินค้าสำหรับสมาชิก', '-', 40],
-      //[501, 'ลดราคาเป็นจำนวนเงิน', '-', 50],
-      //[502, 'ลดราคาเป็นเปอร์เซ็นต์', '-', 50],
-      //[503, 'ลดราคาเป็นจำนวนเงินเมื่อซื้อครบเงื่อนไข', '-', 50],
-      //[504, 'ลดราคาเป็นเปอร์เซ็นต์เมื่อซื้อครบเงื่อนไข', '-', 50],
-
-      //ใหม่
       // เดี่ยว - ลดราคา
       [1101, 'ลดราคา', '-', 1],
       [1102, 'ลดราคาเมื่อซื้อครบจำนวน', '-', 1],
@@ -1111,23 +1078,15 @@ class DBHelper {
         'total_discount': totalDiscount,
         'net_total': totalBefore - totalDiscount,
         'datetime': DateTime.now().toIso8601String(),
+        'is_pending': 0,
       });
 
-      for (final item in currentItems) {
-        final gid = item['promo_group_id'] as String?;
-        final hasPromo =
-            _intFromDb(item['promotion']) == 1 && gid != null && gid.isNotEmpty;
-        final ins = _stripItemToBaseColumns(item);
-        ins['title_id'] = titleId;
-        ins['history_id'] = newHistoryId;
-        final nid = await txn.insert('Items', ins);
-        if (hasPromo) {
-          await txn.insert('Item_Promotion_Mapping', {
-            'item_id': nid,
-            'promo_group_id': gid,
-          });
-        }
-      }
+      await _copyLiveItemsIntoHistoryTxn(
+        txn,
+        currentItems,
+        titleId,
+        newHistoryId,
+      );
 
       for (final discount in discounts) {
         await txn.insert('applied_discounts', {
@@ -1145,6 +1104,176 @@ class DBHelper {
     );
 
     return newHistoryId;
+  }
+
+  Future<void> _copyLiveItemsIntoHistoryTxn(
+    Transaction txn,
+    List<Map<String, dynamic>> currentItems,
+    int titleId,
+    int historyId,
+  ) async {
+    for (final item in currentItems) {
+      final gid = item['promo_group_id'] as String?;
+      final hasPromo =
+          _intFromDb(item['promotion']) == 1 && gid != null && gid.isNotEmpty;
+      final ins = _stripItemToBaseColumns(item);
+      ins['title_id'] = titleId;
+      ins['history_id'] = historyId;
+      final nid = await txn.insert('Items', ins);
+      if (hasPromo) {
+        await txn.insert('Item_Promotion_Mapping', {
+          'item_id': nid,
+          'promo_group_id': gid,
+        });
+      }
+    }
+  }
+
+  /// Mirrors the current live list into a single pending History row (updates on each call).
+  Future<void> upsertPendingHistorySnapshot({
+    required int titleId,
+    required String titleText,
+    required double totalBefore,
+    required double totalDiscount,
+    required List<Discount> discounts,
+  }) async {
+    final db = await database;
+    final currentItems = await db.rawQuery(
+      '''
+      $_sqlItemsHydratedSelect
+      WHERE i.title_id = ? AND i.history_id IS NULL
+      ''',
+      [titleId],
+    );
+
+    await db.transaction((txn) async {
+      final pendingRows = await txn.query(
+        'History',
+        columns: ['history_id'],
+        where: 'title_id = ? AND is_pending = 1',
+        whereArgs: [titleId],
+        limit: 1,
+      );
+
+      if (currentItems.isEmpty) {
+        if (pendingRows.isNotEmpty) {
+          final hid = pendingRows.first['history_id'] as int;
+          await txn.delete(
+            'History',
+            where: 'history_id = ?',
+            whereArgs: [hid],
+          );
+        }
+        return;
+      }
+
+      final now = DateTime.now().toIso8601String();
+      late int historyId;
+
+      if (pendingRows.isEmpty) {
+        historyId = await txn.insert('History', {
+          'title_id': titleId,
+          'title': titleText,
+          'total_before_discount': totalBefore,
+          'total_discount': totalDiscount,
+          'net_total': totalBefore - totalDiscount,
+          'datetime': now,
+          'is_pending': 1,
+        });
+      } else {
+        historyId = pendingRows.first['history_id'] as int;
+        await txn.delete(
+          'Items',
+          where: 'history_id = ?',
+          whereArgs: [historyId],
+        );
+        await txn.delete(
+          'applied_discounts',
+          where: 'history_id = ?',
+          whereArgs: [historyId],
+        );
+        await txn.update(
+          'History',
+          {
+            'title': titleText,
+            'total_before_discount': totalBefore,
+            'total_discount': totalDiscount,
+            'net_total': totalBefore - totalDiscount,
+            'datetime': now,
+          },
+          where: 'history_id = ?',
+          whereArgs: [historyId],
+        );
+      }
+
+      await _copyLiveItemsIntoHistoryTxn(
+        txn,
+        currentItems,
+        titleId,
+        historyId,
+      );
+
+      for (final discount in discounts) {
+        await txn.insert('applied_discounts', {
+          'history_id': historyId,
+          'description': discount.description,
+          'amount': discount.amount,
+        });
+      }
+    });
+  }
+
+  /// Marks the pending snapshot as finalized and removes live items (same as end of [saveCurrentListToHistory]).
+  Future<void> finalizePendingHistory(int titleId) async {
+    final db = await database;
+    final pending = await db.query(
+      'History',
+      columns: ['history_id'],
+      where: 'title_id = ? AND is_pending = 1',
+      whereArgs: [titleId],
+      limit: 1,
+    );
+
+    if (pending.isEmpty) {
+      return;
+    }
+
+    await db.update(
+      'History',
+      {'is_pending': 0},
+      where: 'title_id = ? AND is_pending = 1',
+      whereArgs: [titleId],
+    );
+
+    await db.delete(
+      'Items',
+      where: 'title_id = ? AND history_id IS NULL',
+      whereArgs: [titleId],
+    );
+  }
+
+  Future<Map<String, dynamic>?> getTitleById(int titleId) async {
+    final db = await database;
+    final rows = await db.query(
+      'Title',
+      where: 'title_id = ?',
+      whereArgs: [titleId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first;
+  }
+
+  Future<Map<String, dynamic>?> getHistoryById(int historyId) async {
+    final db = await database;
+    final rows = await db.query(
+      'History',
+      where: 'history_id = ?',
+      whereArgs: [historyId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first;
   }
 
   Future<void> updateHistoryAndDiscounts({
@@ -1545,7 +1674,10 @@ class DBHelper {
 
   Future<List<Map<String, dynamic>>> getAllHistoryRecords() async {
     final db = await database;
-    return await db.query('History', orderBy: 'datetime DESC');
+    return await db.query(
+      'History',
+      orderBy: 'is_pending DESC, datetime DESC',
+    );
   }
 
   Future<void> deleteHistory(int historyId) async {
@@ -1797,11 +1929,13 @@ WHERE i.name = ? AND i.history_id = ?
 
   Future<bool> historyTitleExists(String title) async {
     final db = await database;
-    final result = await db.query(
-      'History',
-      where: 'title = ?',
-      whereArgs: [title],
-      limit: 1,
+    final result = await db.rawQuery(
+      '''
+      SELECT 1 FROM History
+      WHERE title = ? AND COALESCE(is_pending, 0) = 0
+      LIMIT 1
+      ''',
+      [title],
     );
     return result.isNotEmpty;
   }
@@ -1818,11 +1952,12 @@ WHERE i.name = ? AND i.history_id = ?
 
   Future<String> findNextAvailableTitle(String baseTitle) async {
     final db = await database;
-    final results = await db.query(
-      'History',
-      columns: ['title'],
-      where: 'title LIKE ?',
-      whereArgs: ['$baseTitle%'],
+    final results = await db.rawQuery(
+      '''
+      SELECT title FROM History
+      WHERE title LIKE ? AND COALESCE(is_pending, 0) = 0
+      ''',
+      ['$baseTitle%'],
     );
 
     final existingTitles = results.map((row) => row['title'] as String).toSet();

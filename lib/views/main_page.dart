@@ -19,10 +19,17 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
+import 'package:listmate/services/active_list_prefs.dart';
 
 class MainPage extends StatefulWidget {
   final TabController tabController;
-  const MainPage({super.key, required this.tabController});
+  final VoidCallback? onHistoryDataChanged;
+
+  const MainPage({
+    super.key,
+    required this.tabController,
+    this.onHistoryDataChanged,
+  });
 
   @override
   State<MainPage> createState() => _MainPageState();
@@ -32,6 +39,7 @@ class _MainPageState extends State<MainPage>
     with AutomaticKeepAliveClientMixin {
   final MainViewModel _viewModel = MainViewModel();
   final GooglePlacesService _placesService = GooglePlacesService();
+  final ActiveListPrefs _activeListPrefs = ActiveListPrefs();
 
   final TextEditingController _listNameController = TextEditingController();
   final List<TextEditingController> _quantityControllers = [];
@@ -47,7 +55,9 @@ class _MainPageState extends State<MainPage>
 
   Timer? _timer;
   Timer? _debounce;
+  Timer? _pendingHistorySyncTimer;
   bool _isTitleManuallyEdited = false;
+  bool _prefsRestoreComplete = false;
 
   int? _currentListId;
 
@@ -61,20 +71,78 @@ class _MainPageState extends State<MainPage>
     _setDefaultListTitle();
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted && !_isTitleManuallyEdited) {
+      if (mounted && _prefsRestoreComplete && !_isTitleManuallyEdited) {
         _setDefaultListTitle();
       }
     });
     _listNameController.addListener(_onTitleChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _restoreActiveList();
+      if (mounted) {
+        setState(() => _prefsRestoreComplete = true);
+      }
+    });
+    widget.tabController.addListener(_onMainTabVisibilityChanged);
+  }
+
+  void _onMainTabVisibilityChanged() {
+    if (widget.tabController.indexIsChanging) return;
+    if (widget.tabController.index != 0) return;
+    _validateActiveListStillExists();
+  }
+
+  Future<void> _validateActiveListStillExists() async {
+    final id = _currentListId;
+    if (id == null) return;
+    final row = await _viewModel.getTitleById(id);
+    if (!mounted) return;
+    if (row != null) return;
+
+    await _activeListPrefs.setActiveTitleId(null);
+    for (var controller in _quantityControllers) {
+      controller.dispose();
+    }
+    _quantityControllers.clear();
+    final clearedState = _viewModel.clearedListState();
+    setState(() {
+      _currentListId = null;
+      _items = clearedState['items'] as List<Map<String, dynamic>>;
+      _isLoading = clearedState['isLoading'] as bool;
+      _promoItemDetails =
+          clearedState['promoItemDetails'] as List<Map<String, dynamic>>;
+      _promotionGroups = [];
+    });
+    _setDefaultListTitle(force: true);
+    _updateTotals();
+  }
+
+  Future<void> _restoreActiveList() async {
+    final id = await _activeListPrefs.getActiveTitleId();
+    if (!mounted || id == null) return;
+    final row = await _viewModel.getTitleById(id);
+    if (!mounted) return;
+    if (row == null) {
+      await _activeListPrefs.setActiveTitleId(null);
+      return;
+    }
+    setState(() {
+      _currentListId = id;
+      _isTitleManuallyEdited = true;
+      final t = row['title'];
+      _listNameController.text =
+          t != null && t.toString().trim().isNotEmpty ? t.toString() : '';
+    });
+    await _refreshItems();
   }
 
   @override
   void dispose() {
-    _viewModel.deleteTemporaryListIfNeeded(currentListId: _currentListId);
+    widget.tabController.removeListener(_onMainTabVisibilityChanged);
     _listNameController.removeListener(_onTitleChanged);
     _listNameController.dispose();
     _timer?.cancel();
     _debounce?.cancel();
+    _pendingHistorySyncTimer?.cancel();
     for (var controller in _quantityControllers) {
       controller.dispose();
     }
@@ -95,7 +163,28 @@ class _MainPageState extends State<MainPage>
 
   void _onTitleChanged() {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {});
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      _schedulePendingHistorySync();
+    });
+  }
+
+  void _schedulePendingHistorySync() {
+    _pendingHistorySyncTimer?.cancel();
+    _pendingHistorySyncTimer = Timer(const Duration(milliseconds: 600), () async {
+      if (!mounted) return;
+      final id = _currentListId;
+      if (id == null) return;
+      try {
+        await _viewModel.syncPendingHistorySnapshot(
+          titleId: id,
+          titleText: _listNameController.text.trim(),
+          totalBefore: _totalBefore,
+          totalDiscount: _totalDiscount,
+          promoItemDetails: _promoItemDetails,
+        );
+        if (mounted) widget.onHistoryDataChanged?.call();
+      } catch (_) {}
+    });
   }
 
   void _updateTotals() {
@@ -114,6 +203,7 @@ class _MainPageState extends State<MainPage>
       _promoItemDetails =
           summary['promoItemDetails'] as List<Map<String, dynamic>>;
     });
+    _schedulePendingHistorySync();
   }
 
   Future<void> _ensureListExists() async {
@@ -121,6 +211,9 @@ class _MainPageState extends State<MainPage>
       currentListId: _currentListId,
       titleText: _listNameController.text,
     );
+    if (_currentListId != null) {
+      await _activeListPrefs.setActiveTitleId(_currentListId);
+    }
   }
 
   Future<void> _onScanBarcodePressed() async {
@@ -325,6 +418,7 @@ class _MainPageState extends State<MainPage>
 
   void _clearAndResetList() async {
     if (!mounted) return;
+    await _activeListPrefs.setActiveTitleId(null);
     _currentListId = null;
     _listNameController.clear();
     for (var controller in _quantityControllers) {

@@ -2,12 +2,21 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:collection/collection.dart';
 import 'package:listmate/repositories/history_repository.dart';
+import 'package:listmate/repositories/title_repository.dart';
+import 'package:listmate/services/active_list_prefs.dart';
 
 class HistoryViewModel extends ChangeNotifier {
-  HistoryViewModel({HistoryRepository? historyRepository})
-    : _historyRepository = historyRepository ?? HistoryRepository();
+  HistoryViewModel({
+    HistoryRepository? historyRepository,
+    TitleRepository? titleRepository,
+    ActiveListPrefs? activeListPrefs,
+  }) : _historyRepository = historyRepository ?? HistoryRepository(),
+       _titleRepository = titleRepository ?? TitleRepository(),
+       _activeListPrefs = activeListPrefs ?? ActiveListPrefs();
 
   final HistoryRepository _historyRepository;
+  final TitleRepository _titleRepository;
+  final ActiveListPrefs _activeListPrefs;
 
   List<Map<String, dynamic>> _historyList = [];
   String _searchQuery = '';
@@ -41,8 +50,22 @@ class HistoryViewModel extends ChangeNotifier {
   }
 
   Future<void> deleteHistory(int historyId) async {
-    await _historyRepository.deleteHistory(historyId);
+    final row = await _historyRepository.getHistoryById(historyId);
+    if (row != null && _intFromDb(row['is_pending']) == 1) {
+      final titleId = row['title_id'] as int;
+      await _titleRepository.deleteListById(titleId);
+      await _activeListPrefs.clearIfMatches(titleId);
+    } else {
+      await _historyRepository.deleteHistory(historyId);
+    }
     await loadHistory();
+  }
+
+  int _intFromDb(dynamic v) {
+    if (v == null) return 0;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return int.tryParse(v.toString()) ?? 0;
   }
 
   List<Map<String, dynamic>> get filteredList {
