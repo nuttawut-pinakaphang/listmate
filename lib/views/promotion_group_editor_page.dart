@@ -76,11 +76,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   bool get _isHistoryMode => _viewModel.isHistoryMode;
   bool get _isLoading => _viewModel.isLoading;
   bool get _isBillLevelPromo =>
-      _selectedCatalogPromoId == 3401 ||
-      _selectedCatalogPromoId == 3402 ||
-      _selectedCatalogPromoId == 3403 ||
-      _selectedCatalogPromoId == 3404;
-  bool get _isSpecialSetPromo => _selectedCatalogPromoId == 2204;
+      _selectedCatalogPromoId == 4001 ||
+      _selectedCatalogPromoId == 4002 ||
+      _selectedCatalogPromoId == 4003 ||
+      _selectedCatalogPromoId == 4004;
+  bool get _isSpecialSetPromo => _selectedCatalogPromoId == 2005;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
   final Map<dynamic, int> _setRequiredQtyByItemId = {};
@@ -208,7 +208,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (_didHydrateConditionFromDb) return;
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return;
-    if (promoId == 2204) {
+    if (promoId == 2005) {
       _tryHydrateSetPromoFromExistingCondition();
       _didHydrateConditionFromDb = true;
       return;
@@ -305,7 +305,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   void _tryHydrateSetPromoFromExistingCondition() {
-    if (_selectedCatalogPromoId != 2204) return;
+    if (_selectedCatalogPromoId != 2005) return;
     final raw = _viewModel.existingConditionValue.trim();
     if (raw.isEmpty) return;
 
@@ -387,24 +387,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _promoFreeController.clear();
     _stepUpController.clear();
 
-    if (promoId == 3402) {
+    if (promoId == 4002) {
       _selectedDiscountUnit = '%';
-    } else if (promoId == 1102 ||
-        promoId == 1103 ||
-        promoId == 2101 ||
-        promoId == 2102) {
+    } else if (promoId == 1002 || promoId == 1003) {
       _selectedDiscountUnit = 'บาท';
-    } else if (promoId == 1203 ||
-        promoId == 1204 ||
-        promoId == 2202 ||
-        promoId == 2203 ||
-        promoId == 3401 ||
-        promoId == 3403 ||
-        promoId == 3404 ||
-        promoId == 1101) {
+    } else if (promoId == 2003 ||
+        promoId == 2004 ||
+        promoId == 4001 ||
+        promoId == 4003 ||
+        promoId == 4004 ||
+        promoId == 1001) {
       _selectedDiscountUnit = 'บาท';
     }
-    if (promoId == 1302 || promoId == 2302) {
+    if (promoId == 3003) {
       _selectedConditionUnit = 'บาท';
     }
   }
@@ -418,7 +413,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (parsed == null) {
       // For free-when-threshold promos, avoid fallback partial parsing
       // otherwise both fields can accidentally get the same number.
-      if ((promoId == 1302 || promoId == 2302) &&
+      if (promoId == 3003 &&
           (normalizedText.contains('รับฟรี') ||
               normalizedText.contains('รับฟร')) &&
           normalizedText.contains('เมื่อซื้อครบ')) {
@@ -1671,7 +1666,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   String? _buildConditionValueForSave() {
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return '';
-    if (promoId == 2204) {
+    if (promoId == 2005) {
       final setPriceRaw = _promoDiscountController.text.trim();
       final setPrice = double.tryParse(setPriceRaw);
       if (setPrice == null || setPrice <= 0) return null;
@@ -1909,84 +1904,67 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                 setState(() {
                                   _didHydrateConditionFromDb = false;
                                   _viewModel.setCatalogPromoId(newValue);
-                                  if (newValue != 1301 && newValue != 2301) {
+                                  if (newValue != 3002) {
                                     _promoBuyController.clear();
                                     _promoFreeController.clear();
                                   }
-                                  if (newValue != 1102 &&
-                                      newValue != 1103 &&
-                                      newValue != 2101 &&
-                                      newValue != 2102 &&
-                                      newValue != 1203 &&
-                                      newValue != 1204 &&
-                                      newValue != 2202 &&
-                                      newValue != 2203 &&
-                                      newValue != 1302 &&
-                                      newValue != 2302 &&
-                                      newValue != 3403 &&
-                                      newValue != 3404) {
+                                  if (newValue != 1002 &&
+                                      newValue != 1003 &&
+                                      newValue != 2003 &&
+                                      newValue != 2004 &&
+                                      newValue != 3003 &&
+                                      newValue != 4003 &&
+                                      newValue != 4004) {
                                     _promoConditionController.clear();
                                   }
-                                  if (newValue != 3402 &&
-                                      newValue != 3403 &&
-                                      newValue != 3404) {
+                                  if (newValue != 4002 &&
+                                      newValue != 4003 &&
+                                      newValue != 4004) {
                                     _promoMaxCapController.clear();
                                   }
-                                  if (newValue != 1202 && newValue != 2201) {
+                                  if (newValue != 2002) {
                                     _stepUpController.clear();
                                   }
-                                  if (newValue != 1201 && newValue != 1101) {
+                                  if (newValue != 2001 && newValue != 1001) {
                                     _promoDiscountController.clear();
                                   }
-                                  if (newValue == 1101) {
+                                  if (newValue == 1001) {
                                     _selectedDiscountUnit ??= 'บาท';
-                                  } else if (newValue == 1102 ||
-                                      newValue == 1103 ||
-                                      newValue == 2101 ||
-                                      newValue == 2102) {
+                                  } else if (newValue == 1002 ||
+                                      newValue == 1003) {
                                     _selectedDiscountUnit ??= 'บาท';
-                                  } else if (newValue == 1203 ||
-                                      newValue == 2202) {
+                                  } else if (newValue == 2003) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit = 'ชิ้น';
-                                  } else if (newValue == 1204 ||
-                                      newValue == 2203) {
+                                  } else if (newValue == 2004) {
                                     _selectedDiscountUnit = 'บาท';
                                     _selectedConditionUnit = 'บาท';
-                                  } else if (newValue == 1302 ||
-                                      newValue == 2302) {
+                                  } else if (newValue == 3003) {
                                     _selectedConditionUnit = 'บาท';
-                                  } else if (newValue == 3402) {
+                                  } else if (newValue == 4002) {
                                     _selectedDiscountUnit = '%';
-                                  } else if (newValue == 3401 ||
-                                      newValue == 3403 ||
-                                      newValue == 3404) {
+                                  } else if (newValue == 4001 ||
+                                      newValue == 4003 ||
+                                      newValue == 4004) {
                                     _selectedDiscountUnit = 'บาท';
-                                  } else if (newValue == 3403) {
+                                  } else if (newValue == 4003) {
                                     _selectedConditionUnit = 'บาท';
-                                  } else if (newValue == 3404) {
+                                  } else if (newValue == 4004) {
                                     _selectedConditionUnit = 'ชิ้น';
                                   }
-                                  if (newValue == 1301 ||
-                                      newValue == 2301 ||
-                                      newValue == 1201 ||
-                                      newValue == 1101 ||
-                                      newValue == 1102 ||
-                                      newValue == 1103 ||
-                                      newValue == 2101 ||
-                                      newValue == 2102 ||
-                                      newValue == 1203 ||
-                                      newValue == 1204 ||
-                                      newValue == 2202 ||
-                                      newValue == 2203 ||
-                                      newValue == 1302 ||
-                                      newValue == 2302 ||
-                                      newValue == 3401 ||
-                                      newValue == 3402 ||
-                                      newValue == 3403 ||
-                                      newValue == 3404 ||
-                                      newValue == 1202 ||
-                                      newValue == 2201) {
+                                  if (newValue == 3002 ||
+                                      newValue == 2001 ||
+                                      newValue == 1001 ||
+                                      newValue == 1002 ||
+                                      newValue == 1003 ||
+                                      newValue == 2003 ||
+                                      newValue == 2004 ||
+                                      newValue == 3003 ||
+                                      newValue == 4001 ||
+                                      newValue == 4002 ||
+                                      newValue == 4003 ||
+                                      newValue == 4004 ||
+                                      newValue == 2002) {
                                     _hydrateConditionFieldsFromExistingGroup();
                                   }
                                 });

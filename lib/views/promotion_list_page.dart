@@ -139,10 +139,10 @@ class _PromotionListPageState extends State<PromotionListPage> {
                         (group['item_count'] as num?)?.toInt() ?? 0;
                     final int? promoId = (group['promo_id'] as num?)?.toInt();
                     final bool isCategoryFive =
-                        promoId == 3401 ||
-                        promoId == 3402 ||
-                        promoId == 3403 ||
-                        promoId == 3404;
+                        promoId == 4001 ||
+                        promoId == 4002 ||
+                        promoId == 4003 ||
+                        promoId == 4004;
                     final bool hasNoItems = itemCount == 0 && !isCategoryFive;
 
                     return Card(

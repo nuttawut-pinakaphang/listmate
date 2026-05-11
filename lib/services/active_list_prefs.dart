@@ -1,6 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Persists the active shopping-list [Title.title_id] so the main tab survives app restarts.
 class ActiveListPrefs {
   static const _key = 'active_title_id';
 

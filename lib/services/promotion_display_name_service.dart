@@ -17,77 +17,69 @@ class PromotionDisplayNameService {
     );
 
     switch (promoId) {
-      case 1201:
+      case 2001:
         final s = decoded?.discount ?? raw;
         if (s.isNotEmpty) return 'ลดเหลือ $s บาท';
         break;
-      case 1101:
+      case 1001:
         final d = decoded?.discount;
         if (d != null && d.isNotEmpty) {
           final u = decoded?.discountUnit == 'บาท' ? 'บาท' : '%';
           return 'ลด $d $u';
         }
         break;
-      case 1203:
-      case 2202:
-      case 1204:
-      case 2203:
+      case 2003:
+      case 2004:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
-          final condU = (promoId == 1203 || promoId == 2202) ? 'ชิ้น' : 'บาท';
+          final condU = promoId == 2003 ? 'ชิ้น' : 'บาท';
           return 'ซื้อครบ ${decoded.condition} $condU ลดเหลือ ${decoded.discount} บาท';
         }
         break;
-      case 1102:
-      case 2101:
-      case 1103:
-      case 2102:
+      case 1002:
+      case 1003:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
           final u = decoded.discountUnit == 'บาท' ? 'บาท' : '%';
-          final condU = (promoId == 1102 || promoId == 2101) ? 'ชิ้น' : 'บาท';
+          final condU = promoId == 1002 ? 'ชิ้น' : 'บาท';
           return 'ซื้อครบ ${decoded.condition} $condU ลด ${decoded.discount}$u';
         }
         break;
-      case 1300:
-      case 2300:
+      case 3001:
         return '1 แถม 1';
-      case 1301:
-      case 2301:
+      case 3002:
         if (decoded != null &&
             (decoded.buy ?? '').isNotEmpty &&
             (decoded.free ?? '').isNotEmpty) {
           return 'ซื้อ ${decoded.buy} แถม ${decoded.free}';
         }
         break;
-      case 2204:
+      case 2005:
         final specialSetName = _displayNameForSpecialSet(raw);
         if (specialSetName != null) return specialSetName;
         break;
-      case 1202:
-      case 2201:
+      case 2002:
         if (decoded != null &&
             (decoded.stepUp ?? '').isNotEmpty &&
             (decoded.discount ?? '').isNotEmpty) {
           return 'ชิ้นที่ ${decoded.stepUp} ราคา ${decoded.discount}';
         }
         break;
-      case 1302:
-      case 2302:
+      case 3003:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
           return 'ซื้อครบ ${decoded.condition} บาท รับฟรี ${decoded.discount} ชิ้น';
         }
         break;
-      case 3401:
+      case 4001:
         if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
           return 'ลดราคา ${decoded.discount} บาท';
         }
         break;
-      case 3402:
+      case 4002:
         if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
           final cap = (decoded.maxCap ?? '').trim();
           if (cap.isNotEmpty)
@@ -95,13 +87,13 @@ class PromotionDisplayNameService {
           return 'ลดราคา ${decoded.discount}%';
         }
         break;
-      case 3403:
-      case 3404:
+      case 4003:
+      case 4004:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
           final unit = decoded.discountUnit == 'บาท' ? 'บาท' : '%';
-          final thresholdUnit = promoId == 3403 ? 'บาท' : 'ชิ้น';
+          final thresholdUnit = promoId == 4003 ? 'บาท' : 'ชิ้น';
           if (unit == '%') {
             final cap = (decoded.maxCap ?? '').trim();
             if (cap.isNotEmpty) {

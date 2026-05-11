@@ -137,32 +137,9 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       availablePromotions = [];
       return;
     }
-    final promotions = await _promotionRepository.getPromotionsByTypeId(
+    availablePromotions = await _promotionRepository.getPromotionsByTypeId(
       promoTypeId,
     );
-    availablePromotions = promotions.where((p) {
-      final promoId = p['promo_id'] as int? ?? 0;
-      final rowTypeId = p['promo_type_id'] as int? ?? promoTypeId;
-
-      // type 4 = group only
-      if (rowTypeId == 4) return true;
-
-      // type 1-3 = แยกเดี่ยว/กลุ่มด้วยเลขหลักแรกของ promo_id
-      if (rowTypeId >= 1 && rowTypeId <= 3) {
-        return _firstDigitOfPromoId(promoId) == 2;
-      }
-
-      // fallback เดิม
-      final isLegacyGroupPromo = promoId >= 500 && promoId <= 999;
-      final isNewGroupPromo = promoId >= 2000 && promoId <= 3999;
-      return isLegacyGroupPromo || isNewGroupPromo;
-    }).toList();
-  }
-
-  int _firstDigitOfPromoId(int promoId) {
-    final text = promoId.abs().toString();
-    if (text.isEmpty) return 0;
-    return int.tryParse(text[0]) ?? 0;
   }
 
   int? _findPromoTypeIdByName(String typeName) {
@@ -437,92 +414,78 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       return incompleteResult;
     }
     final normalizedCondition = conditionValue?.trim();
-    if (selectedCatalogPromoId == 1301 || selectedCatalogPromoId == 2301) {
+    if (selectedCatalogPromoId == 3002) {
       if (normalizedCondition == null || normalizedCondition.isEmpty) {
         return incompleteResult;
       }
     }
-    if (selectedCatalogPromoId == 1201 &&
+    if (selectedCatalogPromoId == 2001 &&
         !_isValidPriceOverrideCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 1101 &&
+    if (selectedCatalogPromoId == 1001 &&
         !_isValidFlexibleTypedDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 1102 &&
+    if (selectedCatalogPromoId == 1002 &&
         !_isValidThresholdDiscountConditionWithRequiredUnit(
           normalizedCondition,
           requiredThresholdUnit: 'unit',
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 1103 &&
+    if (selectedCatalogPromoId == 1003 &&
         !_isValidThresholdDiscountConditionWithRequiredUnit(
           normalizedCondition,
           requiredThresholdUnit: 'bath',
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 2101 &&
-        !_isValidThresholdDiscountConditionWithRequiredUnit(
-          normalizedCondition,
-          requiredThresholdUnit: 'unit',
-        )) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 2102 &&
-        !_isValidThresholdDiscountConditionWithRequiredUnit(
-          normalizedCondition,
-          requiredThresholdUnit: 'bath',
-        )) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 2204 &&
+    if (selectedCatalogPromoId == 2005 &&
         !_isValidSpecialSetCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if ((selectedCatalogPromoId == 1202 || selectedCatalogPromoId == 2201) &&
+    if (selectedCatalogPromoId == 2002 &&
         !_isValidNextItemSpecialPriceCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if ((selectedCatalogPromoId == 1203 || selectedCatalogPromoId == 2202) &&
+    if (selectedCatalogPromoId == 2003 &&
         !_isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
           normalizedCondition,
           requiredThresholdUnit: 'unit',
         )) {
       return incompleteResult;
     }
-    if ((selectedCatalogPromoId == 1204 || selectedCatalogPromoId == 2203) &&
+    if (selectedCatalogPromoId == 2004 &&
         !_isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
           normalizedCondition,
           requiredThresholdUnit: 'bath',
         )) {
       return incompleteResult;
     }
-    if ((selectedCatalogPromoId == 1302 || selectedCatalogPromoId == 2302) &&
+    if (selectedCatalogPromoId == 3003 &&
         !_isValidTradeInFreeWhenThresholdWithRequiredUnit(
           normalizedCondition,
           requiredThresholdUnit: 'bath',
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 3401 &&
+    if (selectedCatalogPromoId == 4001 &&
         !_isValidGroupAmountDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 3402 &&
+    if (selectedCatalogPromoId == 4002 &&
         !_isValidGroupPercentDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 3403 &&
+    if (selectedCatalogPromoId == 4003 &&
         !_isValidBillFlexibleWhenThresholdCondition(
           normalizedCondition,
           requiredThresholdUnit: 'bath',
         )) {
       return incompleteResult;
     }
-    if (selectedCatalogPromoId == 3404 &&
+    if (selectedCatalogPromoId == 4004 &&
         !_isValidBillFlexibleWhenThresholdCondition(
           normalizedCondition,
           requiredThresholdUnit: 'unit',
