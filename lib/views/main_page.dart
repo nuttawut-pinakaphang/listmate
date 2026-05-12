@@ -713,41 +713,69 @@ class _MainPageState extends State<MainPage>
         ),
         clipBehavior: Clip.antiAlias,
         child: ExpansionTile(
+          showTrailingIcon: false,
           backgroundColor: Colors.transparent,
           collapsedBackgroundColor: Colors.transparent,
           tilePadding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
           childrenPadding: EdgeInsets.zero,
-          title: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Checkbox(
-                value: isCheckedOut,
-                activeColor: Colors.grey[400],
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
-                onChanged: (bool? newValue) {
-                  _toggleCheckout(itemId, isCheckedOut);
-                },
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item['name'] as String,
-                      style: GoogleFonts.kanit(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                        decoration: isCheckedOut
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: isCheckedOut
-                            ? Colors.grey[700]
-                            : const Color(0xFF1A1A1A),
-                      ),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
+          title: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: Checkbox(
+                    value: isCheckedOut,
+                    activeColor: Colors.grey[400],
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    onChanged: (bool? newValue) {
+                      _toggleCheckout(itemId, isCheckedOut);
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item['name'] as String,
+                            style: GoogleFonts.kanit(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
+                              decoration: isCheckedOut
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              color: isCheckedOut
+                                  ? Colors.grey[700]
+                                  : const Color(0xFF1A1A1A),
+                            ),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          lineSubtotal.toStringAsFixed(2),
+                          style: GoogleFonts.kanit(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            color: isCheckedOut
+                                ? Colors.grey[700]
+                                : ListmatePalette.primaryDark,
+                            decoration: isCheckedOut
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ],
                     ),
                     if (hasPromo)
                       Padding(
@@ -797,112 +825,94 @@ class _MainPageState extends State<MainPage>
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    lineSubtotal.toStringAsFixed(2),
-                    style: GoogleFonts.kanit(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: isCheckedOut
-                          ? Colors.grey[700]
-                          : ListmatePalette.primaryDark,
-                      decoration: isCheckedOut
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  if (!isCheckedOut)
-                    PopupMenuButton<String>(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.more_vert, size: 22),
-                      onSelected: (value) async {
-                        if (value == 'edit') {
-                          final editItemPayload =
-                              Map<String, dynamic>.from(item);
-                          final liveQty =
-                              int.tryParse(controller.text) ??
-                              ((item['quantity'] as num?)?.toInt() ?? 1);
-                          editItemPayload['quantity'] = liveQty;
-                          final result = await _showNormalForm(
-                            context,
-                            editItem: editItemPayload,
-                            isEditing: true,
-                          );
-                          if (result == true) _refreshItems();
-                        } else if (value == 'delete') {
-                          final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              backgroundColor: ListmatePalette.dialogSurface,
-                              title: Center(
-                                child: Text(
-                                  'ลบสินค้า',
-                                  style: GoogleFonts.kanit(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+              if (!isCheckedOut) ...[
+                const SizedBox(width: 2),
+                Center(
+                  child: PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(Icons.more_vert, size: 22),
+                    onSelected: (value) async {
+                    if (value == 'edit') {
+                      final editItemPayload = Map<String, dynamic>.from(item);
+                      final liveQty =
+                          int.tryParse(controller.text) ??
+                          ((item['quantity'] as num?)?.toInt() ?? 1);
+                      editItemPayload['quantity'] = liveQty;
+                      final result = await _showNormalForm(
+                        context,
+                        editItem: editItemPayload,
+                        isEditing: true,
+                      );
+                      if (result == true) _refreshItems();
+                    } else if (value == 'delete') {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          backgroundColor: ListmatePalette.dialogSurface,
+                          title: Center(
+                            child: Text(
+                              'ลบสินค้า',
+                              style: GoogleFonts.kanit(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
                               ),
-                              content: Text(
-                                'คุณต้องการลบ "${item['name']}"?',
-                                style: GoogleFonts.kanit(fontSize: 16),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, false),
-                                  child: Text(
-                                    'ยกเลิก',
-                                    style: GoogleFonts.kanit(fontSize: 18),
-                                  ),
-                                ),
-                                ElevatedButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, true),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(30),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'ลบ',
-                                    style: GoogleFonts.kanit(
-                                      fontSize: 18,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ),
-                          );
-                          if (confirmed == true) {
-                            await _viewModel.deleteItem(itemId: itemId);
-                            _refreshItems();
-                          }
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Text('แก้ไขสินค้า'),
+                          ),
+                          content: Text(
+                            'คุณต้องการลบ "${item['name']}"?',
+                            style: GoogleFonts.kanit(fontSize: 16),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: Text(
+                                'ยกเลิก',
+                                style: GoogleFonts.kanit(fontSize: 18),
+                              ),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                              ),
+                              child: Text(
+                                'ลบ',
+                                style: GoogleFonts.kanit(
+                                  fontSize: 18,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Text('ลบสินค้า'),
-                        ),
-                      ],
+                      );
+                      if (confirmed == true) {
+                        await _viewModel.deleteItem(itemId: itemId);
+                        _refreshItems();
+                      }
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Text('แก้ไขสินค้า'),
                     ),
-                ],
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('ลบสินค้า'),
+                    ),
+                  ],
+                ),
               ),
+              ],
             ],
+          ),
           ),
           children: [
             if (hasPromo)
