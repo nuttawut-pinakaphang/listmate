@@ -19,6 +19,7 @@ import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
 import 'package:listmate/services/active_list_prefs.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class MainPage extends StatefulWidget {
   final TabController tabController;
@@ -169,7 +170,7 @@ class _MainPageState extends State<MainPage>
 
   void _schedulePendingHistorySync() {
     _pendingHistorySyncTimer?.cancel();
-    _pendingHistorySyncTimer = Timer(const Duration(milliseconds: 600), () async {
+    _pendingHistorySyncTimer = Timer(const Duration(milliseconds: 500), () async {
       if (!mounted) return;
       final id = _currentListId;
       if (id == null) return;
@@ -305,8 +306,12 @@ class _MainPageState extends State<MainPage>
     if (!mounted) return;
 
     setState(() {
-      _items = data;
-      _promotionGroups = groupsData;
+      _items = [
+        for (final row in data) Map<String, dynamic>.from(row),
+      ];
+      _promotionGroups = [
+        for (final row in groupsData) Map<String, dynamic>.from(row),
+      ];
       for (var item in _items) {
         final controller = TextEditingController(
           text: item['quantity'].toString(),
@@ -322,6 +327,128 @@ class _MainPageState extends State<MainPage>
   Future<void> _toggleCheckout(int itemId, bool isCheckedOut) async {
     await _viewModel.toggleCheckout(itemId: itemId, isCheckedOut: isCheckedOut);
     _refreshItems();
+  }
+
+  static const int _maxItemQuantity = 9999;
+
+  Future<void> _adjustItemQuantity({
+    required int itemId,
+    required TextEditingController quantityController,
+    required int delta,
+  }) async {
+    final current = int.tryParse(quantityController.text) ?? 0;
+    final int next = current + delta;
+    if (next < 1) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'จำนวนขั้นต่ำ 1 ชิ้น (ใช้เมนูลบถ้าต้องการเอารายการออก)',
+            style: GoogleFonts.kanit(),
+          ),
+        ),
+      );
+      return;
+    }
+    if (next > _maxItemQuantity) return;
+
+    final previousText = quantityController.text;
+    quantityController.text = next.toString();
+
+    _pendingHistorySyncTimer?.cancel();
+
+    try {
+      await _viewModel.updateItemQuantity(itemId: itemId, newQuantity: next);
+      final idx = _items.indexWhere((m) => m['item_id'] == itemId);
+      if (idx >= 0) {
+        final updated = Map<String, dynamic>.from(_items[idx]);
+        updated['quantity'] = next;
+        _items = [
+          for (var i = 0; i < _items.length; i++)
+            i == idx ? updated : Map<String, dynamic>.from(_items[i]),
+        ];
+      }
+      _schedulePendingHistorySync();
+    } catch (e) {
+      quantityController.text = previousText;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'อัปเดตจำนวนไม่สำเร็จ',
+              style: GoogleFonts.kanit(),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _buildQuantityStepper({
+    required int itemId,
+    required TextEditingController quantityController,
+    required bool enabled,
+  }) {
+    final theme = Theme.of(context);
+    final qty = int.tryParse(quantityController.text) ?? 0;
+    return Container(
+      decoration: BoxDecoration(
+        color: enabled ? ListmatePalette.surfaceMuted : Colors.grey.shade200,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: enabled
+              ? ListmatePalette.borderStrong
+              : Colors.grey.shade400,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'ลดจำนวน',
+            icon: const Icon(Icons.remove, size: 20),
+            color: ListmatePalette.primary,
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            onPressed: !enabled || qty <= 1
+                ? null
+                : () => _adjustItemQuantity(
+                      itemId: itemId,
+                      quantityController: quantityController,
+                      delta: -1,
+                    ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 40),
+            child: Text(
+              '$qty',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.kanit(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: enabled
+                    ? ListmatePalette.primaryDark
+                    : Colors.grey.shade600,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'เพิ่มจำนวน',
+            icon: const Icon(Icons.add, size: 20),
+            color: theme.colorScheme.primary,
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            onPressed: !enabled || qty >= _maxItemQuantity
+                ? null
+                : () => _adjustItemQuantity(
+                      itemId: itemId,
+                      quantityController: quantityController,
+                      delta: 1,
+                    ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _navigateToListPage() async {
@@ -555,283 +682,424 @@ class _MainPageState extends State<MainPage>
   Widget _buildItemCard(Map<String, dynamic> item, int index) {
     final controller = _quantityControllers[index];
     final int quantity = int.tryParse(controller.text) ?? 0;
-    final double price = (item['price'] as num?)?.toDouble() ?? 0.0;
-    //final double originalItemTotal = price * quantity;//ราคาหลังรายการ
-    final double originalItemTotal = price;
+    final double unitPrice = (item['price'] as num?)?.toDouble() ?? 0.0;
+    final double lineSubtotal = unitPrice * quantity;
     final bool hasPromo = item['promotion'] == 1;
-    final int itemId = item['item_id'];
-    final String promo_group_name = item['promo_group_name'] ?? 'โปรโมชัน';
+    final int itemId = item['item_id'] as int;
+    final String promoGroupName = item['promo_group_name'] ?? 'โปรโมชัน';
     final String groupDisplay =
         (item['promo_group_display_name'] as String?)?.trim() ?? '';
     final String promoLabel =
         groupDisplay.isNotEmpty
-        ? groupDisplay
-        : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
-              ? (item['promo_type'] as String).trim()
-              : 'โปรโมชัน');
+            ? groupDisplay
+            : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
+                  ? (item['promo_type'] as String).trim()
+                  : 'โปรโมชัน');
     final bool isCheckedOut = (item['is_checked_out'] as int?) == 1;
 
-    return ExpansionTile(
-      backgroundColor: isCheckedOut
-          ? Colors.grey[100]
-          : null, //กด check out สินค้า = disable
-      tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      title: Row(
-        children: [
-          Checkbox(
-            value: isCheckedOut,
-            activeColor: Colors.grey[300],
-            onChanged: (bool? newValue) {
-              _toggleCheckout(itemId, isCheckedOut);
-            },
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+      child: Material(
+        color: isCheckedOut ? Colors.grey.shade100 : Colors.white,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: isCheckedOut
+                ? Colors.grey.shade300
+                : ListmatePalette.border,
           ),
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: isCheckedOut
-                ? Colors.grey[300]
-                : const Color(0xFFBEE1FF),
-            child: Text(
-              'x$quantity',
-              style: GoogleFonts.kanit(
-                fontSize: 16,
-                color: isCheckedOut ? Colors.grey[700] : Colors.indigo,
-                fontWeight: FontWeight.bold,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          backgroundColor: Colors.transparent,
+          collapsedBackgroundColor: Colors.transparent,
+          tilePadding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+          childrenPadding: EdgeInsets.zero,
+          title: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Checkbox(
+                value: isCheckedOut,
+                activeColor: Colors.grey[400],
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                onChanged: (bool? newValue) {
+                  _toggleCheckout(itemId, isCheckedOut);
+                },
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  item['name'],
-                  style: GoogleFonts.kanit(
-                    fontSize: 17,
-                    decoration: isCheckedOut
-                        ? TextDecoration.lineThrough
-                        : null,
-                    color: isCheckedOut ? Colors.grey[700] : Colors.black,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (hasPromo)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      //ข้อความโปรโมชันกลุ่ม
-                      '$promoLabel ($promo_group_name)',
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item['name'] as String,
                       style: GoogleFonts.kanit(
-                        fontSize: 13,
-                        color: isCheckedOut ? Colors.grey[600] : const Color.fromRGBO(140,82,255,1),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
                         decoration: isCheckedOut
                             ? TextDecoration.lineThrough
                             : null,
+                        color: isCheckedOut
+                            ? Colors.grey[700]
+                            : const Color(0xFF1A1A1A),
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (hasPromo)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '$promoLabel ($promoGroupName)',
+                          style: GoogleFonts.kanit(
+                            fontSize: 13,
+                            height: 1.2,
+                            color: isCheckedOut
+                                ? Colors.grey[600]
+                                : ListmatePalette.accent,
+                            decoration: isCheckedOut
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (!isCheckedOut)
+                          _buildQuantityStepper(
+                            itemId: itemId,
+                            quantityController: controller,
+                            enabled: true,
+                          )
+                        else
+                          Text(
+                            'จำนวน $quantity ชิ้น',
+                            style: GoogleFonts.kanit(
+                              fontSize: 14,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${unitPrice.toStringAsFixed(2)} บาท/ชิ้น'
+                      '${quantity > 1 ? ' · ×$quantity' : ''}',
+                      style: GoogleFonts.kanit(
+                        fontSize: 13,
+                        color: Colors.black54,
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    lineSubtotal.toStringAsFixed(2),
+                    style: GoogleFonts.kanit(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: isCheckedOut
+                          ? Colors.grey[700]
+                          : ListmatePalette.primaryDark,
+                      decoration: isCheckedOut
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
                   ),
-              ],
-            ),
-          ),
-          Text(
-            originalItemTotal.toStringAsFixed(2),
-            style: GoogleFonts.kanit(
-              fontSize: 16,
-              color: isCheckedOut ? Colors.grey[700] : Colors.black87,
-              decoration: isCheckedOut ? TextDecoration.lineThrough : null,
-            ),
-            textAlign: TextAlign.right,
-          ),
-        ],
-      ),
-      trailing: isCheckedOut
-          ? const SizedBox.shrink()
-          : PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert),
-              onSelected: (value) async {
-                if (value == 'edit') {
-                  // เปิดฟอร์มแก้ไขปกติทั้งสินค้าธรรมดาและสินค้าที่อยู่ในกลุ่มโปรโมชัน
-                  // (ฟิลด์โปรโมชันของสินค้าจะถูก preserve ไว้ในขั้นบันทึก)
-                  final result = await _showNormalForm(
-                    context,
-                    editItem: item,
-                    isEditing: true,
-                  );
-                  if (result == true) _refreshItems();
-                } else if (value == 'delete') {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      backgroundColor: const Color(0xFFE6E6FA),
-                      title: Center(
-                        child: Text(
-                          'ลบสินค้า',
-                          style: GoogleFonts.kanit(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
+                  const SizedBox(height: 4),
+                  if (!isCheckedOut)
+                    PopupMenuButton<String>(
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(Icons.more_vert, size: 22),
+                      onSelected: (value) async {
+                        if (value == 'edit') {
+                          final editItemPayload =
+                              Map<String, dynamic>.from(item);
+                          final liveQty =
+                              int.tryParse(controller.text) ??
+                              ((item['quantity'] as num?)?.toInt() ?? 1);
+                          editItemPayload['quantity'] = liveQty;
+                          final result = await _showNormalForm(
+                            context,
+                            editItem: editItemPayload,
+                            isEditing: true,
+                          );
+                          if (result == true) _refreshItems();
+                        } else if (value == 'delete') {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              backgroundColor: ListmatePalette.dialogSurface,
+                              title: Center(
+                                child: Text(
+                                  'ลบสินค้า',
+                                  style: GoogleFonts.kanit(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              content: Text(
+                                'คุณต้องการลบ "${item['name']}"?',
+                                style: GoogleFonts.kanit(fontSize: 16),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(context, false),
+                                  child: Text(
+                                    'ยกเลิก',
+                                    style: GoogleFonts.kanit(fontSize: 18),
+                                  ),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () =>
+                                      Navigator.pop(context, true),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(30),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'ลบ',
+                                    style: GoogleFonts.kanit(
+                                      fontSize: 18,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed == true) {
+                            await _viewModel.deleteItem(itemId: itemId);
+                            _refreshItems();
+                          }
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Text('แก้ไขสินค้า'),
                         ),
-                      ),
-                      content: Text(
-                        'คุณต้องการลบ "${item['name']}"?',
-                        style: GoogleFonts.kanit(fontSize: 16),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: Text(
-                            'ยกเลิก',
-                            style: GoogleFonts.kanit(
-                              fontSize: 18,
-                              //fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        ElevatedButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                          ),
-                          child: Text(
-                            'ลบ',
-                            style: GoogleFonts.kanit(
-                              fontSize: 18,
-                              color: Colors.white,
-                            ),
-                          ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('ลบสินค้า'),
                         ),
                       ],
                     ),
-                  );
-                  if (confirmed == true) {
-                    await _viewModel.deleteItem(itemId: itemId);
-                    _refreshItems();
-                  }
-                }
-              },
-              itemBuilder: (context) => [
-                const PopupMenuItem(value: 'edit', child: Text('แก้ไขสินค้า')),
-                const PopupMenuItem(value: 'delete', child: Text('ลบสินค้า')),
-              ],
-            ),
-      children: [
-        if (hasPromo)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-            child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: (item['promo_group_id'] != null)
-                  ? _viewModel.getPromoGroupItems(
-                      promoGroupId: item['promo_group_id'],
-                      excludeItemId: itemId,
-                    )
-                  : Future.value([]),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  );
-                }
-
-                if (snapshot.hasError ||
-                    !snapshot.hasData ||
-                    snapshot.data!.isEmpty) {
-                  return Text(
-                    '(สินค้าบาร์โค้ดเดียวกัน)',
-                    style: GoogleFonts.kanit(color: Colors.grey),
-                  );
-                }
-
-                final freeItems = snapshot.data!;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 30.0, bottom: 4.0),
-                      child: RichText(
-                        text: TextSpan(
-                          style: GoogleFonts.kanit(
-                            color: Colors.black54,
-                            fontSize: 16,
-                          ),
-                          children: <TextSpan>[
-                            TextSpan(text: '    มีสินค้าร่วมกันดังนี้:'),
-                          ],
-                        ),
-                      ),
-                    ),
-                    ...freeItems.map((freeItem) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2.0),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 30),
-                            Expanded(
-                              flex: 4,
-                              child: Text(
-                                '      - ${freeItem['name']}',
-                                style: GoogleFonts.kanit(
-                                  color: Colors.black54,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                          ],
+                ],
+              ),
+            ],
+          ),
+          children: [
+            if (hasPromo)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: (item['promo_group_id'] != null)
+                      ? _viewModel.getPromoGroupItems(
+                          promoGroupId: item['promo_group_id'],
+                          excludeItemId: itemId,
+                        )
+                      : Future.value([]),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(12),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       );
-                    }).toList(),
-                  ],
-                );
-              },
-            ),
-          ),
-      ],
+                    }
+
+                    if (snapshot.hasError ||
+                        !snapshot.hasData ||
+                        snapshot.data!.isEmpty) {
+                      return Text(
+                        '(สินค้าบาร์โค้ดเดียวกัน)',
+                        style: GoogleFonts.kanit(color: Colors.grey),
+                      );
+                    }
+
+                    final freeItems = snapshot.data!;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            'สินค้าร่วมโปรโมชัน',
+                            style: GoogleFonts.kanit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
+                        ...freeItems.map((freeItem) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '· ',
+                                  style: GoogleFonts.kanit(
+                                    fontSize: 14,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    freeItem['name'] as String,
+                                    style: GoogleFonts.kanit(
+                                      fontSize: 14,
+                                      color: Colors.black54,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    int totalItemCount = _items.fold(0, (previousValue, item) {
-      final quantity = (item['quantity'] as num?)?.toInt() ?? 0;
-      return previousValue + quantity;
-    });
+    int totalItemCount = 0;
+    for (var i = 0; i < _quantityControllers.length; i++) {
+      totalItemCount += int.tryParse(_quantityControllers[i].text) ?? 0;
+    }
 
     return SafeArea(
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Title :", style: GoogleFonts.kanit(fontSize: 16)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _listNameController,
-                    onTap: () {
-                      setState(() {
-                        _isTitleManuallyEdited = true;
-                      });
-                    },
-                    decoration: const InputDecoration(
-                      hintText: "ตั้งชื่อรายการสินค้า",
-                      hintStyle: TextStyle(
-                        color: Color.fromARGB(255, 131, 130, 130),
-                      ),
-                      isDense: true,
+                Row(
+                  children: [
+                    Icon(
+                      Icons.playlist_add_check_rounded,
+                      size: 18,
+                      color: ListmatePalette.primary.withValues(alpha: 0.9),
                     ),
-                    style: GoogleFonts.kanit(fontSize: 16),
-                  ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'ชื่อรายการ',
+                      style: GoogleFonts.kanit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                        color: ListmatePalette.primary,
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.location_pin, color: Colors.black87),
-                  onPressed: _fetchLocationAndSetTitle,
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _listNameController,
+                  textCapitalization: TextCapitalization.sentences,
+                  onTap: () {
+                    setState(() {
+                      _isTitleManuallyEdited = true;
+                    });
+                  },
+                  style: GoogleFonts.kanit(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF1A1A1A),
+                  ),
+                  cursorColor: ListmatePalette.primary,
+                  decoration: InputDecoration(
+                    isDense: false,
+                    filled: true,
+                    fillColor: ListmatePalette.surfaceSoft,
+                    hintText: 'ตั้งชื่อรายการสินค้า',
+                    hintStyle: GoogleFonts.kanit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFF9E9E9E),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 14,
+                    ),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.only(left: 10, right: 4),
+                      child: Icon(
+                        Icons.edit_note_rounded,
+                        color: ListmatePalette.primary,
+                        size: 26,
+                      ),
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 48,
+                    ),
+                    suffixIcon: Material(
+                      color: Colors.transparent,
+                      child: IconButton(
+                        tooltip: 'ใช้ชื่อจากตำแหน่ง',
+                        style: IconButton.styleFrom(
+                          foregroundColor: ListmatePalette.primary,
+                          hoverColor: ListmatePalette.primary.withValues(
+                            alpha: 0.08,
+                          ),
+                        ),
+                        icon: const Icon(Icons.location_on_outlined, size: 24),
+                        onPressed: _fetchLocationAndSetTitle,
+                      ),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: ListmatePalette.border,
+                        width: 1,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: ListmatePalette.border,
+                        width: 1,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: ListmatePalette.primary,
+                        width: 2,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -896,7 +1164,7 @@ class _MainPageState extends State<MainPage>
                         onPressed: () => _openQuickScanSubtractPage(
                           _listNameController.text,
                         ),
-                        backgroundColor: const Color(0xFF2A1EAA),
+                        backgroundColor: ListmatePalette.primaryDark,
                         foregroundColor: Colors.white,
                         mini: true, // ทำให้เป็นปุ่มเล็ก
                         child: Image.asset(
@@ -909,7 +1177,7 @@ class _MainPageState extends State<MainPage>
                         heroTag: 'scan_add',
                         onPressed: () =>
                             _openQuickScanAddPage(_listNameController.text),
-                        backgroundColor: const Color(0xFF2A1EAA),
+                        backgroundColor: ListmatePalette.primaryDark,
                         foregroundColor: Colors.white,
                         mini: true, // ทำให้เป็นปุ่มเล็ก
                         child: Image.asset(
@@ -923,7 +1191,7 @@ class _MainPageState extends State<MainPage>
                         heroTag: 'add_button_speed_dial',
                         icon: Icons.add,
                         activeIcon: Icons.close,
-                        backgroundColor: const Color(0xFF65558F),
+                        backgroundColor: ListmatePalette.primary,
                         foregroundColor: Colors.white,
                         activeBackgroundColor: Colors.grey,
                         buttonSize: const Size(56.0, 56.0),
@@ -937,10 +1205,10 @@ class _MainPageState extends State<MainPage>
                             labelStyle: GoogleFonts.kanit(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFF65558F),
+                              color: ListmatePalette.primary,
                             ),
                             labelBackgroundColor: Colors.white,
-                            backgroundColor: const Color(0xFF65558F),
+                            backgroundColor: ListmatePalette.primary,
                             foregroundColor: Colors.white,
                             onTap: () async {
                               final result = await _showNormalForm(context);
@@ -955,10 +1223,10 @@ class _MainPageState extends State<MainPage>
                             labelStyle: GoogleFonts.kanit(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFF65558F),
+                              color: ListmatePalette.primary,
                             ),
                             labelBackgroundColor: Colors.white,
-                            backgroundColor: const Color(0xFF65558F),
+                            backgroundColor: ListmatePalette.primary,
                             foregroundColor: Colors.white,
                             onTap: _navigateToListPage,
                           ),
@@ -978,7 +1246,7 @@ class _MainPageState extends State<MainPage>
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-            color: const Color(0xFF65558F),
+            color: ListmatePalette.primary,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

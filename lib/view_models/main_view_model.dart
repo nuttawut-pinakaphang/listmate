@@ -182,6 +182,13 @@ class MainViewModel extends ChangeNotifier {
     return _itemRepository.updateItemCheckoutStatus(itemId, !isCheckedOut);
   }
 
+  Future<void> updateItemQuantity({
+    required int itemId,
+    required int newQuantity,
+  }) async {
+    await _itemRepository.updateItemQuantity(itemId, newQuantity);
+  }
+
   Future<void> deleteItem({
     required int itemId,
   }) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 import 'package:listmate/views/main_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -71,7 +72,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 255, 255, 255),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF65558F), //Color(0xFF65558F)
+        backgroundColor: ListmatePalette.primary,
         centerTitle: true,
         title: Text(
           'ListMate',
@@ -104,7 +105,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
           indicatorColor: Colors.white,
           indicatorWeight: 3,
           labelColor: Colors.white,
-          unselectedLabelColor: const Color.fromARGB(255, 195, 195, 196),
+          unselectedLabelColor: const Color(0xFFD8B4FE),
           labelStyle: GoogleFonts.kanit(
             fontSize: 16,
             fontWeight: FontWeight.w600,

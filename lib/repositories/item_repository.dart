@@ -9,6 +9,8 @@ class ItemRepository {
       _dbHelper.getAllDataByTitleId(listId);
   Future<void> updateItemCheckoutStatus(int itemId, bool status) =>
       _dbHelper.updateItemCheckoutStatus(itemId, status);
+  Future<int> updateItemQuantity(int itemId, int newQuantity) =>
+      _dbHelper.updateItemQuantity(itemId, newQuantity);
   Future<void> deleteItem(int itemId) => _dbHelper.deleteItem(itemId);
 
   Future<List<Map<String, dynamic>>> getItemsByPromoGroup(

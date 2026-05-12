@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class PromotionSummaryCard extends StatelessWidget {
@@ -20,9 +21,9 @@ class PromotionSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0E4FF),
+        color: ListmatePalette.surfaceHighlight,
         borderRadius: BorderRadius.circular(0),
-        border: Border.all(color: const Color(0xFFD9C2FF)),
+        border: Border.all(color: ListmatePalette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
