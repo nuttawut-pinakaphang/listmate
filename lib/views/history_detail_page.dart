@@ -10,6 +10,7 @@ import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
 import 'package:listmate/views/promotion_group_editor_page.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class HistoryDetailPage extends StatefulWidget {
   final int historyId;
@@ -501,7 +502,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.titleText, style: GoogleFonts.kanit()),
-        backgroundColor: const Color(0xFF65558F),
+        backgroundColor: ListmatePalette.primary,
         foregroundColor: Colors.white,
         elevation: 0,
       ),
@@ -578,7 +579,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-            color: const Color(0xFF65558F),
+            color: ListmatePalette.primary,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -642,7 +643,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
             heroTag: 'history_speed_dial',
             icon: Icons.add,
             activeIcon: Icons.close,
-            backgroundColor: const Color(0xFF65558F),
+            backgroundColor: ListmatePalette.primary,
             foregroundColor: Colors.white,
             activeBackgroundColor: Colors.grey,
             buttonSize: const Size(56.0, 56.0),
@@ -656,10 +657,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                 labelStyle: GoogleFonts.kanit(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF65558F),
+                  color: ListmatePalette.primary,
                 ),
                 labelBackgroundColor: Colors.white,
-                backgroundColor: const Color(0xFF65558F),
+                backgroundColor: ListmatePalette.primary,
                 foregroundColor: Colors.white,
                 onTap: () async {
                   final result = await showModalBottomSheet<bool>(
@@ -682,10 +683,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                 labelStyle: GoogleFonts.kanit(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF65558F),
+                  color: ListmatePalette.primary,
                 ),
                 labelBackgroundColor: Colors.white,
-                backgroundColor: const Color(0xFF65558F),
+                backgroundColor: ListmatePalette.primary,
                 foregroundColor: Colors.white,
                 onTap: () async {
                   final result = await Navigator.push(

@@ -6,6 +6,7 @@ import 'package:listmate/view_models/add_item_view_model.dart';
 import 'dart:developer';
 import 'package:uuid/uuid.dart';
 import 'package:listmate/views/barcode_scanner_page.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 // หน้าเพิ่มสินค้า (ปกติ)
 class AddItemPage extends StatefulWidget {
@@ -551,7 +552,7 @@ class _AddItemPageState extends State<AddItemPage> {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Color(0xFF65558F),
+        color: ListmatePalette.primary,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       padding: const EdgeInsets.only(top: 12, bottom: 16),
@@ -1016,7 +1017,7 @@ class _AddItemPageState extends State<AddItemPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             height: 90,
             decoration: BoxDecoration(
-              color: const Color(0xFF65558F),
+              color: ListmatePalette.primary,
               boxShadow: [
                 BoxShadow(
                   color: const Color.fromARGB(

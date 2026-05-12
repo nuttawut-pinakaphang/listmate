@@ -12,6 +12,7 @@ import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'dart:math' hide log;
 import 'package:listmate/views/barcode_scanner_page.dart';
 import 'package:listmate/repositories/item_repository.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class PromotionGroupEditorPage extends StatefulWidget {
   final int listId;
@@ -1769,7 +1770,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
             widget.isEditing ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชันใหม่',
             style: GoogleFonts.kanit(fontWeight: FontWeight.bold, fontSize: 20),
           ),
-          backgroundColor: const Color(0xFF65558F),
+          backgroundColor: ListmatePalette.primary,
           foregroundColor: Colors.white,
           actions: [
             Padding(
@@ -2147,7 +2148,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 child: SpeedDial(
                   icon: Icons.add,
                   activeIcon: Icons.close,
-                  backgroundColor: const Color(0xFF65558F),
+                  backgroundColor: ListmatePalette.primary,
                   activeBackgroundColor: Colors.grey,
                   foregroundColor: Colors.white,
                   buttonSize: const Size(56.0, 56.0),
@@ -2157,25 +2158,37 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   children: [
                     SpeedDialChild(
                       child: const Icon(Icons.add),
-                      backgroundColor: const Color(0xFF65558F),
+                      backgroundColor: ListmatePalette.primary,
                       foregroundColor: Colors.white,
                       label: 'เพิ่มสินค้าใหม่',
                       labelStyle: GoogleFonts.kanit(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF65558F),
+                        color: ListmatePalette.primary,
                       ),
                       onTap: _handleScanActionTap,
                     ),
                     SpeedDialChild(
                       child: const Icon(Icons.shopping_cart),
-                      backgroundColor: const Color(0xFF65558F),
+                      backgroundColor: ListmatePalette.primary,
+                      foregroundColor: Colors.white,
+                      label: 'เลือกสินค้าที่มีอยู่',
+                      labelStyle: GoogleFonts.kanit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: ListmatePalette.primary,
+                      ),
+                      onTap: _handlePickExistingItemsTap,
+                    ),
+                    SpeedDialChild(
+                      child: const Icon(Icons.shopping_cart),
+                      backgroundColor: ListmatePalette.primary,
                       foregroundColor: Colors.white,
                       label: 'แสกนสินค้าที่มีอยู่',
                       labelStyle: GoogleFonts.kanit(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF65558F),
+                        color: ListmatePalette.primary,
                       ),
                       onTap: _handlePickExistingItemsTap,
                     ),

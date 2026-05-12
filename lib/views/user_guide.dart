@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:photo_view/photo_view.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class UserGuide extends StatefulWidget {
   const UserGuide({super.key});
@@ -121,7 +122,7 @@ class _UserGuideState extends State<UserGuide> {
             fontWeight: FontWeight.w500,
           ),
         ),
-        backgroundColor: const Color(0xFF65558F),
+        backgroundColor: ListmatePalette.primary,
         centerTitle: true,
         elevation: 1,
         iconTheme: const IconThemeData(color: Colors.white),

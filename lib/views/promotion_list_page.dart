@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:listmate/view_models/promotion_list_view_model.dart';
 import 'package:listmate/views/promotion_group_editor_page.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class PromotionListPage extends StatefulWidget {
   final int listId;
@@ -115,7 +116,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                 fontSize: 20,
               ),
             ),
-            backgroundColor: const Color(0xFF65558F),
+            backgroundColor: ListmatePalette.primary,
             foregroundColor: Colors.white,
           ),
           body: _viewModel.isLoading
@@ -206,7 +207,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
             child: FloatingActionButton(
               shape: CircleBorder(),
               heroTag: 'add_promo_group',
-              backgroundColor: const Color(0xFF65558F),
+              backgroundColor: ListmatePalette.primary,
               foregroundColor: Colors.white,
               child: const Icon(Icons.add),
               onPressed: () => _navigateToEditor(null),
