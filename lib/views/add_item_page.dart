@@ -38,6 +38,7 @@ class _AddItemPageState extends State<AddItemPage> {
 
   final Uuid _uuid = Uuid();
   bool _isMovingToPromo = false;
+  bool _removePromoOnSave = false;
 
   late TextEditingController _barcodeController;
   late TextEditingController _nameController;
@@ -399,6 +400,16 @@ class _AddItemPageState extends State<AddItemPage> {
         mainItemData['title_id'] = originalItem['title_id'];
         mainItemData['history_id'] = originalItem['history_id'];
 
+        // คงสถานะกลุ่มโปรโมชันเดิมไว้ ถ้าสินค้าเดิมอยู่ในกลุ่มโปร
+        // (แก้ที่ฟอร์มปกติได้โดยไม่หลุดออกจากกลุ่ม / ไม่ลบสินค้าร่วมกลุ่ม)
+        // ยกเว้นกรณีผู้ใช้เลือก "นำออกจากโปรโมชัน" ก็จะไม่ preserve
+        if (originalItem['promo_group_id'] != null && !_removePromoOnSave) {
+          mainItemData['promotion'] = originalItem['promotion'] ?? 1;
+          mainItemData['promo_group_id'] = originalItem['promo_group_id'];
+          mainItemData['promo_group_name'] = originalItem['promo_group_name'];
+          mainItemData['promo_type'] = originalItem['promo_type'];
+        }
+
         log('ข้อมูลที่บันทึก (โหมดแก้ไข)');
         log('Item: $mainItemData');
       } else {
@@ -415,6 +426,16 @@ class _AddItemPageState extends State<AddItemPage> {
         titleId: widget.titleId,
         historyId: widget.historyId,
       );
+
+      // ตัด link สินค้าออกจากกลุ่มโปรโมชัน (สมาชิกอื่นในกลุ่มไม่ถูกแตะต้อง)
+      if (widget.isEditing &&
+          _removePromoOnSave &&
+          widget.editItem != null &&
+          widget.editItem!['item_id'] != null) {
+        await _viewModel.unlinkItemFromPromoGroup(
+          widget.editItem!['item_id'] as int,
+        );
+      }
 
       if (mounted) {
         Navigator.pop(context, true);
@@ -509,6 +530,7 @@ class _AddItemPageState extends State<AddItemPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildMainProductForm(),
+                          _buildPromoBanner(),
                           _buildPromotionSection(),
                           const SizedBox(height: 24),
                         ],
@@ -756,6 +778,175 @@ class _AddItemPageState extends State<AddItemPage> {
     );
   }
 
+  Widget _buildPromoBanner() {
+    if (!widget.isEditing || widget.editItem == null) {
+      return const SizedBox.shrink();
+    }
+    final item = widget.editItem!;
+    final String? promoGroupId = item['promo_group_id'] as String?;
+    if (promoGroupId == null) {
+      return const SizedBox.shrink();
+    }
+    final String groupName = (item['promo_group_name'] as String?) ?? 'ไม่ระบุ';
+    final String groupDisplayName =
+        ((item['promo_group_display_name'] as String?)?.trim().isNotEmpty ==
+            true)
+        ? (item['promo_group_display_name'] as String).trim()
+        : (((item['promo_display_name'] as String?)?.trim().isNotEmpty == true)
+              ? (item['promo_display_name'] as String).trim()
+              : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
+                    ? (item['promo_type'] as String).trim()
+                    : 'โปรโมชัน'));
+
+    if (_removePromoOnSave) {
+      return Container(
+        margin: const EdgeInsets.only(top: 12, bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade400),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(Icons.remove_circle_outline,
+                color: Colors.grey.shade700, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'จะถูกนำออกจากโปรโมชันเมื่อบันทึก',
+                style: GoogleFonts.kanit(
+                  fontSize: 13,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                setState(() => _removePromoOnSave = false);
+              },
+              child: Text(
+                'ยกเลิก',
+                style: GoogleFonts.kanit(
+                  fontSize: 13,
+                  color: const Color(0xFF65558F),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12, bottom: 4),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3E0),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFFB74D)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.local_offer,
+            color: Color(0xFFEF6C00),
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  groupName,
+                  style: GoogleFonts.kanit(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFFE65100),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  groupDisplayName,
+                  style: GoogleFonts.kanit(
+                    fontSize: 13,
+                    color: const Color(0xFF6D4C00),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: Color(0xFFEF6C00)),
+            tooltip: 'ตัวเลือก',
+            onSelected: (value) async {
+              if (value == 'remove_from_promo') {
+                await _confirmRemoveFromPromoGroup();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                value: 'remove_from_promo',
+                child: Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    Text(
+                      'นำออก',
+                      style: GoogleFonts.kanit(fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmRemoveFromPromoGroup() async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFFE6E6FA),
+        title: Center(
+          child: Text(
+            'นำสินค้าออกจากโปรโมชัน',
+            style: GoogleFonts.kanit(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        content: Text(
+          'สินค้านี้จะถูกนำออกจากโปรโมชัน',
+          style: GoogleFonts.kanit(fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('ยกเลิก', style: GoogleFonts.kanit()),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('นำออก', style: GoogleFonts.kanit()),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      setState(() => _removePromoOnSave = true);
+    }
+  }
+
   Widget _buildPromotionSection() {
     final bool isAlreadyPromo =
         (widget.isEditing && widget.editItem!['promotion'] == 1);
@@ -792,7 +983,7 @@ class _AddItemPageState extends State<AddItemPage> {
               color: const Color(0xFF65558F),
             ),
             title: Text(
-              'ย้ายไปกลุ่มโปรโมชัน',
+              'ย้ายไปโปรโมชัน',
               style: GoogleFonts.kanit(fontWeight: FontWeight.w500),
             ),
             subtitle: Text(

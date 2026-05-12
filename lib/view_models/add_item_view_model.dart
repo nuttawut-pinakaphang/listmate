@@ -103,6 +103,14 @@ class AddItemViewModel {
     };
   }
 
+  Future<void> unlinkItemFromPromoGroup(int itemId) async {
+    await _itemRepository.updateItemPromotion(
+      itemId,
+      promotion: 0,
+      promoGroup: null,
+    );
+  }
+
   Future<void> clearOldPromoGroupItems({
     required Map<String, dynamic> originalItem,
     required bool isHistoryMode,
@@ -153,10 +161,6 @@ class AddItemViewModel {
   }) async {
     if (isEditing && originalItem != null) {
       await _itemRepository.updateItem(originalItem['item_id'], mainItemData);
-      await clearOldPromoGroupItems(
-        originalItem: originalItem,
-        isHistoryMode: isHistoryMode,
-      );
       return;
     }
 

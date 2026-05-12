@@ -69,6 +69,16 @@ class ItemRepository {
   Future<void> insertItem(Map<String, dynamic> itemData) =>
       _dbHelper.insertItem(itemData);
 
+  Future<int> updateItemPromotion(
+    int itemId, {
+    required int promotion,
+    required String? promoGroup,
+  }) => _dbHelper.updateItemPromotion(
+        itemId,
+        promotion: promotion,
+        promoGroup: promoGroup,
+      );
+
   Future<bool> itemExistsWithBarcodeInHistory(String barcode, int historyId) =>
       _dbHelper.itemExistsWithBarcodeInHistory(barcode, historyId);
   Future<bool> itemExistsWithBarcodeInTitle(String barcode, int titleId) =>

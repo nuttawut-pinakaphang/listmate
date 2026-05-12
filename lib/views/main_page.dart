@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:listmate/views/promotion_group_editor_page.dart';
 import 'package:listmate/widget/place_selection_dialog.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -377,45 +376,6 @@ class _MainPageState extends State<MainPage>
     );
   }
 
-  Future<void> _navigateToPromoEditor(Map<String, dynamic> item) async {
-    await _ensureListExists();
-    if (_currentListId == null) return;
-
-    final String? groupId = item['promo_group_id'];
-    final String? groupName = item['promo_group_name'];
-    final String? groupType = item['promo_type'];
-    // ignore: unused_local_variable
-    final int? itemIdToEdit = item['item_id'];
-
-    if (groupId == null || itemIdToEdit == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('เกิดข้อผิดพลาด: ไม่พบรหัสกลุ่มโปรโมชันของสินค้านี้'),
-        ),
-      );
-      return;
-    }
-
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PromotionGroupEditorPage(
-          listId: _currentListId!,
-          listName: _listNameController.text,
-          isEditing: true,
-          editGroupId: groupId,
-          editGroupName: groupName,
-          editGroupType: groupType,
-          itemIdToAutoEdit: itemIdToEdit,
-        ),
-      ),
-    );
-
-    if (result == true && mounted) {
-      _refreshItems();
-    }
-  }
-
   void _clearAndResetList() async {
     if (!mounted) return;
     await _activeListPrefs.setActiveTitleId(null);
@@ -691,21 +651,14 @@ class _MainPageState extends State<MainPage>
               icon: Icon(Icons.more_vert),
               onSelected: (value) async {
                 if (value == 'edit') {
-                  final bool isPromo = item['promotion'] == 1;
-                  // ignore: unused_local_variable
-                  dynamic result;
-
-                  if (isPromo) {
-                    _navigateToPromoEditor(item);
-                  } else {
-                    // ถ้าเป็นสินค้าปกติ ให้ไปที่หน้าแก้ไขปกติ
-                    final result = await _showNormalForm(
-                      context,
-                      editItem: item,
-                      isEditing: true,
-                    );
-                    if (result == true) _refreshItems();
-                  }
+                  // เปิดฟอร์มแก้ไขปกติทั้งสินค้าธรรมดาและสินค้าที่อยู่ในกลุ่มโปรโมชัน
+                  // (ฟิลด์โปรโมชันของสินค้าจะถูก preserve ไว้ในขั้นบันทึก)
+                  final result = await _showNormalForm(
+                    context,
+                    editItem: item,
+                    isEditing: true,
+                  );
+                  if (result == true) _refreshItems();
                 } else if (value == 'delete') {
                   final confirmed = await showDialog<bool>(
                     context: context,
