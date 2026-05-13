@@ -394,7 +394,7 @@ class _MainPageState extends State<MainPage>
     return Container(
       decoration: BoxDecoration(
         color: enabled ? ListmatePalette.surfaceMuted : Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: enabled
               ? ListmatePalette.borderStrong
@@ -406,10 +406,11 @@ class _MainPageState extends State<MainPage>
         children: [
           IconButton(
             tooltip: 'ลดจำนวน',
-            icon: const Icon(Icons.remove, size: 20),
+            icon: const Icon(Icons.remove, size: 15),
             color: ListmatePalette.primary,
-            padding: const EdgeInsets.all(4),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
             onPressed: !enabled || qty <= 1
                 ? null
                 : () => _adjustItemQuantity(
@@ -419,12 +420,12 @@ class _MainPageState extends State<MainPage>
                     ),
           ),
           ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 40),
+            constraints: const BoxConstraints(minWidth: 24),
             child: Text(
               '$qty',
               textAlign: TextAlign.center,
               style: GoogleFonts.kanit(
-                fontSize: 16,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: enabled
                     ? ListmatePalette.primaryDark
@@ -434,10 +435,11 @@ class _MainPageState extends State<MainPage>
           ),
           IconButton(
             tooltip: 'เพิ่มจำนวน',
-            icon: const Icon(Icons.add, size: 20),
+            icon: const Icon(Icons.add, size: 15),
             color: theme.colorScheme.primary,
-            padding: const EdgeInsets.all(4),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
             onPressed: !enabled || qty >= _maxItemQuantity
                 ? null
                 : () => _adjustItemQuantity(
@@ -739,32 +741,85 @@ class _MainPageState extends State<MainPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item['name'] as String,
-                            style: GoogleFonts.kanit(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                              height: 1.25,
-                              decoration: isCheckedOut
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                              color: isCheckedOut
-                                  ? Colors.grey[700]
-                                  : const Color(0xFF1A1A1A),
+                      Text(
+                        item['name'] as String,
+                        style: GoogleFonts.kanit(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
+                          decoration: isCheckedOut
+                              ? TextDecoration.lineThrough
+                              : null,
+                          color: isCheckedOut
+                              ? Colors.grey[700]
+                              : const Color(0xFF1A1A1A),
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${unitPrice.toStringAsFixed(2)} บาท/ชิ้น'
+                        '${quantity > 1 ? ' · ×$quantity' : ''}',
+                        style: GoogleFonts.kanit(
+                          fontSize: 13,
+                          height: 1.25,
+                          color: Colors.black87,
+                          decoration: isCheckedOut
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      if (hasPromo)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
                             ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
+                            decoration: BoxDecoration(
+                              color: isCheckedOut
+                                  ? Colors.grey.shade200
+                                  : ListmatePalette.surfaceHighlight,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: isCheckedOut
+                                    ? Colors.grey.shade400
+                                    : ListmatePalette.border,
+                              ),
+                            ),
+                            child: Text(
+                              '$promoLabel ($promoGroupName)',
+                              style: GoogleFonts.kanit(
+                                fontSize: 12,
+                                height: 1.2,
+                                fontWeight: FontWeight.w500,
+                                color: isCheckedOut
+                                    ? Colors.grey[600]
+                                    : ListmatePalette.accent,
+                                decoration: isCheckedOut
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                    ],
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8, right: 2),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
                         Text(
-                          lineSubtotal.toStringAsFixed(2),
+                          '${lineSubtotal.toStringAsFixed(2)} บาท',
                           style: GoogleFonts.kanit(
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w700,
                             height: 1.2,
                             color: isCheckedOut
@@ -775,28 +830,7 @@ class _MainPageState extends State<MainPage>
                                 : null,
                           ),
                         ),
-                      ],
-                    ),
-                    if (hasPromo)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          '$promoLabel ($promoGroupName)',
-                          style: GoogleFonts.kanit(
-                            fontSize: 13,
-                            height: 1.2,
-                            color: isCheckedOut
-                                ? Colors.grey[600]
-                                : ListmatePalette.accent,
-                            decoration: isCheckedOut
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
+                        const SizedBox(height: 6),
                         if (!isCheckedOut)
                           _buildQuantityStepper(
                             itemId: itemId,
@@ -813,25 +847,15 @@ class _MainPageState extends State<MainPage>
                           ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${unitPrice.toStringAsFixed(2)} บาท/ชิ้น'
-                      '${quantity > 1 ? ' · ×$quantity' : ''}',
-                      style: GoogleFonts.kanit(
-                        fontSize: 13,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              if (!isCheckedOut) ...[
-                const SizedBox(width: 2),
-                Center(
-                  child: PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    icon: const Icon(Icons.more_vert, size: 22),
-                    onSelected: (value) async {
+                if (!isCheckedOut) ...[
+                  const SizedBox(width: 2),
+                  Center(
+                    child: PopupMenuButton<String>(
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(Icons.more_vert, size: 22),
+                      onSelected: (value) async {
                     if (value == 'edit') {
                       final editItemPayload = Map<String, dynamic>.from(item);
                       final liveQty =

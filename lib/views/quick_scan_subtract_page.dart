@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/models/scan_mode.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class QuickScanSubtractPage extends StatefulWidget {
   final int listId;
@@ -205,7 +206,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
       backgroundColor: Colors.black,
       appBar: AppBar(
         title: Text('สแกนลบสินค้า', style: GoogleFonts.kanit()),
-        backgroundColor: const Color(0xFF65558F),
+        backgroundColor: ListmatePalette.primary,
         foregroundColor: Colors.white,
         actions: [
           IconButton(

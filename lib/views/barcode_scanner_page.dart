@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class BarcodeScannerPage extends StatefulWidget {
   const BarcodeScannerPage({super.key});
@@ -109,7 +110,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         title: Text('สแกนบาร์โค้ด', style: GoogleFonts.kanit()),
-        backgroundColor: const Color(0xFF65558F),
+        backgroundColor: ListmatePalette.primary,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
