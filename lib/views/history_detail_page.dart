@@ -807,21 +807,17 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: PromotionSummaryCard(
-              totalItemCount: totalItemCount,
-              totalBeforeDiscount: _totalBeforeDiscount,
-              totalDiscount: _totalDiscount,
-              promoItemDetails:
-                  _discounts.map((d) {
-                    return {'name': d.description, 'discount': d.amount};
-                  }).toList(),
-            ),
+          PromotionSummaryCard(
+            totalItemCount: totalItemCount,
+            totalBeforeDiscount: _totalBeforeDiscount,
+            totalDiscount: _totalDiscount,
+            promoItemDetails:
+                _discounts.map((d) {
+                  return {'name': d.description, 'discount': d.amount};
+                }).toList(),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
             color: ListmatePalette.primary,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -842,9 +838,13 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
+                    disabledBackgroundColor: Colors.grey.shade400,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
+                      horizontal: 24,
                       vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
                     ),
                   ),
                   onPressed: _items.isEmpty ? null : _confirmAndSaveChanges,

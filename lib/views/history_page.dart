@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:listmate/view_models/history_view_model.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class HistoryPage extends StatefulWidget {
   final ValueNotifier<int>? historyRefreshTick;
@@ -51,7 +52,7 @@ class _HistoryPageState extends State<HistoryPage> {
       context: context,
       builder:
           (ctx) => AlertDialog(
-            backgroundColor: Color(0xFFE6E6FA),
+            backgroundColor: ListmatePalette.dialogSurface,
             title: Center(
               child: Text(
                 "ลบรายการสินค้า",
@@ -137,7 +138,7 @@ class _HistoryPageState extends State<HistoryPage> {
         final displayList = _viewModel.displayList;
         final availableMonths = _viewModel.availableMonths;
         return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           // Search Bar
@@ -145,17 +146,24 @@ class _HistoryPageState extends State<HistoryPage> {
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
             child: TextField(
               controller: _searchController,
+              cursorColor: ListmatePalette.primary,
               style: GoogleFonts.kanit(),
               decoration: InputDecoration(
                 hintText: 'ค้นหา',
                 hintStyle: GoogleFonts.kanit(color: Colors.grey.shade600),
-                prefixIcon: const Icon(Icons.search), //ค้นหาชื่อรายการ
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: ListmatePalette.primary,
+                ), //ค้นหาชื่อรายการ
                 suffixIcon: IconButton(
-                  icon: Icon(_isListening ? Icons.mic : Icons.mic_none), //พูด
+                  icon: Icon(
+                    _isListening ? Icons.mic : Icons.mic_none,
+                    color: ListmatePalette.primary,
+                  ), //พูด
                   onPressed: _listen,
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: ListmatePalette.surfaceSoft,
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30.0),
@@ -163,12 +171,15 @@ class _HistoryPageState extends State<HistoryPage> {
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30.0),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: const BorderSide(
+                    color: ListmatePalette.border,
+                    width: 1,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30.0),
-                  borderSide: BorderSide(
-                    color: const Color(0xFF7A61BA),
+                  borderSide: const BorderSide(
+                    color: ListmatePalette.primary,
                     width: 1.5,
                   ),
                 ),
@@ -206,14 +217,24 @@ class _HistoryPageState extends State<HistoryPage> {
                     },
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: ListmatePalette.surfaceSoft,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
+                        borderSide: const BorderSide(
+                          color: ListmatePalette.border,
+                          width: 1,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: ListmatePalette.primary,
+                          width: 2,
+                        ),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -230,7 +251,11 @@ class _HistoryPageState extends State<HistoryPage> {
           Expanded(
             child:
                 _viewModel.isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? Center(
+                      child: CircularProgressIndicator(
+                        color: ListmatePalette.primary,
+                      ),
+                    )
                     : displayList.isEmpty
                     ? Center(
                       child: Text(
@@ -242,6 +267,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       ),
                     )
                     : RefreshIndicator(
+                      color: ListmatePalette.primary,
                       onRefresh: _loadHistory,
                       child: ListView.builder(
                         itemCount: displayList.length,
@@ -255,7 +281,7 @@ class _HistoryPageState extends State<HistoryPage> {
                                 style: GoogleFonts.kanit(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF333333),
+                                  color: ListmatePalette.primaryDark,
                                 ),
                               ),
                             );
@@ -285,20 +311,18 @@ class _HistoryPageState extends State<HistoryPage> {
                                 horizontal: 12,
                                 vertical: 6,
                               ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.08),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
+                              child: Material(
+                                color: Colors.white,
+                                elevation: 0,
+                                shadowColor: Colors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: const BorderSide(
+                                    color: ListmatePalette.border,
+                                  ),
                                 ),
+                                clipBehavior: Clip.antiAlias,
                                 child: InkWell(
-                                  borderRadius: BorderRadius.circular(12),
                                   onTap: () => _navigateToDetail(item),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -345,9 +369,8 @@ class _HistoryPageState extends State<HistoryPage> {
                                                             vertical: 2,
                                                           ),
                                                       decoration: BoxDecoration(
-                                                        color: const Color(
-                                                          0xFFE8F5E9,
-                                                        ),
+                                                        color: ListmatePalette
+                                                            .surfaceHighlight,
                                                         borderRadius:
                                                             BorderRadius.circular(
                                                               8,
@@ -359,9 +382,8 @@ class _HistoryPageState extends State<HistoryPage> {
                                                           fontSize: 11,
                                                           fontWeight:
                                                               FontWeight.w600,
-                                                          color: const Color(
-                                                            0xFF2E7D32,
-                                                          ),
+                                                          color: ListmatePalette
+                                                              .accent,
                                                         ),
                                                       ),
                                                     ),
@@ -373,7 +395,9 @@ class _HistoryPageState extends State<HistoryPage> {
                                                 thaiDate,
                                                 style: GoogleFonts.kanit(
                                                   fontSize: 13,
-                                                  color: Colors.black54,
+                                                  color: ListmatePalette
+                                                      .primaryDark
+                                                      .withValues(alpha: 0.72),
                                                 ),
                                               ),
                                             ],
@@ -385,12 +409,7 @@ class _HistoryPageState extends State<HistoryPage> {
                                           style: GoogleFonts.kanit(
                                             fontSize: 16,
                                             fontWeight: FontWeight.bold,
-                                            color: const Color.fromARGB(
-                                              255,
-                                              3,
-                                              4,
-                                              70,
-                                            ),
+                                            color: ListmatePalette.primaryDark,
                                           ),
                                         ),
                                         const SizedBox(width: 8),
