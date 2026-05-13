@@ -548,6 +548,43 @@ class _AddItemPageState extends State<AddItemPage> {
     );
   }
 
+  //Style ช่องกรอกในฟอร์มสินค้า
+  InputDecoration _productFieldDecoration({
+    String? labelText,
+    Widget? label,
+  }) {
+    const double r = 10;
+    final OutlineInputBorder normal = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(r),
+      borderSide: const BorderSide(
+        color: ListmatePalette.border,
+        width: 1,
+      ),
+    );
+    return InputDecoration(
+      labelText: labelText,
+      label: label,
+      filled: true,
+      fillColor: ListmatePalette.surfaceSoft,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      border: normal,
+      enabledBorder: normal,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: const BorderSide(color: ListmatePalette.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade300),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+      ),
+    );
+  }
+
   Widget _buildSheetHeader() {
     return Container(
       width: double.infinity,
@@ -585,21 +622,13 @@ class _AddItemPageState extends State<AddItemPage> {
             ),
           ),
         ),
-        const SizedBox(width: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: TextFormField(
                 controller: _barcodeController,
-                decoration: const InputDecoration(
-                  labelText: 'บาร์โค้ด',
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(
-                    vertical: 16.0,
-                    horizontal: 12.0,
-                  ),
-                ),
+                decoration: _productFieldDecoration(labelText: 'บาร์โค้ด'),
               ),
             ),
             const SizedBox(width: 8),
@@ -610,9 +639,9 @@ class _AddItemPageState extends State<AddItemPage> {
                 onPressed: _scanBarcode,
                 style: ElevatedButton.styleFrom(
                   padding: EdgeInsets.zero,
-                  backgroundColor: const Color(0xFF2A1EAA),
+                  backgroundColor: ListmatePalette.primary,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 child: Image.asset(
@@ -628,7 +657,7 @@ class _AddItemPageState extends State<AddItemPage> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _nameController,
-          decoration: InputDecoration(
+          decoration: _productFieldDecoration(
             label: RichText(
               text: TextSpan(
                 text: 'ชื่อสินค้า',
@@ -642,11 +671,6 @@ class _AddItemPageState extends State<AddItemPage> {
                   ),
                 ],
               ),
-            ),
-            border: const OutlineInputBorder(),
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: 16.0,
-              horizontal: 12.0,
             ),
           ),
           style: const TextStyle(color: Colors.black, fontSize: 16),
@@ -667,10 +691,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: InputDecoration(
-                  labelText: 'ราคา',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: _productFieldDecoration(labelText: 'ราคา'),
               ),
             ),
             const SizedBox(width: 10),
@@ -678,10 +699,7 @@ class _AddItemPageState extends State<AddItemPage> {
               child: TextFormField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'จำนวน',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: _productFieldDecoration(labelText: 'จำนวน'),
               ),
             ),
           ],
@@ -733,7 +751,7 @@ class _AddItemPageState extends State<AddItemPage> {
                     text:
                         '1. ชื่อสินค้า + ราคา + จำนวน\n2. ชื่อสินค้า + จำนวน + ราคา',
                     style: GoogleFonts.kanit(
-                      color: Colors.white70,
+                      color: Colors.white,
                       fontSize: 13,
                       height: 2,
                     ),
@@ -1010,72 +1028,60 @@ class _AddItemPageState extends State<AddItemPage> {
 
   Widget _buildActionButtons() {
     return Container(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      height: 90,
+      decoration: BoxDecoration(
+        color: ListmatePalette.primary,
+        boxShadow: [
+          BoxShadow(
+            color: const Color.fromARGB(255, 78, 65, 112).withValues(alpha: 0.5),
+            blurRadius: 8,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            height: 90,
-            decoration: BoxDecoration(
-              color: ListmatePalette.primary,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color.fromARGB(
-                    255,
-                    78,
-                    65,
-                    112,
-                  ).withOpacity(0.5),
-                  blurRadius: 8,
-                  offset: const Offset(0, -3),
+          Expanded(
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.cancel),
+              label: Text(
+                'ยกเลิก',
+                style: GoogleFonts.kanit(fontSize: 18),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.redAccent,
+                side: const BorderSide(color: Color(0xFF65558F)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+              onPressed: () {
+                _clearAllFields();
+                Navigator.pop(context);
+              },
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.cancel),
-                    label: Text(
-                      'ยกเลิก',
-                      style: GoogleFonts.kanit(fontSize: 18),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.redAccent,
-                      side: const BorderSide(color: Color(0xFF65558F)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: () {
-                      _clearAllFields();
-                      Navigator.pop(context);
-                    },
-                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.save),
+              label: Text(
+                'บันทึก',
+                style: GoogleFonts.kanit(fontSize: 18),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFF65558F)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.save),
-                    label: Text(
-                      'บันทึก',
-                      style: GoogleFonts.kanit(fontSize: 18),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFF65558F)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: _saveItemToDB,
-                  ),
-                ),
-              ],
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+              onPressed: _saveItemToDB,
             ),
           ),
         ],

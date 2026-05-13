@@ -57,7 +57,7 @@ class BarcodeService {
                 (ctx) => AddItemPage(
                   titleText: listName,
                   titleId: titleId,
-                  initialData: {'barcode': barcodeScanRes}, 
+                  initialData: {'barcode': barcodeScanRes},
                   historyId: historyId,
                 ),
           ),
