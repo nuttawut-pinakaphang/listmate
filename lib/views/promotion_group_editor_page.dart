@@ -204,6 +204,96 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     _openSelectExistingItemsPage();
   }
 
+  void _handleScanExistingItemForPromoTap() {
+    if (!_isInputUnlocked) {
+      _showRequiredDetailsValidation();
+      return;
+    }
+    _scanExistingItemAndAddToGroup();
+  }
+
+  int _promotionFlag(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw) ?? 0;
+    if (raw is bool) return raw ? 1 : 0;
+    return 0;
+  }
+
+  bool _isExistingItemEligibleForPromoGroup(Map<String, dynamic> item) {
+    final promo = _promotionFlag(item['promotion']);
+    final mappedGroupId = (item['promo_group_id'] ?? '').toString();
+    return promo == 0 ||
+        mappedGroupId.isEmpty ||
+        mappedGroupId == _promoGroupId;
+  }
+
+  Future<void> _scanExistingItemAndAddToGroup() async {
+    final String? barcode = await BarcodeScannerPage.scan(context);
+    if (barcode == null || barcode.isEmpty || barcode == '-1') return;
+    if (!mounted) return;
+
+    final trimmed = barcode.trim();
+    final Map<String, dynamic>? item = await _viewModel.findItemByBarcode(
+      barcode: trimmed,
+      listId: widget.listId,
+      historyId: widget.historyId,
+    );
+    if (!mounted) return;
+
+    if (item == null) {
+      _showErrorDialog(
+        context,
+        'ไม่พบสินค้า',
+        'ไม่พบบาร์โค้ด "$trimmed" ในรายการสินค้านี้',
+      );
+      return;
+    }
+
+    final dynamic itemId = item['item_id'];
+    if (_itemsInGroup.any((i) => i['item_id'] == itemId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'สินค้านี้อยู่ในโปรโมชันนี้แล้ว',
+            style: GoogleFonts.kanit(),
+          ),
+        ),
+      );
+      return;
+    }
+
+    final String name = (item['name'] ?? '').toString().trim();
+    if (name.isNotEmpty && _viewModel.isDuplicateInGroup(name)) {
+      _showErrorDialog(
+        context,
+        'ชื่อสินค้าซ้ำ',
+        'มีสินค้าชื่อ "$name" อยู่ในโปรโมชันนี้แล้ว',
+      );
+      return;
+    }
+
+    if (!_isExistingItemEligibleForPromoGroup(item)) {
+      _showErrorDialog(
+        context,
+        'เพิ่มไม่ได้',
+        'สินค้านี้อยู่ในโปรโมชันอื่นแล้ว\nให้นำออกจากโปรโมชันนั้นก่อน หรือใช้การเลือกสินค้าที่มีอยู่เพื่อปรับรายการ',
+      );
+      return;
+    }
+
+    setState(() {
+      _viewModel.upsertItem(
+        resultData: Map<String, dynamic>.from(item),
+        isEditingItem: false,
+        listId: widget.listId,
+        historyId: widget.historyId,
+        promoGroupName: _groupNameController.text.trim(),
+      );
+      _syncSetRequiredQtyWithItems();
+    });
+  }
+
   void _hydrateConditionFieldsFromExistingGroup() {
     if (!widget.isEditing) return;
     if (_didHydrateConditionFromDb) return;
@@ -2181,16 +2271,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       onTap: _handlePickExistingItemsTap,
                     ),
                     SpeedDialChild(
-                      child: const Icon(Icons.shopping_cart),
+                      child: const Icon(Icons.qr_code_scanner),
                       backgroundColor: ListmatePalette.primary,
                       foregroundColor: Colors.white,
-                      label: 'แสกนสินค้าที่มีอยู่',
+                      label: 'สแกนสินค้าที่มีอยู่',
                       labelStyle: GoogleFonts.kanit(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: ListmatePalette.primary,
                       ),
-                      onTap: _handlePickExistingItemsTap,
+                      onTap: _handleScanExistingItemForPromoTap,
                     ),
                   ],
                 ),
