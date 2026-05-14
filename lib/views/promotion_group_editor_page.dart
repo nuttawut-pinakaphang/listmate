@@ -659,12 +659,14 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     const double r = 10;
     final OutlineInputBorder normal = OutlineInputBorder(
       borderRadius: BorderRadius.circular(r),
-      borderSide: const BorderSide(color: ListmatePalette.border, width: 1),
+      borderSide: const BorderSide(color: ListmatePalette.borderAccent, width: 1),
     );
     return InputDecoration(
       labelText: labelText,
       label: label,
       suffixIcon: suffixIcon,
+      labelStyle: TextStyle(color: Colors.grey[500]),
+      floatingLabelStyle: const TextStyle(color: ListmatePalette.borderAccent),
       filled: true,
       fillColor: ListmatePalette.surfaceSoft,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

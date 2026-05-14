@@ -557,13 +557,15 @@ class _AddItemPageState extends State<AddItemPage> {
     final OutlineInputBorder normal = OutlineInputBorder(
       borderRadius: BorderRadius.circular(r),
       borderSide: const BorderSide(
-        color: ListmatePalette.border,
+        color: ListmatePalette.borderAccent,
         width: 1,
       ),
     );
     return InputDecoration(
       labelText: labelText,
       label: label,
+      labelStyle: TextStyle(color: Colors.grey[500]),
+      floatingLabelStyle: const TextStyle(color: ListmatePalette.borderAccent),
       filled: true,
       fillColor: ListmatePalette.surfaceSoft,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -663,7 +665,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 text: 'ชื่อสินค้า',
                 style: DefaultTextStyle.of(
                   context,
-                ).style.copyWith(fontSize: 18, color: Colors.black54),
+                ).style.copyWith(fontSize: 18, color: Colors.grey[500]),
                 children: const <TextSpan>[
                   TextSpan(
                     text: '*',

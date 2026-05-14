@@ -14,6 +14,7 @@ abstract final class ListmatePalette {
 
   static const Color border = Color(0xFFDDD6FE);
   static const Color borderStrong = Color(0xFFC4B5FD);
+  static const Color borderAccent = Color(0xFFA78BFA);
 
   static const Color dialogSurface = Color(0xFFEDE9FE);
 }

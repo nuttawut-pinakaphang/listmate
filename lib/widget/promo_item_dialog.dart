@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/views/barcode_scanner_page.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class PromoItemDialog extends StatefulWidget {
   final Map<String, dynamic>? initialData;
@@ -197,6 +198,37 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
     }
   }
 
+  InputDecoration _fieldDecoration({String? labelText, Widget? label, bool readOnly = false}) {
+    const double r = 10;
+    final OutlineInputBorder normal = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(r),
+      borderSide: const BorderSide(color: ListmatePalette.borderAccent, width: 1),
+    );
+    return InputDecoration(
+      labelText: labelText,
+      label: label,
+      labelStyle: TextStyle(color: Colors.grey[500]),
+      floatingLabelStyle: const TextStyle(color: ListmatePalette.borderAccent),
+      filled: true,
+      fillColor: readOnly ? Colors.grey[200] : ListmatePalette.surfaceSoft,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: normal,
+      enabledBorder: normal,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: const BorderSide(color: ListmatePalette.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade300),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+      ),
+    );
+  }
+
   void saveItem() {
     final itemData = {
       'barcode': promoBarcodeController.text.trim(),
@@ -230,10 +262,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                 Expanded(
                   child: TextField(
                     controller: promoBarcodeController,
-                    decoration: const InputDecoration(
-                      labelText: 'บาร์โค้ด',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: _fieldDecoration(labelText: 'บาร์โค้ด'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -281,10 +310,8 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
             TextFormField(
               controller: promoNameController,
               readOnly: !_isInputUnlocked,
-              decoration: InputDecoration(
-                filled: !_isInputUnlocked,
-                fillColor:
-                    _isInputUnlocked ? Colors.transparent : Colors.grey[200],
+              decoration: _fieldDecoration(
+                readOnly: !_isInputUnlocked,
                 label: RichText(
                   text: TextSpan(
                     text: 'ชื่อสินค้า',
@@ -298,11 +325,6 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                       ),
                     ],
                   ),
-                ),
-                border: const OutlineInputBorder(),
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 16.0,
-                  horizontal: 12.0,
                 ),
               ),
               style: const TextStyle(color: Colors.black, fontSize: 16),
@@ -324,15 +346,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                       decimal: true,
                     ),
                     readOnly: !_isInputUnlocked,
-                    decoration: InputDecoration(
-                      filled: !_isInputUnlocked,
-                      fillColor:
-                          _isInputUnlocked
-                              ? Colors.transparent
-                              : Colors.grey[200],
-                      labelText: 'ราคา',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: _fieldDecoration(labelText: 'ราคา', readOnly: !_isInputUnlocked),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -341,15 +355,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                     controller: promoQuantityController,
                     keyboardType: TextInputType.number,
                     readOnly: !_isInputUnlocked,
-                    decoration: InputDecoration(
-                      filled: !_isInputUnlocked,
-                      fillColor:
-                          _isInputUnlocked
-                              ? Colors.transparent
-                              : Colors.grey[200],
-                      labelText: 'จำนวน',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: _fieldDecoration(labelText: 'จำนวน', readOnly: !_isInputUnlocked),
                   ),
                 ),
               ],
