@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:listmate/view_models/history_view_model.dart';
 import 'package:listmate/theme/listmate_palette.dart';
+import 'package:listmate/widget/date_range_picker_sheet.dart';
 
 class HistoryPage extends StatefulWidget {
   final ValueNotifier<int>? historyRefreshTick;
@@ -176,13 +177,29 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
+  Future<void> _openDateRangePicker() async {
+    final range = await showModalBottomSheet<DateTimeRange>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => DateRangePickerSheet(initialRange: _viewModel.dateRange),
+    );
+    if (range != null) _viewModel.setDateRange(range);
+  }
+
+  String _formatDateRange(DateTimeRange range) {
+    String fmt(DateTime d) => '${d.day}/${d.month}/${d.year}';
+    return '${fmt(range.start)} - ${fmt(range.end)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _viewModel,
       builder: (context, _) {
         final displayList = _viewModel.displayList;
-        final availableMonths = _viewModel.availableMonths;
+        final dateRange = _viewModel.dateRange;
+        final sortOption = _viewModel.sortOption;
         return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
@@ -236,59 +253,73 @@ class _HistoryPageState extends State<HistoryPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Container(
-                  width: MediaQuery.of(context).size.width * 0.45,
-                  child: DropdownButtonFormField<String?>(
-                    value: _viewModel.selectedMonth,
-                    style: GoogleFonts.kanit(color: Colors.black87),
-                    items: [
-                      DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text(
-                          "จัดเรียงตามเดือน",
-                          style: GoogleFonts.kanit(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      ...availableMonths.map((month) {
-                        return DropdownMenuItem<String?>(
-                          value: month,
-                          child: Text(month),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: ListmatePalette.surfaceSoft,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: ListmatePalette.border),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: sortOption,
+                      isDense: true,
+                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: ListmatePalette.primary),
+                      style: GoogleFonts.kanit(fontSize: 13, color: Colors.black87),
+                      items: HistoryViewModel.sortOptions.map((option) {
+                        return DropdownMenuItem(
+                          value: option,
+                          child: Text(option, style: GoogleFonts.kanit(fontSize: 13)),
                         );
                       }).toList(),
-                    ],
-                    onChanged: (String? newValue) {
-                      _viewModel.setSelectedMonth(newValue);
-                    },
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: ListmatePalette.surfaceSoft,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: ListmatePalette.border,
-                          width: 1,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: ListmatePalette.primary,
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
+                      onChanged: (value) {
+                        if (value != null) _viewModel.setSortOption(value);
+                      },
                     ),
                   ),
                 ),
+                const Spacer(),
+                if (dateRange != null)
+                  GestureDetector(
+                    onTap: _openDateRangePicker,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: ListmatePalette.surfaceHighlight,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: ListmatePalette.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.date_range, size: 14, color: ListmatePalette.accent),
+                          const SizedBox(width: 4),
+                          Text(
+                            _formatDateRange(dateRange),
+                            style: GoogleFonts.kanit(fontSize: 12, color: ListmatePalette.accent, fontWeight: FontWeight.w500),
+                          ),
+                          const SizedBox(width: 6),
+                          GestureDetector(
+                            onTap: () => _viewModel.setDateRange(null),
+                            child: const Icon(Icons.close, size: 14, color: ListmatePalette.accent),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: _openDateRangePicker,
+                    icon: const Icon(Icons.calendar_month_outlined, size: 15),
+                    label: Text('ช่วงวันที่', style: GoogleFonts.kanit(fontSize: 13)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ListmatePalette.primary,
+                      side: const BorderSide(color: ListmatePalette.border),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    ),
+                  ),
               ],
             ),
           ),

@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
-import 'package:collection/collection.dart';
+import 'package:flutter/material.dart';
 import 'package:listmate/repositories/history_repository.dart';
 import 'package:listmate/repositories/title_repository.dart';
 import 'package:listmate/services/active_list_prefs.dart';
@@ -20,21 +18,30 @@ class HistoryViewModel extends ChangeNotifier {
 
   List<Map<String, dynamic>> _historyList = [];
   String _searchQuery = '';
-  String? _selectedMonth;
+  DateTimeRange? _dateRange;
+  String _sortOption = 'ล่าสุด';
   bool _isLoading = true;
 
   List<Map<String, dynamic>> get historyList => _historyList;
   String get searchQuery => _searchQuery;
-  String? get selectedMonth => _selectedMonth;
+  DateTimeRange? get dateRange => _dateRange;
+  String get sortOption => _sortOption;
   bool get isLoading => _isLoading;
+
+  static const List<String> sortOptions = ['ล่าสุด', 'เก่าสุด', 'ตามชื่อ'];
 
   void setSearchQuery(String query) {
     _searchQuery = query.toLowerCase();
     notifyListeners();
   }
 
-  void setSelectedMonth(String? month) {
-    _selectedMonth = month;
+  void setDateRange(DateTimeRange? range) {
+    _dateRange = range;
+    notifyListeners();
+  }
+
+  void setSortOption(String option) {
+    _sortOption = option;
     notifyListeners();
   }
 
@@ -83,43 +90,34 @@ class HistoryViewModel extends ChangeNotifier {
     return _historyList.where((item) {
       final title = (item['title'] ?? '').toString().toLowerCase();
       final product = (item['product_name'] ?? '').toString().toLowerCase();
-      return title.contains(_searchQuery) || product.contains(_searchQuery);
+      final matchesSearch =
+          title.contains(_searchQuery) || product.contains(_searchQuery);
+
+      if (!matchesSearch) return false;
+
+      if (_dateRange != null) {
+        final dt = DateTime.parse(item['datetime']);
+        final start = DateTime(
+            _dateRange!.start.year, _dateRange!.start.month, _dateRange!.start.day);
+        final end = DateTime(
+            _dateRange!.end.year, _dateRange!.end.month, _dateRange!.end.day, 23, 59, 59);
+        if (dt.isBefore(start) || dt.isAfter(end)) return false;
+      }
+
+      return true;
     }).toList();
   }
 
-  List<String> get availableMonths {
-    final grouped = groupBy(
-      filteredList,
-      (Map<String, dynamic> item) =>
-          DateFormat('LLLL yyyy', 'th_TH').format(DateTime.parse(item['datetime'])),
-    );
-    return grouped.keys.toList();
-  }
-
   List<dynamic> get displayList {
-    final groupedData = groupBy(
-      filteredList,
-      (Map<String, dynamic> item) =>
-          DateFormat('LLLL yyyy', 'th_TH').format(DateTime.parse(item['datetime'])),
-    );
-
-    final List<dynamic> result = [];
-    if (_selectedMonth == null) {
-      groupedData.forEach((_, items) {
-        result.addAll(items);
-      });
-      result.sort((a, b) {
-        final dateA = DateTime.parse(a['datetime']);
-        final dateB = DateTime.parse(b['datetime']);
-        return dateB.compareTo(dateA);
-      });
-      return result;
+    final list = List<Map<String, dynamic>>.from(filteredList);
+    switch (_sortOption) {
+      case 'เก่าสุด':
+        list.sort((a, b) => DateTime.parse(a['datetime']).compareTo(DateTime.parse(b['datetime'])));
+      case 'ตามชื่อ':
+        list.sort((a, b) => (a['title'] ?? '').toString().compareTo((b['title'] ?? '').toString()));
+      default:
+        list.sort((a, b) => DateTime.parse(b['datetime']).compareTo(DateTime.parse(a['datetime'])));
     }
-
-    if (groupedData.containsKey(_selectedMonth)) {
-      result.add(_selectedMonth!);
-      result.addAll(groupedData[_selectedMonth]!);
-    }
-    return result;
+    return list;
   }
 }
