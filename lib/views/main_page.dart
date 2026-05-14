@@ -394,7 +394,7 @@ class _MainPageState extends State<MainPage>
     return Container(
       decoration: BoxDecoration(
         color: enabled ? ListmatePalette.surfaceMuted : Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(
           color: enabled
               ? ListmatePalette.borderStrong
@@ -406,11 +406,11 @@ class _MainPageState extends State<MainPage>
         children: [
           IconButton(
             tooltip: 'ลดจำนวน',
-            icon: const Icon(Icons.remove, size: 15),
+            icon: const Icon(Icons.remove, size: 13),
             color: ListmatePalette.primary,
             padding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+            constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
             onPressed: !enabled || qty <= 1
                 ? null
                 : () => _adjustItemQuantity(
@@ -436,7 +436,7 @@ class _MainPageState extends State<MainPage>
           IconButton(
             tooltip: 'เพิ่มจำนวน',
             icon: const Icon(Icons.add, size: 15),
-            color: theme.colorScheme.primary,
+            color: ListmatePalette.primary,
             padding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
@@ -714,11 +714,13 @@ class _MainPageState extends State<MainPage>
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: ExpansionTile(
+        child: Stack(
+          children: [
+            ExpansionTile(
           showTrailingIcon: false,
           backgroundColor: Colors.transparent,
           collapsedBackgroundColor: Colors.transparent,
-          tilePadding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+          tilePadding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
           childrenPadding: EdgeInsets.zero,
           title: IntrinsicHeight(
             child: Row(
@@ -728,6 +730,7 @@ class _MainPageState extends State<MainPage>
                   alignment: Alignment.topLeft,
                   child: Checkbox(
                     value: isCheckedOut,
+                    side: BorderSide(color: ListmatePalette.primaryDark, width: 1.5),
                     activeColor: Colors.grey[400],
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity: VisualDensity.compact,
@@ -744,7 +747,7 @@ class _MainPageState extends State<MainPage>
                       Text(
                         item['name'] as String,
                         style: GoogleFonts.kanit(
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.w600,
                           height: 1.25,
                           decoration: isCheckedOut
@@ -819,12 +822,12 @@ class _MainPageState extends State<MainPage>
                         Text(
                           '${lineSubtotal.toStringAsFixed(2)} บาท',
                           style: GoogleFonts.kanit(
-                            fontSize: 20,
+                            fontSize: 18,
                             fontWeight: FontWeight.w700,
                             height: 1.2,
                             color: isCheckedOut
                                 ? Colors.grey[700]
-                                : ListmatePalette.primaryDark,
+                                : ListmatePalette.primary,
                             decoration: isCheckedOut
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -854,7 +857,7 @@ class _MainPageState extends State<MainPage>
                   Center(
                     child: PopupMenuButton<String>(
                       padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.more_vert, size: 22),
+                      icon: const Icon(Icons.more_vert, size: 22,color: ListmatePalette.primary),
                       onSelected: (value) async {
                     if (value == 'edit') {
                       final editItemPayload = Map<String, dynamic>.from(item);
@@ -1016,6 +1019,19 @@ class _MainPageState extends State<MainPage>
                   },
                 ),
               ),
+          ],
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: Container(
+                width: 12,
+                color: isCheckedOut
+                    ? Colors.grey.shade400
+                    : ListmatePalette.primary,
+              ),
+            ),
           ],
         ),
       ),
@@ -1227,7 +1243,8 @@ class _MainPageState extends State<MainPage>
                         activeIcon: Icons.close,
                         backgroundColor: ListmatePalette.primary,
                         foregroundColor: Colors.white,
-                        activeBackgroundColor: Colors.grey,
+                        activeBackgroundColor: Colors.white,
+                        activeForegroundColor: ListmatePalette.primary,
                         buttonSize: const Size(56.0, 56.0),
                         overlayColor: Colors.black,
                         overlayOpacity: 0.4,
