@@ -211,7 +211,7 @@ class _QuickScanSubtractPageState extends State<QuickScanSubtractPage>
         actions: [
           IconButton(
             onPressed: _switchCamera,
-            icon: Icon(_isFrontCamera ? Icons.camera_front : Icons.camera_rear),
+            icon: const Icon(Icons.flip_camera_ios),
             tooltip: 'สลับกล้อง',
           ),
           IconButton(

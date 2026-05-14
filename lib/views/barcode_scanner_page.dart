@@ -114,9 +114,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
-            icon: Icon(
-              _isFrontCamera ? Icons.camera_front : Icons.camera_rear,
-            ),
+            icon: const Icon(Icons.flip_camera_ios),
             onPressed: _switchCamera,
             tooltip: 'สลับกล้อง',
           ),
