@@ -785,7 +785,7 @@ class _AddItemPageState extends State<AddItemPage> {
                   child: Text(
                     'กำลังฟัง...',
                     style: GoogleFonts.kanit(
-                      color: Colors.deepPurple,
+                      color: ListmatePalette.primary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -849,7 +849,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 'ยกเลิก',
                 style: GoogleFonts.kanit(
                   fontSize: 13,
-                  color: const Color(0xFF65558F),
+                  color: ListmatePalette.primary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -863,16 +863,16 @@ class _AddItemPageState extends State<AddItemPage> {
       margin: const EdgeInsets.only(top: 12, bottom: 4),
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3E0),
+        color: ListmatePalette.surfaceMuted,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFFB74D)),
+        border: Border.all(color: ListmatePalette.borderStrong),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const Icon(
             Icons.local_offer,
-            color: Color(0xFFEF6C00),
+            color: ListmatePalette.primary,
             size: 22,
           ),
           const SizedBox(width: 10),
@@ -885,7 +885,7 @@ class _AddItemPageState extends State<AddItemPage> {
                   style: GoogleFonts.kanit(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFFE65100),
+                    color: ListmatePalette.primaryDark,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -893,14 +893,14 @@ class _AddItemPageState extends State<AddItemPage> {
                   groupDisplayName,
                   style: GoogleFonts.kanit(
                     fontSize: 13,
-                    color: const Color(0xFF6D4C00),
+                    color: ListmatePalette.accent,
                   ),
                 ),
               ],
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Color(0xFFEF6C00)),
+            icon: const Icon(Icons.more_vert, color: ListmatePalette.primary),
             tooltip: 'ตัวเลือก',
             onSelected: (value) async {
               if (value == 'remove_from_promo') {
@@ -995,18 +995,17 @@ class _AddItemPageState extends State<AddItemPage> {
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: ListTile(
-            leading: Image.asset(
-              'assets/images/discount.png',
-              width: 28,
-              height: 28,
-              color: const Color(0xFF65558F),
+            leading: const Icon(
+              Icons.local_offer,
+              size: 28,
+              color: ListmatePalette.primary,
             ),
             title: Text(
-              'ย้ายไปโปรโมชัน',
+              'เพิ่มโปรโมชันให้สินค้า',
               style: GoogleFonts.kanit(fontWeight: FontWeight.w500),
             ),
             subtitle: Text(
-              'สินค้านี้จะถูกย้ายออกจากรายการปกติ',
+              'สินค้านี้จะถูกเพิ่มโปรโมชัน',
               style: GoogleFonts.kanit(),
             ),
             trailing: _isMovingToPromo
@@ -1052,7 +1051,7 @@ class _AddItemPageState extends State<AddItemPage> {
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
                 backgroundColor: Colors.redAccent,
-                side: const BorderSide(color: Color(0xFF65558F)),
+                side: const BorderSide(color: ListmatePalette.primary),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1075,7 +1074,7 @@ class _AddItemPageState extends State<AddItemPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
                 foregroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFF65558F)),
+                side: const BorderSide(color: ListmatePalette.primary),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
