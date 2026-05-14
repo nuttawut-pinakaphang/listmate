@@ -10,10 +10,27 @@ class PromotionListViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> _promotionGroups = [];
   bool _isLoading = true;
   bool _hasChanges = false;
+  String _searchQuery = '';
 
   List<Map<String, dynamic>> get promotionGroups => _promotionGroups;
+  List<Map<String, dynamic>> get displayPromotionGroups {
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) return List<Map<String, dynamic>>.from(_promotionGroups);
+    return _promotionGroups
+        .where((g) {
+          final name = (g['name'] ?? '').toString().toLowerCase();
+          return name.contains(q);
+        })
+        .toList();
+  }
+
   bool get isLoading => _isLoading;
   bool get hasChanges => _hasChanges;
+
+  void setSearchQuery(String value) {
+    _searchQuery = value;
+    notifyListeners();
+  }
 
   Future<void> loadGroups(int listId) async {
     _isLoading = true;

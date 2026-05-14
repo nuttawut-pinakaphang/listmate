@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:listmate/view_models/promotion_list_view_model.dart';
 import 'package:listmate/views/promotion_group_editor_page.dart';
 import 'package:listmate/theme/listmate_palette.dart';
@@ -22,21 +23,48 @@ class PromotionListPage extends StatefulWidget {
 
 class _PromotionListPageState extends State<PromotionListPage> {
   final PromotionListViewModel _viewModel = PromotionListViewModel();
+  final TextEditingController _searchController = TextEditingController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _isListening = false;
 
   @override
   void initState() {
     super.initState();
+    _searchController.addListener(() {
+      _viewModel.setSearchQuery(_searchController.text);
+    });
     _viewModel.loadGroups(widget.listId);
   }
 
   @override
   void dispose() {
+    _searchController.dispose();
     _viewModel.dispose();
     super.dispose();
   }
 
-  Future<void> _loadGroups() async {
-    await _viewModel.loadGroups(widget.listId);
+  Future<void> _listen() async {
+    if (!_isListening) {
+      final bool available = await _speech.initialize(
+        onStatus: (status) => debugPrint('onStatus: $status'),
+        onError: (error) => debugPrint('onError: $error'),
+      );
+      if (available) {
+        setState(() => _isListening = true);
+        _speech.listen(
+          localeId: 'th_TH',
+          onResult: (val) {
+            setState(() {
+              _searchController.text = val.recognizedWords;
+            });
+            _viewModel.setSearchQuery(val.recognizedWords);
+          },
+        );
+      }
+    } else {
+      setState(() => _isListening = false);
+      _speech.stop();
+    }
   }
 
   Future<void> _navigateToEditor(Map<String, dynamic>? groupData) async {
@@ -66,6 +94,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: ListmatePalette.dialogSurface,
         title: Center(
           child: Text(
             'ลบโปรโมชัน',
@@ -74,7 +103,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
         ),
         content: Text(
           'คุณต้องการลบโปรโมชัน "$groupName" ใช่หรือไม่?\nสินค้าทั้งหมดในโปรโมชันนี้จะถูกลบไปด้วย',
-          style: GoogleFonts.kanit(),
+          style: GoogleFonts.kanit(fontSize: 16),
         ),
         actions: [
           TextButton(
@@ -108,6 +137,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
       child: AnimatedBuilder(
         animation: _viewModel,
         builder: (context, _) => Scaffold(
+          backgroundColor: Colors.white,
           appBar: AppBar(
             title: Text(
               'โปรโมชัน',
@@ -118,89 +148,68 @@ class _PromotionListPageState extends State<PromotionListPage> {
             ),
             backgroundColor: ListmatePalette.primary,
             foregroundColor: Colors.white,
+            elevation: 0,
           ),
           body: _viewModel.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : _viewModel.promotionGroups.isEmpty
               ? Center(
-                  child: Text(
-                    'ไม่มีโปรโมชัน\nกด [+] เพื่อเพิ่มโปรโมชันใหม่',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.kanit(fontSize: 18, color: Colors.grey),
+                  child: CircularProgressIndicator(
+                    color: ListmatePalette.primary,
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(8.0),
-                  itemCount: _viewModel.promotionGroups.length,
-                  itemBuilder: (context, index) {
-                    final group = _viewModel.promotionGroups[index];
-                    final String groupName = group['name'] ?? 'ไม่มีชื่อโปรโมชัน';
-                    final String groupType = group['promo_name'] ?? 'N/A';
-                    final int itemCount =
-                        (group['item_count'] as num?)?.toInt() ?? 0;
-                    final int? promoId = (group['promo_id'] as num?)?.toInt();
-                    final bool isCategoryFive =
-                        promoId == 4001 ||
-                        promoId == 4002 ||
-                        promoId == 4003 ||
-                        promoId == 4004;
-                    final bool hasNoItems = itemCount == 0 && !isCategoryFive;
-
-                    return Card(
-                      elevation: 2,
-                      margin: const EdgeInsets.symmetric(
-                        vertical: 4,
-                        horizontal: 8,
-                      ),
-                      child: ListTile(
-                        title: RichText(
-                          text: TextSpan(
-                            style: GoogleFonts.kanit(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                              fontSize: 18,
+              : Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                      child: TextField(
+                        controller: _searchController,
+                        cursorColor: ListmatePalette.primary,
+                        style: GoogleFonts.kanit(),
+                        decoration: InputDecoration(
+                          hintText: 'ค้นหาชื่อโปรโมชัน',
+                          hintStyle: GoogleFonts.kanit(
+                            color: Colors.grey.shade600,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: ListmatePalette.primary,
+                          ),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _isListening ? Icons.mic : Icons.mic_none,
+                              color: ListmatePalette.primary,
                             ),
-                            children: [
-                              if (hasNoItems)
-                                TextSpan(
-                                  text: '<ไม่มีสินค้า> ',
-                                  style: GoogleFonts.kanit(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                    color: Colors.red,
-                                  ),
-                                ),
-                              TextSpan(text: groupName),
-                            ],
+                            onPressed: _listen,
+                          ),
+                          filled: true,
+                          fillColor: ListmatePalette.surfaceSoft,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 0,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30.0),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30.0),
+                            borderSide: const BorderSide(
+                              color: ListmatePalette.border,
+                              width: 1,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30.0),
+                            borderSide: const BorderSide(
+                              color: ListmatePalette.primary,
+                              width: 1.5,
+                            ),
                           ),
                         ),
-                        subtitle: Text(
-                          'ประเภท: $groupType',
-                          style: GoogleFonts.kanit(),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(
-                                Icons.edit,
-                                color: Colors.blueGrey,
-                              ),
-                              onPressed: () => _navigateToEditor(group),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _deleteGroup(
-                                group['promo_group_id'],
-                                groupName,
-                              ),
-                            ),
-                          ],
-                        ),
-                        onTap: () => _navigateToEditor(group),
                       ),
-                    );
-                  },
+                    ),
+                    Expanded(
+                      child: _buildPromoListBody(),
+                    ),
+                  ],
                 ),
           floatingActionButton: Padding(
             padding: const EdgeInsets.only(bottom: 60.0), //ปรับความสูงปุ่ม
@@ -215,6 +224,125 @@ class _PromotionListPageState extends State<PromotionListPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildPromoListBody() {
+    if (_viewModel.promotionGroups.isEmpty) {
+      return Center(
+        child: Text(
+          'ไม่มีโปรโมชัน\nกด [+] เพื่อเพิ่มโปรโมชันใหม่',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.kanit(
+            fontSize: 18,
+            color: Colors.grey[600],
+          ),
+        ),
+      );
+    }
+    final display = _viewModel.displayPromotionGroups;
+    if (display.isEmpty) {
+      return Center(
+        child: Text(
+          'ไม่พบโปรโมชันที่ค้นหา',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.kanit(
+            fontSize: 18,
+            color: Colors.grey[600],
+          ),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(8.0),
+      itemCount: display.length,
+      itemBuilder: (context, index) {
+                    final group = display[index];
+                    final String groupName = group['name'] ?? 'ไม่มีชื่อโปรโมชัน';
+                    final String groupType = group['promo_name'] ?? 'N/A';
+                    final int itemCount =
+                        (group['item_count'] as num?)?.toInt() ?? 0;
+                    final int? promoId = (group['promo_id'] as num?)?.toInt();
+                    final bool isCategoryFive =
+                        promoId == 4001 ||
+                        promoId == 4002 ||
+                        promoId == 4003 ||
+                        promoId == 4004;
+                    final bool hasNoItems = itemCount == 0 && !isCategoryFive;
+
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 5,
+                      ),
+                      child: Material(
+                        color: Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(
+                            color: ListmatePalette.border,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          onTap: () => _navigateToEditor(group),
+                          title: RichText(
+                            text: TextSpan(
+                              style: GoogleFonts.kanit(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87,
+                                fontSize: 16,
+                              ),
+                              children: [
+                                if (hasNoItems)
+                                  TextSpan(
+                                    text: '<ไม่มีสินค้า> ',
+                                    style: GoogleFonts.kanit(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 16,
+                                      color: Colors.red,
+                                    ),
+                                  ),
+                                TextSpan(text: groupName),
+                              ],
+                            ),
+                          ),
+                          subtitle: Text(
+                            'ประเภท: $groupType',
+                            style: GoogleFonts.kanit(
+                              fontSize: 13,
+                              color: ListmatePalette.primaryDark
+                                  .withValues(alpha: 0.72),
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: Icon(
+                                  Icons.edit,
+                                  color: ListmatePalette.primary,
+                                ),
+                                onPressed: () => _navigateToEditor(group),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () => _deleteGroup(
+                                  group['promo_group_id'],
+                                  groupName,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
     );
   }
 }
