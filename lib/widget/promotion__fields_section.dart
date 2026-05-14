@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class PromotionFieldsSection extends StatelessWidget {
   final int? promoId;
@@ -412,6 +413,34 @@ class PromotionFieldsSection extends StatelessWidget {
     );
   }
 
+  InputDecoration _fieldDecoration(String labelText) {
+    const double r = 10;
+    final OutlineInputBorder normal = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(r),
+      borderSide: const BorderSide(color: ListmatePalette.border, width: 1),
+    );
+    return InputDecoration(
+      labelText: labelText,
+      filled: true,
+      fillColor: ListmatePalette.surfaceSoft,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: normal,
+      enabledBorder: normal,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: const BorderSide(color: ListmatePalette.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade300),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+      ),
+    );
+  }
+
   Widget _numberField({
     required TextEditingController controller,
     required String label,
@@ -429,10 +458,7 @@ class PromotionFieldsSection extends StatelessWidget {
         }
         return null;
       },
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: _fieldDecoration(label),
     );
   }
 
@@ -443,10 +469,7 @@ class PromotionFieldsSection extends StatelessWidget {
   }) {
     return DropdownButtonFormField<String>(
       value: value,
-      decoration: const InputDecoration(
-        labelText: 'เลือก',
-        border: OutlineInputBorder(),
-      ),
+      decoration: _fieldDecoration('เลือก'),
       items: [
         'บาท',
         '%',
@@ -462,10 +485,7 @@ class PromotionFieldsSection extends StatelessWidget {
   }) {
     return DropdownButtonFormField<String>(
       value: value,
-      decoration: const InputDecoration(
-        labelText: 'เลือก',
-        border: OutlineInputBorder(),
-      ),
+      decoration: _fieldDecoration('เลือก'),
       items: [
         'ชิ้น',
         'บาท',
@@ -477,13 +497,13 @@ class PromotionFieldsSection extends StatelessWidget {
   Widget _suffixBox(String text) {
     return Container(
       alignment: Alignment.center,
-      padding: EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       width: 100,
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey),
-        borderRadius: BorderRadius.circular(4),
+        color: ListmatePalette.surfaceSoft,
+        border: Border.all(color: ListmatePalette.border),
+        borderRadius: BorderRadius.circular(10),
       ),
-
       child: Text(text, textAlign: TextAlign.center),
     );
   }

@@ -655,6 +655,36 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     super.dispose();
   }
 
+  InputDecoration _fieldDecoration({String? labelText, Widget? label, Widget? suffixIcon}) {
+    const double r = 10;
+    final OutlineInputBorder normal = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(r),
+      borderSide: const BorderSide(color: ListmatePalette.border, width: 1),
+    );
+    return InputDecoration(
+      labelText: labelText,
+      label: label,
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: ListmatePalette.surfaceSoft,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: normal,
+      enabledBorder: normal,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: const BorderSide(color: ListmatePalette.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade300),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(r),
+        borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+      ),
+    );
+  }
+
   void _showErrorDialog(BuildContext context, String title, String content) {
     showDialog(
       context: context,
@@ -1055,14 +1085,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           Expanded(
                             child: TextFormField(
                               controller: _barcodeController,
-                              decoration: const InputDecoration(
-                                labelText: 'บาร์โค้ด',
-                                border: OutlineInputBorder(),
-                                contentPadding: EdgeInsets.symmetric(
-                                  vertical: 16.0,
-                                  horizontal: 12.0,
-                                ),
-                              ),
+                              decoration: _fieldDecoration(labelText: 'บาร์โค้ด'),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1132,7 +1155,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _nameController,
-                        decoration: InputDecoration(
+                        decoration: _fieldDecoration(
                           label: RichText(
                             text: TextSpan(
                               text: 'ชื่อสินค้า',
@@ -1152,7 +1175,6 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               ],
                             ),
                           ),
-                          border: const OutlineInputBorder(),
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -1171,10 +1193,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
-                              decoration: const InputDecoration(
-                                labelText: 'ราคา',
-                                border: OutlineInputBorder(),
-                              ),
+                              decoration: _fieldDecoration(labelText: 'ราคา'),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1182,10 +1201,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             child: TextFormField(
                               controller: _quantityController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'จำนวน',
-                                border: OutlineInputBorder(),
-                              ),
+                              decoration: _fieldDecoration(labelText: 'จำนวน'),
                             ),
                           ),
                         ],
@@ -1455,7 +1471,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                     children: [
                       TextFormField(
                         controller: _nameController,
-                        decoration: InputDecoration(
+                        decoration: _fieldDecoration(
                           label: RichText(
                             text: TextSpan(
                               text: 'ชื่อสินค้า',
@@ -1475,7 +1491,6 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               ],
                             ),
                           ),
-                          border: const OutlineInputBorder(),
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -1494,10 +1509,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
-                              decoration: const InputDecoration(
-                                labelText: 'ราคา',
-                                border: OutlineInputBorder(),
-                              ),
+                              decoration: _fieldDecoration(labelText: 'ราคา'),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1505,10 +1517,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             child: TextFormField(
                               controller: _quantityController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'จำนวน',
-                                border: OutlineInputBorder(),
-                              ),
+                              decoration: _fieldDecoration(labelText: 'จำนวน'),
                             ),
                           ),
                         ],
@@ -1905,9 +1914,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   children: [
                     TextFormField(
                       controller: _groupNameController,
-                      decoration: InputDecoration(
+                      decoration: _fieldDecoration(
                         labelText: 'ชื่อโปรโมชัน',
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           onPressed: _handleGroupNameMicPressed,
                           icon: Icon(
@@ -1963,10 +1971,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         }
                         return null;
                       },
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                        labelText: 'ประเภทโปรโมชัน',
-                      ),
+                      decoration: _fieldDecoration(labelText: 'ประเภทโปรโมชัน'),
                     ),
                     if (_selectedPromoTypeId != null) ...[
                       const SizedBox(height: 16),
@@ -2067,10 +2072,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           }
                           return null;
                         },
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          labelText: 'โปรโมชัน',
-                        ),
+                        decoration: _fieldDecoration(labelText: 'โปรโมชัน'),
                       ),
                       if (_selectedCatalogPromoId != null) ...[
                         const SizedBox(height: 12),
@@ -2127,13 +2129,21 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       ? const Center(child: CircularProgressIndicator())
                       : _itemsInGroup.isEmpty
                       ? Center(
-                          child: Text(
-                            'ยังไม่มีสินค้าในโปรโมชันนี้\nกดปุ่ม + เพื่อเพิ่มสินค้า',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.kanit(
-                              fontSize: 16,
-                              color: Colors.grey[600],
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey[400]),
+                              const SizedBox(height: 12),
+                              Text(
+                                'ยังไม่มีสินค้าในโปรโมชันนี้',
+                                style: GoogleFonts.kanit(fontSize: 16, color: Colors.grey[600]),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'กดปุ่ม + เพื่อเพิ่มสินค้า',
+                                style: GoogleFonts.kanit(fontSize: 14, color: Colors.grey[400]),
+                              ),
+                            ],
                           ),
                         )
                       : ListView.builder(
