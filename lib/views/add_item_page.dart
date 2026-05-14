@@ -630,6 +630,7 @@ class _AddItemPageState extends State<AddItemPage> {
             Expanded(
               child: TextFormField(
                 controller: _barcodeController,
+                style: const TextStyle(color: ListmatePalette.primaryDark),
                 decoration: _productFieldDecoration(labelText: 'บาร์โค้ด'),
               ),
             ),
@@ -675,7 +676,7 @@ class _AddItemPageState extends State<AddItemPage> {
               ),
             ),
           ),
-          style: const TextStyle(color: Colors.black, fontSize: 16),
+          style: const TextStyle(color: ListmatePalette.primaryDark, fontSize: 16),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return '*กรุณากรอกชื่อสินค้า';
@@ -693,6 +694,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                style: const TextStyle(color: ListmatePalette.primaryDark),
                 decoration: _productFieldDecoration(labelText: 'ราคา'),
               ),
             ),
@@ -701,6 +703,7 @@ class _AddItemPageState extends State<AddItemPage> {
               child: TextFormField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
+                style: const TextStyle(color: ListmatePalette.primaryDark),
                 decoration: _productFieldDecoration(labelText: 'จำนวน'),
               ),
             ),

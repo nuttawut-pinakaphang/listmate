@@ -262,6 +262,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                 Expanded(
                   child: TextField(
                     controller: promoBarcodeController,
+                    style: const TextStyle(color: ListmatePalette.primaryDark),
                     decoration: _fieldDecoration(labelText: 'บาร์โค้ด'),
                   ),
                 ),
@@ -317,7 +318,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                     text: 'ชื่อสินค้า',
                     style: DefaultTextStyle.of(
                       context,
-                    ).style.copyWith(fontSize: 18, color: Colors.black54),
+                    ).style.copyWith(fontSize: 18, color: ListmatePalette.borderAccent),
                     children: const <TextSpan>[
                       TextSpan(
                         text: '*',
@@ -327,7 +328,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                   ),
                 ),
               ),
-              style: const TextStyle(color: Colors.black, fontSize: 16),
+              style: const TextStyle(color: ListmatePalette.primaryDark, fontSize: 16),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return '*กรุณากรอกชื่อสินค้า';
@@ -346,6 +347,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                       decimal: true,
                     ),
                     readOnly: !_isInputUnlocked,
+                    style: const TextStyle(color: ListmatePalette.primaryDark),
                     decoration: _fieldDecoration(labelText: 'ราคา', readOnly: !_isInputUnlocked),
                   ),
                 ),
@@ -355,6 +357,7 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
                     controller: promoQuantityController,
                     keyboardType: TextInputType.number,
                     readOnly: !_isInputUnlocked,
+                    style: const TextStyle(color: ListmatePalette.primaryDark),
                     decoration: _fieldDecoration(labelText: 'จำนวน', readOnly: !_isInputUnlocked),
                   ),
                 ),

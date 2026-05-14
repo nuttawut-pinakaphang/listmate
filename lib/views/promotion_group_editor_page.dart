@@ -1087,6 +1087,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           Expanded(
                             child: TextFormField(
                               controller: _barcodeController,
+                              style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'บาร์โค้ด'),
                             ),
                           ),
@@ -1157,6 +1158,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _nameController,
+                        style: const TextStyle(color: ListmatePalette.primaryDark),
                         decoration: _fieldDecoration(
                           label: RichText(
                             text: TextSpan(
@@ -1164,7 +1166,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               style: DefaultTextStyle.of(context).style
                                   .copyWith(
                                     fontSize: 18,
-                                    color: Colors.black54,
+                                    color: ListmatePalette.borderAccent,
                                   ),
                               children: const <TextSpan>[
                                 TextSpan(
@@ -1195,6 +1197,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
+                              style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'ราคา'),
                             ),
                           ),
@@ -1203,6 +1206,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             child: TextFormField(
                               controller: _quantityController,
                               keyboardType: TextInputType.number,
+                              style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'จำนวน'),
                             ),
                           ),
@@ -1473,6 +1477,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                     children: [
                       TextFormField(
                         controller: _nameController,
+                        style: const TextStyle(color: ListmatePalette.primaryDark),
                         decoration: _fieldDecoration(
                           label: RichText(
                             text: TextSpan(
@@ -1480,7 +1485,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               style: DefaultTextStyle.of(context).style
                                   .copyWith(
                                     fontSize: 18,
-                                    color: Colors.black54,
+                                    color: ListmatePalette.borderAccent,
                                   ),
                               children: const <TextSpan>[
                                 TextSpan(
@@ -1511,6 +1516,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
+                              style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'ราคา'),
                             ),
                           ),
@@ -1519,6 +1525,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             child: TextFormField(
                               controller: _quantityController,
                               keyboardType: TextInputType.number,
+                              style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'จำนวน'),
                             ),
                           ),
@@ -1866,6 +1873,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     return WillPopScope(
       onWillPop: _handleWillPop,
       child: Scaffold(
+        backgroundColor: Colors.white,
         appBar: AppBar(
           title: Text(
             widget.isEditing ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชันใหม่',
@@ -1916,6 +1924,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   children: [
                     TextFormField(
                       controller: _groupNameController,
+                      style: const TextStyle(color: ListmatePalette.primaryDark),
                       decoration: _fieldDecoration(
                         labelText: 'ชื่อโปรโมชัน',
                         suffixIcon: IconButton(
@@ -1944,6 +1953,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
                       value: _selectedPromoTypeId,
+                      style: const TextStyle(color: ListmatePalette.primaryDark),
+                      dropdownColor: ListmatePalette.surfaceSoft,
+                      iconEnabledColor: ListmatePalette.primaryDark,
+                      iconDisabledColor: Colors.grey,
                       hint: Text(
                         'เลือกประเภทโปรโมชัน',
                         style: GoogleFonts.kanit(color: Colors.grey[600]),
@@ -1955,7 +1968,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           value: id,
                           child: Text(
                             name,
-                            style: GoogleFonts.kanit(color: null),
+                            style: GoogleFonts.kanit(color: ListmatePalette.primaryDark),
                           ),
                         );
                       }).toList(),
@@ -1979,6 +1992,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
                         value: _selectedCatalogPromoId,
+                        style: const TextStyle(color: ListmatePalette.primaryDark),
+                        dropdownColor: ListmatePalette.surfaceSoft,
+                        iconEnabledColor: ListmatePalette.primaryDark,
+                        iconDisabledColor: Colors.grey,
                         hint: Text(
                           'เลือกโปรโมชัน',
                           style: GoogleFonts.kanit(color: Colors.grey[600]),
@@ -1992,7 +2009,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             value: id,
                             child: Text(
                               label,
-                              style: GoogleFonts.kanit(color: null),
+                              style: GoogleFonts.kanit(color: ListmatePalette.primaryDark),
                             ),
                           );
                         }).toList(),
@@ -2159,35 +2176,49 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                             final String price = (item['price'] ?? 0.0)
                                 .toStringAsFixed(2);
 
-                            return Card(
-                              elevation: 2,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                                vertical: 4.0,
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 5,
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.only(
-                                  left: 16.0,
-                                  right: 8.0,
+                              child: Material(
+                                color: Colors.white,
+                                elevation: 0,
+                                shadowColor: Colors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: const BorderSide(color: ListmatePalette.border),
                                 ),
-                                title: Text(
-                                  name,
-                                  style: GoogleFonts.kanit(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  'x$quantity ฿$price',
-                                  style: GoogleFonts.kanit(),
-                                ),
-                                trailing: PopupMenuButton<String>(
-                                  icon: const Icon(
-                                    Icons.more_vert,
-                                    color: Colors.blueGrey,
-                                  ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Stack(
+                                  children: [
+                                    ListTile(
+                                      contentPadding: const EdgeInsets.only(
+                                        left: 24,
+                                        right: 4,
+                                      ),
+                                      title: Text(
+                                        name,
+                                        style: GoogleFonts.kanit(
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.black87,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        'x$quantity ฿$price',
+                                        style: GoogleFonts.kanit(
+                                          fontSize: 13,
+                                          color: ListmatePalette.primaryDark.withValues(alpha: 0.72),
+                                        ),
+                                      ),
+                                      trailing: PopupMenuButton<String>(
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.more_vert,
+                                          size: 22,
+                                          color: ListmatePalette.primary,
+                                        ),
                                   tooltip: 'ตัวเลือก',
                                   onSelected: (value) {
                                     if (value == 'edit') {
@@ -2230,6 +2261,18 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                         style: GoogleFonts.kanit(
                                           color: Colors.red,
                                         ),
+                                      ),
+                                    ),
+                                  ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      left: 0,
+                                      top: 0,
+                                      bottom: 0,
+                                      child: Container(
+                                        width: 10,
+                                        color: ListmatePalette.primary,
                                       ),
                                     ),
                                   ],

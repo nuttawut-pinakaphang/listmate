@@ -471,12 +471,18 @@ class PromotionFieldsSection extends StatelessWidget {
     ValueChanged<String?>? onChanged,
   }) {
     return DropdownButtonFormField<String>(
-      value: value,
+      initialValue: value,
+      style: const TextStyle(color: ListmatePalette.primaryDark),
+      dropdownColor: ListmatePalette.surfaceSoft,
+      iconEnabledColor: ListmatePalette.primaryDark,
+      iconDisabledColor: Colors.grey,
       decoration: _fieldDecoration('เลือก'),
-      items: [
-        'บาท',
-        '%',
-      ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+      items: ['บาท', '%']
+          .map((e) => DropdownMenuItem(
+                value: e,
+                child: Text(e, style: const TextStyle(color: ListmatePalette.primaryDark)),
+              ))
+          .toList(),
       onChanged: onChanged,
     );
   }
@@ -487,12 +493,18 @@ class PromotionFieldsSection extends StatelessWidget {
     ValueChanged<String?>? onChanged,
   }) {
     return DropdownButtonFormField<String>(
-      value: value,
+      initialValue: value,
+      style: const TextStyle(color: ListmatePalette.primaryDark),
+      dropdownColor: ListmatePalette.surfaceSoft,
+      iconEnabledColor: ListmatePalette.primaryDark,
+      iconDisabledColor: Colors.grey,
       decoration: _fieldDecoration('เลือก'),
-      items: [
-        'ชิ้น',
-        'บาท',
-      ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+      items: ['ชิ้น', 'บาท']
+          .map((e) => DropdownMenuItem(
+                value: e,
+                child: Text(e, style: const TextStyle(color: ListmatePalette.primaryDark)),
+              ))
+          .toList(),
       onChanged: onChanged,
     );
   }
@@ -504,10 +516,10 @@ class PromotionFieldsSection extends StatelessWidget {
       width: 100,
       decoration: BoxDecoration(
         color: ListmatePalette.surfaceSoft,
-        border: Border.all(color: ListmatePalette.border),
+        border: Border.all(color: ListmatePalette.borderAccent),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(text, textAlign: TextAlign.center),
+      child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: ListmatePalette.primaryDark)),
     );
   }
 
