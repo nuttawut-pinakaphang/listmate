@@ -1164,8 +1164,10 @@ class _MainPageState extends State<MainPage>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
+                            Icon(Icons.add_shopping_cart_outlined, size: 64, color: Colors.grey[400]),
+                            const SizedBox(height: 12),
                             Text(
-                              'การเพิ่มสินค้าในรายการ',
+                              'ยังไม่มีสินค้าในรายการ',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.kanit(
                                 fontSize: 18,
@@ -1173,22 +1175,15 @@ class _MainPageState extends State<MainPage>
                                 color: Colors.grey[600],
                               ),
                             ),
+                            const SizedBox(height: 4),
                             Text(
-                              'กดปุ่ม [+] เลือกประเภทสินค้าที่ต้องการเพิ่ม',
+                              'กดปุ่ม + เพื่อเพิ่มสินค้า',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.kanit(
-                                fontSize: 16,
-                                color: Colors.grey[600],
+                                fontSize: 14,
+                                color: Colors.grey[400],
                               ),
                             ),
-                            /*Text(
-                            '2. กดปุ่มสแกนบาร์โค้ด',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.kanit(
-                              fontSize: 16,
-                              color: Colors.grey[600],
-                            ),
-                          ),*/
                           ],
                         ),
                       )
