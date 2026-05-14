@@ -4,8 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 class PromotionSummaryCard extends StatelessWidget {
   final int totalItemCount;
-  final double totalBeforeDiscount; //ทั้งหมดก่อนลด
-  final double totalDiscount; //ส่วนลดทั้งหมด
+  final double totalBeforeDiscount;
+  final double totalDiscount;
   final List<Map<String, dynamic>> promoItemDetails;
 
   const PromotionSummaryCard({
@@ -18,12 +18,16 @@ class PromotionSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasPromo = promoItemDetails.isNotEmpty;
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      decoration: BoxDecoration(
-        color: ListmatePalette.surfaceHighlight,
-        borderRadius: BorderRadius.circular(0),
-        border: Border.all(color: ListmatePalette.border),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: const BoxDecoration(
+        color: ListmatePalette.surfaceMuted,
+        border: Border(
+          top: BorderSide(color: ListmatePalette.border),
+          bottom: BorderSide(color: ListmatePalette.border),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,57 +36,129 @@ class PromotionSummaryCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'รวมสินค้า: $totalItemCount ชิ้น',
+                'รวมสินค้า $totalItemCount ชิ้น',
                 style: GoogleFonts.kanit(
                   fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: const Color(0xFF333333),
                 ),
               ),
               Text(
-                'ราคา: ${totalBeforeDiscount.toStringAsFixed(2)}',
+                'ราคา ${totalBeforeDiscount.toStringAsFixed(2)} บาท',
                 style: GoogleFonts.kanit(
                   fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: const Color(0xFF333333),
                 ),
               ),
             ],
           ),
-
-          const Divider(height: 24, thickness: 1),
-          Text(
-            'ส่วนลดโปรโมชัน :',
-            style: GoogleFonts.kanit(
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-              color: const Color.fromARGB(255, 0, 0, 0),
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...promoItemDetails.map((detail) {
-            final name = detail['name'] ?? 'N/A';
-            final discount = (detail['discount'] as num?)?.toDouble() ?? 0.0;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 4.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      '     $name',
-                      style: GoogleFonts.kanit(fontSize: 14),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Text(
-                    '-${discount.toStringAsFixed(2)}',
-                    style: GoogleFonts.kanit(fontSize: 14, color: Colors.red),
-                  ),
-                ],
+          if (hasPromo) ...[
+            const Divider(height: 24, thickness: 1, color: ListmatePalette.borderStrong),
+            Text(
+              'ส่วนลดโปรโมชัน',
+              style: GoogleFonts.kanit(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: ListmatePalette.accent,
               ),
-            );
-          }).toList(),
+            ),
+            const SizedBox(height: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 100),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: () {
+                    final Map<String, List<Map<String, dynamic>>> grouped = {};
+                    for (final detail in promoItemDetails) {
+                      final key = (detail['display_name'] as String?)?.trim() ?? '';
+                      grouped.putIfAbsent(key, () => []).add(detail);
+                    }
+                    return grouped.entries.map((entry) {
+                      final displayName = entry.key;
+                      final items = entry.value;
+                      final groupName = (items.first['promo_group_name'] as String?)?.trim() ?? '';
+                      final promoLabel = displayName.isNotEmpty && groupName.isNotEmpty
+                          ? '$displayName ($groupName)'
+                          : displayName.isNotEmpty ? displayName : groupName;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (promoLabel.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4, bottom: 2),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.discount_outlined,
+                                    size: 13,
+                                    color: ListmatePalette.accent,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    promoLabel,
+                                    style: GoogleFonts.kanit(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: ListmatePalette.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ...items.map((detail) {
+                            final name = detail['name'] ?? 'N/A';
+                            final discount = (detail['discount'] as num?)?.toDouble() ?? 0.0;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 2, left: 16),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Text(
+                                          '-',
+                                          style: GoogleFonts.kanit(
+                                            fontSize: 13,
+                                            color: const Color(0xFF555555),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(
+                                            name,
+                                            style: GoogleFonts.kanit(
+                                              fontSize: 13,
+                                              color: const Color(0xFF555555),
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    '-${discount.toStringAsFixed(2)}',
+                                    style: GoogleFonts.kanit(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFFE05A7A),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      );
+                    }).toList();
+                  }(),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
