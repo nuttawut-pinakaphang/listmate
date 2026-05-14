@@ -51,6 +51,11 @@ class HistoryRepository {
   Future<List<Discount>> getDiscountsForHistory(int historyId) =>
       _dbHelper.getDiscountsForHistory(historyId);
 
+  Future<void> updateHistoryTitle({
+    required int historyId,
+    required String newTitle,
+  }) => _dbHelper.updateHistoryTitle(historyId: historyId, newTitle: newTitle);
+
   Future<void> updateHistoryAndDiscounts({
     required int historyId,
     required double totalBefore,

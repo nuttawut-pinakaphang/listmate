@@ -4,7 +4,6 @@ import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/view_models/history_detail_view_model.dart';
 import 'package:listmate/views/add_item_page.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
-import 'package:listmate/models/discount_model.dart';
 import 'package:listmate/widget/product_summary.dart';
 import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
@@ -30,7 +29,6 @@ class HistoryDetailPage extends StatefulWidget {
 
 class _HistoryDetailPageState extends State<HistoryDetailPage> {
   final HistoryDetailViewModel _viewModel = HistoryDetailViewModel();
-  List<Discount> get _discounts => _viewModel.discounts;
   List<Map<String, dynamic>> get _items => _viewModel.items;
   bool get _isLoading => _viewModel.isLoading;
   double get _totalBeforeDiscount => _viewModel.totalBeforeDiscount;
@@ -446,11 +444,13 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: ExpansionTile(
+        child: Stack(
+          children: [
+        ExpansionTile(
           showTrailingIcon: false,
           backgroundColor: Colors.transparent,
           collapsedBackgroundColor: Colors.transparent,
-          tilePadding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+          tilePadding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
           childrenPadding: EdgeInsets.zero,
           title: IntrinsicHeight(
             child: Row(
@@ -460,6 +460,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                   alignment: Alignment.topLeft,
                   child: Checkbox(
                     value: isCheckedOut,
+                    side: BorderSide(color: ListmatePalette.primaryDark, width: 1.5),
                     activeColor: Colors.grey[400],
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity: VisualDensity.compact,
@@ -476,7 +477,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                       Text(
                         item['name']?.toString() ?? 'ไม่มีชื่อสินค้า',
                         style: GoogleFonts.kanit(
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.w600,
                           height: 1.25,
                           decoration: isCheckedOut
@@ -551,12 +552,12 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                         Text(
                           '${lineSubtotal.toStringAsFixed(2)} บาท',
                           style: GoogleFonts.kanit(
-                            fontSize: 20,
+                            fontSize: 18,
                             fontWeight: FontWeight.w700,
                             height: 1.2,
                             color: isCheckedOut
                                 ? Colors.grey[700]
-                                : ListmatePalette.primaryDark,
+                                : ListmatePalette.primary,
                             decoration: isCheckedOut
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -586,7 +587,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                   Center(
                     child: PopupMenuButton<String>(
                       padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.more_vert, size: 22),
+                      icon: const Icon(Icons.more_vert, size: 22, color: ListmatePalette.primary),
                       onSelected: (value) async {
                         if (value == 'edit') {
                           _editItem(item);
@@ -689,6 +690,19 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
               ),
           ],
         ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: Container(
+                width: 12,
+                color: isCheckedOut
+                    ? Colors.grey.shade400
+                    : ListmatePalette.primary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -774,7 +788,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
             ),
           ),
           Expanded(
-            child:
+            child: Stack(
+              children: [
                 _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _filteredItems.isEmpty
@@ -791,7 +806,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                     )
                     : ListView.builder(
                       padding: const EdgeInsets.only(
-                        bottom: 220,
+                        bottom: 80,
                         top: 10,
                         left: 8,
                         right: 8,
@@ -801,6 +816,106 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                         return _buildHistoryItemCard(_filteredItems[index]);
                       },
                     ),
+                Positioned(
+                  bottom: 16,
+                  right: 16,
+                  child: Row(
+                    children: [
+                      FloatingActionButton(
+                        heroTag: 'quick_scan_minus_history',
+                        onPressed: _openQuickScanSubtractPage,
+                        backgroundColor: ListmatePalette.primaryDark,
+                        foregroundColor: Colors.white,
+                        mini: true,
+                        child: Image.asset(
+                          'assets/images/scan_minus.png',
+                          width: 24,
+                          height: 24,
+                        ),
+                      ),
+                      FloatingActionButton(
+                        heroTag: 'quick_scan_add_history',
+                        onPressed: _openQuickScanAddPage,
+                        backgroundColor: ListmatePalette.primaryDark,
+                        foregroundColor: Colors.white,
+                        mini: true,
+                        child: Image.asset(
+                          'assets/images/scan_add.png',
+                          width: 24,
+                          height: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SpeedDial(
+                        heroTag: 'history_speed_dial',
+                        icon: Icons.add,
+                        activeIcon: Icons.close,
+                        backgroundColor: ListmatePalette.primary,
+                        foregroundColor: Colors.white,
+                        activeBackgroundColor: Colors.white,
+                        activeForegroundColor: ListmatePalette.primary,
+                        buttonSize: const Size(56.0, 56.0),
+                        overlayColor: Colors.black,
+                        overlayOpacity: 0.4,
+                        spacing: 8,
+                        children: [
+                          SpeedDialChild(
+                            child: const Icon(Icons.add),
+                            label: 'เพิ่มสินค้าใหม่',
+                            labelStyle: GoogleFonts.kanit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: ListmatePalette.primary,
+                            ),
+                            labelBackgroundColor: Colors.white,
+                            backgroundColor: ListmatePalette.primary,
+                            foregroundColor: Colors.white,
+                            onTap: () async {
+                              final result = await showModalBottomSheet<bool>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (context) => AddItemPage(
+                                  titleText: widget.titleText,
+                                  titleId: widget.titleId,
+                                  historyId: widget.historyId,
+                                ),
+                              );
+                              if (result == true) _refreshItems();
+                            },
+                          ),
+                          SpeedDialChild(
+                            child: const Icon(Icons.discount),
+                            label: 'โปรโมชัน',
+                            labelStyle: GoogleFonts.kanit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: ListmatePalette.primary,
+                            ),
+                            labelBackgroundColor: Colors.white,
+                            backgroundColor: ListmatePalette.primary,
+                            foregroundColor: Colors.white,
+                            onTap: () async {
+                              final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => PromotionListPage(
+                                    listId: widget.titleId!,
+                                    listName: widget.titleText,
+                                    historyId: widget.historyId,
+                                  ),
+                                ),
+                              );
+                              if (result == true) _refreshItems();
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -811,10 +926,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
             totalItemCount: totalItemCount,
             totalBeforeDiscount: _totalBeforeDiscount,
             totalDiscount: _totalDiscount,
-            promoItemDetails:
-                _discounts.map((d) {
-                  return {'name': d.description, 'discount': d.amount};
-                }).toList(),
+            promoItemDetails: _viewModel.promoItemDetails,
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
@@ -851,102 +963,6 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-      floatingActionButton: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          FloatingActionButton(
-            heroTag: 'quick_scan_minus_history',
-            onPressed: _openQuickScanSubtractPage,
-            backgroundColor: const Color(0xFF2A1EAA),
-            mini: true,
-            child: Image.asset(
-              'assets/images/scan_minus.png',
-              width: 24,
-              height: 24,
-            ),
-          ),
-          const SizedBox(width: 8),
-          FloatingActionButton(
-            heroTag: 'quick_scan_add_history',
-            onPressed: _openQuickScanAddPage,
-            backgroundColor: const Color(0xFF2A1EAA),
-            mini: true,
-            child: Image.asset(
-              'assets/images/scan_add.png',
-              width: 24,
-              height: 24,
-            ),
-          ),
-          const SizedBox(width: 8),
-
-          SpeedDial(
-            heroTag: 'history_speed_dial',
-            icon: Icons.add,
-            activeIcon: Icons.close,
-            backgroundColor: ListmatePalette.primary,
-            foregroundColor: Colors.white,
-            activeBackgroundColor: Colors.grey,
-            buttonSize: const Size(56.0, 56.0),
-            overlayColor: Colors.black,
-            overlayOpacity: 0.4,
-            spacing: 8,
-            children: [
-              SpeedDialChild(
-                child: const Icon(Icons.add),
-                label: 'เพิ่มสินค้าใหม่',
-                labelStyle: GoogleFonts.kanit(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: ListmatePalette.primary,
-                ),
-                labelBackgroundColor: Colors.white,
-                backgroundColor: ListmatePalette.primary,
-                foregroundColor: Colors.white,
-                onTap: () async {
-                  final result = await showModalBottomSheet<bool>(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder:
-                        (context) => AddItemPage(
-                          titleText: widget.titleText,
-                          titleId: widget.titleId,
-                          historyId: widget.historyId,
-                        ),
-                  );
-                  if (result == true) _refreshItems();
-                },
-              ),
-              SpeedDialChild(
-                child: const Icon(Icons.discount),
-                label: 'โปรโมชัน',
-                labelStyle: GoogleFonts.kanit(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: ListmatePalette.primary,
-                ),
-                labelBackgroundColor: Colors.white,
-                backgroundColor: ListmatePalette.primary,
-                foregroundColor: Colors.white,
-                onTap: () async {
-                  final result = await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder:
-                          (context) => PromotionListPage(
-                            listId: widget.titleId!,
-                            listName: widget.titleText,
-                            historyId: widget.historyId,
-                          ),
-                    ),
-                  );
-                  if (result == true) _refreshItems();
-                },
-              ),
-            ],
           ),
         ],
       ),

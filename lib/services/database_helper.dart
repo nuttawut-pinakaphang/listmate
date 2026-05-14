@@ -1659,15 +1659,32 @@ class DBHelper {
 
   Future<List<Map<String, dynamic>>> getAllHistoryRecords() async {
     final db = await database;
-    return await db.query(
-      'History',
-      orderBy: 'is_pending DESC, datetime DESC',
-    );
+    return await db.rawQuery('''
+      SELECT h.*,
+        COALESCE(SUM(i.quantity), 0) AS item_count
+      FROM History h
+      LEFT JOIN Items i ON i.history_id = h.history_id
+      GROUP BY h.history_id
+      ORDER BY h.is_pending DESC, h.datetime DESC
+    ''');
   }
 
   Future<void> deleteHistory(int historyId) async {
     final db = await database;
     await db.delete('History', where: 'history_id = ?', whereArgs: [historyId]);
+  }
+
+  Future<void> updateHistoryTitle({
+    required int historyId,
+    required String newTitle,
+  }) async {
+    final db = await database;
+    await db.update(
+      'History',
+      {'title': newTitle},
+      where: 'history_id = ?',
+      whereArgs: [historyId],
+    );
   }
 
   Future<void> updateHistoryRecord({

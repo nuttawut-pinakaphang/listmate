@@ -47,6 +47,52 @@ class _HistoryPageState extends State<HistoryPage> {
     await _viewModel.loadHistory();
   }
 
+  void _editHistoryTitle(int historyId, String currentTitle) async {
+    final controller = TextEditingController(text: currentTitle);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ListmatePalette.dialogSurface,
+        title: Center(
+          child: Text(
+            'แก้ไขชื่อรายการ',
+            style: GoogleFonts.kanit(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          cursorColor: ListmatePalette.primary,
+          style: GoogleFonts.kanit(fontSize: 16),
+          decoration: InputDecoration(
+            hintText: 'ชื่อรายการ',
+            hintStyle: GoogleFonts.kanit(color: Colors.grey),
+            focusedBorder: UnderlineInputBorder(
+              borderSide: BorderSide(color: ListmatePalette.primary, width: 2),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 16)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ListmatePalette.primary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            ),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text('บันทึก', style: GoogleFonts.kanit(fontSize: 16, color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (result != null && result.isNotEmpty && result != currentTitle && mounted) {
+      await _viewModel.updateHistoryTitle(historyId: historyId, newTitle: result);
+    }
+  }
+
   void _deleteHistory(int historyId, String title) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -306,6 +352,12 @@ class _HistoryPageState extends State<HistoryPage> {
                               'en_US',
                             ).format(netTotal);
 
+                            final isPending = (item['is_pending'] ?? 0) == 1;
+                            final itemCount = (item['item_count'] as num?)?.toInt() ?? 0;
+                            final stripeColor = isPending
+                                ? ListmatePalette.accent
+                                : ListmatePalette.primary;
+
                             return Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -322,114 +374,154 @@ class _HistoryPageState extends State<HistoryPage> {
                                   ),
                                 ),
                                 clipBehavior: Clip.antiAlias,
-                                child: InkWell(
-                                  onTap: () => _navigateToDetail(item),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        //ชื่อรายการและวันที่
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                child: Stack(
+                                  children: [
+                                    InkWell(
+                                      onTap: () => _navigateToDetail(item),
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(24, 12, 4, 12),
+                                        child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      item['title'] ??
-                                                          'ไม่มีชื่อรายการ',
-                                                      style: GoogleFonts.kanit(
-                                                        fontSize: 16,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: Colors.black87,
+                                                  Row(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          item['title'] ?? 'ไม่มีชื่อรายการ',
+                                                          style: GoogleFonts.kanit(
+                                                            fontSize: 16,
+                                                            fontWeight: FontWeight.w600,
+                                                            color: Colors.black87,
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
                                                       ),
-                                                      maxLines: 2,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                  if ((item['is_pending'] ??
-                                                          0) ==
-                                                      1) ...[
-                                                    const SizedBox(width: 8),
-                                                    Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
+                                                      if (isPending) ...[
+                                                        const SizedBox(width: 8),
+                                                        Container(
+                                                          padding: const EdgeInsets.symmetric(
                                                             horizontal: 8,
                                                             vertical: 2,
                                                           ),
-                                                      decoration: BoxDecoration(
-                                                        color: ListmatePalette
-                                                            .surfaceHighlight,
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              8,
+                                                          decoration: BoxDecoration(
+                                                            color: ListmatePalette.surfaceHighlight,
+                                                            borderRadius: BorderRadius.circular(8),
+                                                          ),
+                                                          child: Text(
+                                                            'รายการปัจจุบัน',
+                                                            style: GoogleFonts.kanit(
+                                                              fontSize: 11,
+                                                              fontWeight: FontWeight.w600,
+                                                              color: ListmatePalette.accent,
                                                             ),
-                                                      ),
-                                                      child: Text(
-                                                        'กำลังซื้อ',
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    children: [
+                                                      Text(
+                                                        thaiDate,
                                                         style: GoogleFonts.kanit(
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          color: ListmatePalette
-                                                              .accent,
+                                                          fontSize: 13,
+                                                          color: ListmatePalette.primaryDark
+                                                              .withValues(alpha: 0.72),
                                                         ),
                                                       ),
-                                                    ),
-                                                  ],
+                                                      const SizedBox(width: 10),
+                                                      Icon(
+                                                        Icons.shopping_cart_outlined,
+                                                        size: 13,
+                                                        color: ListmatePalette.primaryDark
+                                                            .withValues(alpha: 0.55),
+                                                      ),
+                                                      const SizedBox(width: 3),
+                                                      Text(
+                                                        '$itemCount ชิ้น',
+                                                        style: GoogleFonts.kanit(
+                                                          fontSize: 13,
+                                                          color: ListmatePalette.primaryDark
+                                                              .withValues(alpha: 0.55),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ],
                                               ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                thaiDate,
-                                                style: GoogleFonts.kanit(
-                                                  fontSize: 13,
-                                                  color: ListmatePalette
-                                                      .primaryDark
-                                                      .withValues(alpha: 0.72),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              '฿$formattedTotal',
+                                              style: GoogleFonts.kanit(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                                color: ListmatePalette.primaryDark,
+                                              ),
+                                            ),
+                                            PopupMenuButton<String>(
+                                              padding: EdgeInsets.zero,
+                                              icon: const Icon(
+                                                Icons.more_vert,
+                                                color: ListmatePalette.primary,
+                                              ),
+                                              onSelected: (value) {
+                                                if (value == 'edit') {
+                                                  _editHistoryTitle(
+                                                    item['history_id'],
+                                                    item['title'] ?? '',
+                                                  );
+                                                } else if (value == 'delete') {
+                                                  _deleteHistory(
+                                                    item['history_id'],
+                                                    item['title'],
+                                                  );
+                                                }
+                                              },
+                                              itemBuilder: (context) => [
+                                                PopupMenuItem(
+                                                  value: 'edit',
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(Icons.edit_outlined, size: 18),
+                                                      const SizedBox(width: 8),
+                                                      Text('แก้ไขชื่อรายการ', style: GoogleFonts.kanit()),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                            ],
-                                          ),
+                                                PopupMenuItem(
+                                                  value: 'delete',
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                                      const SizedBox(width: 8),
+                                                      Text('ลบ', style: GoogleFonts.kanit(color: Colors.red)),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          '฿$formattedTotal',
-                                          style: GoogleFonts.kanit(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: ListmatePalette.primaryDark,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-
-                                        GestureDetector(
-                                          //ลบประวัติ
-                                          onTap:
-                                              () => _deleteHistory(
-                                                item['history_id'],
-                                                item['title'],
-                                              ),
-                                          child: const Icon(
-                                            Icons.delete,
-                                            color: Colors.red,
-                                            size: 26,
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                    Positioned(
+                                      left: 0,
+                                      top: 0,
+                                      bottom: 0,
+                                      child: Container(
+                                        width: 10,
+                                        color: stripeColor,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             );

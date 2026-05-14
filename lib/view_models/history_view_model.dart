@@ -49,6 +49,17 @@ class HistoryViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateHistoryTitle({
+    required int historyId,
+    required String newTitle,
+  }) async {
+    await _historyRepository.updateHistoryTitle(
+      historyId: historyId,
+      newTitle: newTitle,
+    );
+    await loadHistory();
+  }
+
   Future<void> deleteHistory(int historyId) async {
     final row = await _historyRepository.getHistoryById(historyId);
     if (row != null && _intFromDb(row['is_pending']) == 1) {

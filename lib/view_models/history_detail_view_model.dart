@@ -22,6 +22,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> items = [];
   List<Map<String, dynamic>> filteredItems = [];
   List<Map<String, dynamic>> promotionGroups = [];
+  List<Map<String, dynamic>> promoItemDetails = [];
   bool isLoading = true;
   double totalBeforeDiscount = 0.0;
   double totalDiscount = 0.0;
@@ -63,13 +64,13 @@ class HistoryDetailViewModel extends ChangeNotifier {
     final result = calculateTotals(items, promotionGroups);
     final newTotalBefore = result['total'] as double;
     final newTotalDiscount = result['discount'] as double;
-    final newPromoDetails =
-        (result['promoDetails'] as List)
-            .map((d) => {'name': d['name'], 'discount': d['discount']})
-            .toList();
+    final rawPromoDetails = result['promoDetails'] as List;
+    final newPromoItemDetails = rawPromoDetails
+        .map((d) => Map<String, dynamic>.from(d as Map))
+        .toList();
 
     final newDiscounts =
-        newPromoDetails.map((d) {
+        newPromoItemDetails.map((d) {
           return Discount(
             description: d['name'] ?? 'ส่วนลดโปรโมชัน',
             amount: (d['discount'] as num).toDouble(),
@@ -79,6 +80,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
     totalBeforeDiscount = newTotalBefore;
     totalDiscount = newTotalDiscount;
     discounts = newDiscounts;
+    promoItemDetails = newPromoItemDetails;
     notifyListeners();
   }
 
