@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:listmate/models/place.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:listmate/theme/listmate_palette.dart';
 
 class PlaceSelectionDialog extends StatelessWidget {
   final List<Place> places;
@@ -33,7 +34,7 @@ class PlaceSelectionDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: const BoxDecoration(
-              color: Color.fromARGB(255, 109, 86, 166),
+              color: ListmatePalette.primary,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(16.0),
                 topRight: Radius.circular(16.0),

@@ -2356,7 +2356,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       onTap: _handlePickExistingItemsTap,
                     ),
                     SpeedDialChild(
-                      child: const Icon(Icons.qr_code_scanner),
+                      child: Image.asset(
+                          'assets/images/barcode.png',
+                          width: 24,
+                          height: 24,
+                        ),
                       backgroundColor: ListmatePalette.primary,
                       foregroundColor: Colors.white,
                       label: 'สแกนสินค้าที่มีอยู่',
