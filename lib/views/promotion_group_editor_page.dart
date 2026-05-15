@@ -1066,13 +1066,22 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),
               ),
-              title: Center(
+              titlePadding: EdgeInsets.zero,
+              title: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                decoration: const BoxDecoration(
+                  color: ListmatePalette.primary,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+                ),
                 child: Text(
                   isEditingItem ? 'แก้ไขข้อมูลสินค้า' : 'ข้อมูลสินค้า',
                   style: GoogleFonts.kanit(
                     fontWeight: FontWeight.bold,
                     fontSize: 20,
+                    color: Colors.white,
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
               content: SingleChildScrollView(
@@ -1140,7 +1149,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                               },
                               style: ElevatedButton.styleFrom(
                                 padding: EdgeInsets.zero,
-                                backgroundColor: const Color(0xFF65558F),
+                                backgroundColor: ListmatePalette.primary,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -1163,11 +1172,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           label: RichText(
                             text: TextSpan(
                               text: 'ชื่อสินค้า',
-                              style: DefaultTextStyle.of(context).style
-                                  .copyWith(
-                                    fontSize: 18,
-                                    color: ListmatePalette.borderAccent,
-                                  ),
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey[500],
+                                fontWeight: FontWeight.normal,
+                                decoration: TextDecoration.none,
+                              ),
                               children: const <TextSpan>[
                                 TextSpan(
                                   text: '*',
@@ -1296,34 +1306,50 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   ),
                 ),
               ),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               actions: <Widget>[
-                TextButton(
-                  child: Text(
-                    'ยกเลิก',
-                    style: GoogleFonts.kanit(
-                      color: Colors.red,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: ListmatePalette.primary,
+                          side: const BorderSide(color: ListmatePalette.primary, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () => Navigator.of(dialogContext).pop(null),
+                        child: Text(
+                          'ยกเลิก',
+                          style: GoogleFonts.kanit(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  onPressed: () => Navigator.of(dialogContext).pop(null),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                  child: Text(
-                    'บันทึก',
-                    style: GoogleFonts.kanit(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  onPressed: () async {
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ListmatePalette.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        child: Text(
+                          'บันทึก',
+                          style: GoogleFonts.kanit(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        onPressed: () async {
                     if (_dialogFormKey.currentState!.validate()) {
                       final newItemName = _nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
@@ -1373,6 +1399,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       Navigator.of(dialogContext).pop(itemData);
                     }
                   },
+                ),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -1482,11 +1511,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                           label: RichText(
                             text: TextSpan(
                               text: 'ชื่อสินค้า',
-                              style: DefaultTextStyle.of(context).style
-                                  .copyWith(
-                                    fontSize: 18,
-                                    color: ListmatePalette.borderAccent,
-                                  ),
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey[500],
+                                fontWeight: FontWeight.normal,
+                                decoration: TextDecoration.none,
+                              ),
                               children: const <TextSpan>[
                                 TextSpan(
                                   text: '*',
