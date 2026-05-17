@@ -8,7 +8,6 @@ import 'package:listmate/widget/product_summary.dart';
 import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
-import 'package:listmate/views/promotion_group_editor_page.dart';
 import 'package:listmate/theme/listmate_palette.dart';
 
 class HistoryDetailPage extends StatefulWidget {
@@ -114,135 +113,34 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
         titleId: widget.titleId,
       );
       if (mounted) setState(() {});
+      await _autoSave();
     }
   }
 
   Future<void> _editItem(Map<String, dynamic> item) async {
-    final bool isPromo = (item['promotion'] as int?) == 1;
-    dynamic result;
-
-    if (isPromo) {
-      final String? groupId = item['promo_group_id'];
-      final String? groupName = item['promo_group_name'];
-      final String? groupType = item['promo_type'];
-      final int? itemIdToEdit = item['item_id'];
-
-      if (widget.titleId == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'เกิดข้อผิดพลาด: ไม่พบ ID ของรายการ (titleId is null)',
-            ),
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder:
+          (context) => AddItemPage(
+            titleText: widget.titleText,
+            titleId: widget.titleId,
+            editItem: item,
+            isEditing: true,
+            historyId: widget.historyId,
           ),
-        );
-        return;
-      }
-      if (groupId == null || itemIdToEdit == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('เกิดข้อผิดพลาด: ไม่พบรหัสกลุ่มหรือรหัสสินค้า'),
-          ),
-        );
-        return;
-      }
-
-      result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder:
-              (context) => PromotionGroupEditorPage(
-                listId: widget.titleId!,
-                listName: widget.titleText,
-                isEditing: true,
-                editGroupId: groupId,
-                editGroupName: groupName,
-                editGroupType: groupType,
-                itemIdToAutoEdit: itemIdToEdit,
-                historyId: widget.historyId,
-              ),
-        ),
-      );
-    } else {
-      result = await showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder:
-            (context) => AddItemPage(
-              titleText: widget.titleText,
-              titleId: widget.titleId,
-              editItem: item,
-              isEditing: true,
-              historyId: widget.historyId,
-            ),
-      );
-    }
+    );
 
     if (result == true && mounted) {
-      _refreshItems();
+      await _refreshItems();
+      await _autoSave();
     }
   }
 
-  Future<void> _confirmAndSaveChanges() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Center(
-              child: Text(
-                'ยืนยันการแก้ไข',
-                style: GoogleFonts.kanit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            content: Text(
-              'คุณต้องการบันทึกการเปลี่ยนแปลงในประวัติรายการสินค้าใช่หรือไม่?',
-              style: GoogleFonts.kanit(fontSize: 16),
-            ),
-            actions: [
-              TextButton(
-                child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-                child: Text(
-                  'บันทึก',
-                  style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-    );
-
-    if (confirmed == true) {
-      _recalculateAndSaveAll();
-    }
-  }
-
-  Future<void> _recalculateAndSaveAll() async {
-    await _viewModel.recalculateAndSave(
-      historyId: widget.historyId,
-    );
-
-    if (mounted) {
-      Navigator.pop(context, true);
-    }
-  }
-
-  void _recalculateTotalsAndDiscounts() {
-    setState(() {
-      _viewModel.recalculateTotals();
-    });
+  Future<void> _autoSave() async {
+    if (!mounted) return;
+    await _viewModel.recalculateAndSave(historyId: widget.historyId);
   }
 
   Future<void> _openQuickScanAddPage() async {
@@ -266,7 +164,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       ),
     );
     if (mounted) {
-      _refreshItems();
+      await _refreshItems();
+      await _autoSave();
     }
   }
 
@@ -291,7 +190,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       ),
     );
     if (mounted) {
-      _refreshItems();
+      await _refreshItems();
+      await _autoSave();
     }
   }
 
@@ -328,8 +228,14 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     if (next > _maxItemQuantity) return;
 
     try {
-      await _viewModel.updateItemQuantity(itemId: itemId, newQuantity: next);
+      await _viewModel.updateItemQuantity(
+        itemId: itemId,
+        newQuantity: next,
+        historyId: widget.historyId,
+        titleId: widget.titleId,
+      );
       if (mounted) setState(() {});
+      await _autoSave();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -348,12 +254,11 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     required int quantity,
     required bool enabled,
   }) {
-    final theme = Theme.of(context);
     final qty = quantity;
     return Container(
       decoration: BoxDecoration(
         color: enabled ? ListmatePalette.surfaceMuted : Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(
           color: enabled
               ? ListmatePalette.borderStrong
@@ -365,11 +270,11 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
         children: [
           IconButton(
             tooltip: 'ลดจำนวน',
-            icon: const Icon(Icons.remove, size: 15),
+            icon: const Icon(Icons.remove, size: 13),
             color: ListmatePalette.primary,
             padding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+            constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
             onPressed: !enabled || qty <= 1
                 ? null
                 : () => _adjustItemQuantity(
@@ -395,7 +300,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
           IconButton(
             tooltip: 'เพิ่มจำนวน',
             icon: const Icon(Icons.add, size: 15),
-            color: theme.colorScheme.primary,
+            color: ListmatePalette.primary,
             padding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
@@ -714,7 +619,12 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       return sum + quantity;
     });
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(true);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(widget.titleText, style: GoogleFonts.kanit()),
         backgroundColor: ListmatePalette.primary,
@@ -881,7 +791,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                                   historyId: widget.historyId,
                                 ),
                               );
-                              if (result == true) _refreshItems();
+                              if (result == true) {
+                                await _refreshItems();
+                                await _autoSave();
+                              }
                             },
                           ),
                           SpeedDialChild(
@@ -906,7 +819,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                                   ),
                                 ),
                               );
-                              if (result == true) _refreshItems();
+                              if (result == true) {
+                                await _refreshItems();
+                                await _autoSave();
+                              }
                             },
                           ),
                         ],
@@ -929,6 +845,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
             promoItemDetails: _viewModel.promoItemDetails,
           ),
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
             color: ListmatePalette.primary,
             child: Row(
@@ -942,29 +859,15 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.save, color: Colors.white),
-                  label: Text(
-                    "บันทึก",
-                    style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    disabledBackgroundColor: Colors.grey.shade400,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-                  onPressed: _items.isEmpty ? null : _confirmAndSaveChanges,
+                const SizedBox(
+                  height: 48,
+                  width: 0,
                 ),
               ],
             ),
           ),
         ],
+      ),
       ),
     );
   }

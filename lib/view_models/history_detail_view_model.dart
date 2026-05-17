@@ -106,15 +106,11 @@ class HistoryDetailViewModel extends ChangeNotifier {
   Future<void> updateItemQuantity({
     required int itemId,
     required int newQuantity,
+    required int historyId,
+    required int? titleId,
   }) async {
     await _itemRepository.updateItemQuantity(itemId, newQuantity);
-    final idx = items.indexWhere((m) => m['item_id'] == itemId);
-    if (idx >= 0) {
-      items[idx] = Map<String, dynamic>.from(items[idx])
-        ..['quantity'] = newQuantity;
-    }
-    applySearch(searchQuery);
-    recalculateTotals();
+    await refresh(historyId: historyId, titleId: titleId);
   }
 
   Future<void> recalculateAndSave({

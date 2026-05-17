@@ -36,7 +36,7 @@ class _UserGuideState extends State<UserGuide> {
                       : Icons.add_circle_outline,
                 ),
                 onPressed: onTap,
-                color: Colors.black54,
+                color: ListmatePalette.primary,
               ),
               const SizedBox(width: 4),
               GestureDetector(
@@ -47,13 +47,13 @@ class _UserGuideState extends State<UserGuide> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFB39DDB),
+                    color: ListmatePalette.primary,
                     borderRadius: BorderRadius.circular(30),
                   ),
                   child: Text(
                     title,
                     style: GoogleFonts.kanit(
-                      color: Colors.black87,
+                      color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
@@ -112,7 +112,7 @@ class _UserGuideState extends State<UserGuide> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFEF7FF),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
           'คู่มือการใช้งาน',
