@@ -481,29 +481,6 @@ class DBHelper {
     };
   }
 
-  Future<int> _getPromoTypeIdByName(DatabaseExecutor ex, String name) async {
-    final rows = await ex.query(
-      'Promotion_Types',
-      columns: ['promo_type_id'],
-      where: 'promo_type_name = ?',
-      whereArgs: [name],
-      limit: 1,
-    );
-    if (rows.isNotEmpty) return rows.first['promo_type_id'] as int;
-    throw StateError('Unknown promotion type: $name');
-  }
-
-  String _promotionDescriptionForSave(String type, String? catalogPromoLabel) {
-    final label = catalogPromoLabel?.trim();
-    if (label == null || label.isEmpty) return type;
-    return '$type | $label';
-  }
-
-  String _promotionNameForSave(String fallbackName, String? catalogPromoLabel) {
-    final label = catalogPromoLabel?.trim();
-    if (label == null || label.isEmpty) return fallbackName;
-    return label;
-  }
 
   static const String _sqlItemsHydratedFrom = '''
     FROM Items i
@@ -876,13 +853,6 @@ class DBHelper {
         );
       }
 
-      final prow = await txn.query(
-        'Promotions',
-        columns: ['promo_id'],
-        where: 'promotion_id = ?',
-        whereArgs: [promotionId],
-        limit: 1,
-      );
       await txn.delete(
         'Promotions',
         where: 'promotion_id = ?',
@@ -977,7 +947,7 @@ class DBHelper {
             where: 'item_id = ?',
             whereArgs: [itemId],
           );
-          mappedItemId = itemId!;
+          mappedItemId = itemId;
         } else {
           ins['title_id'] = titleId;
           ins['history_id'] = historyId;
@@ -1000,13 +970,6 @@ class DBHelper {
         },
         where: 'promotion_id = ?',
         whereArgs: [promotionId],
-      );
-      final prow = await txn.query(
-        'Promotions',
-        columns: ['promo_id'],
-        where: 'promotion_id = ?',
-        whereArgs: [promotionId],
-        limit: 1,
       );
     });
   }

@@ -9,12 +9,10 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:listmate/services/google_places_service.dart';
 import 'package:listmate/models/place.dart';
-import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/view_models/main_view_model.dart';
 import 'package:listmate/config/app_config.dart';
 import 'package:listmate/widget/duplicate_title_handler.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:listmate/views/quick_scan_add_page.dart';
 import 'package:listmate/views/quick_scan_subtract_page.dart';
 import 'package:listmate/views/promotion_list_page.dart';
@@ -48,7 +46,6 @@ class _MainPageState extends State<MainPage>
   List<Map<String, dynamic>> _promotions = [];
   double _total = 0.0;
   bool _isLoading = false;
-  final BarcodeService _barcodeService = BarcodeService();
 
   double _totalBefore = 0;
   double _totalDiscount = 0;
@@ -216,20 +213,6 @@ class _MainPageState extends State<MainPage>
     }
   }
 
-  Future<void> _onScanBarcodePressed() async {
-    final listName = _listNameController.text.trim();
-    await _ensureListExists();
-    final bool listWasModified = await _barcodeService.scanAndProcessBarcode(
-      context,
-      listName,
-      titleId: _currentListId!,
-    );
-
-    if (listWasModified && mounted) {
-      _refreshItems();
-    }
-  }
-
   Future<void> _openQuickScanAddPage(String listName) async {
     await _ensureListExists();
     if (_currentListId == null) {
@@ -389,7 +372,6 @@ class _MainPageState extends State<MainPage>
     required TextEditingController quantityController,
     required bool enabled,
   }) {
-    final theme = Theme.of(context);
     final qty = int.tryParse(quantityController.text) ?? 0;
     return Container(
       decoration: BoxDecoration(

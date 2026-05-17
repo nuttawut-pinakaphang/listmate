@@ -571,22 +571,6 @@ class PromotionEditorViewModel extends ChangeNotifier {
     return value != null && value > 0;
   }
 
-  bool _isValidTypedDiscountCondition(
-    String? raw, {
-    required String requiredUnit,
-    double? maxValue,
-  }) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 2) return false;
-    final value = double.tryParse(parts[0].trim());
-    final unit = parts[1].trim().toLowerCase();
-    if (value == null || value <= 0) return false;
-    if (maxValue != null && value > maxValue) return false;
-    return unit == requiredUnit;
-  }
-
   bool _isValidThresholdDiscountCondition(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
@@ -631,23 +615,6 @@ class PromotionEditorViewModel extends ChangeNotifier {
     return true;
   }
 
-  bool _isValidPriceWhenThresholdMetCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 4) return false;
-    final targetPrice = double.tryParse(parts[0].trim());
-    final priceUnit = parts[1].trim().toLowerCase();
-    final thresholdValue = double.tryParse(parts[2].trim());
-    final thresholdUnit = parts[3].trim().toLowerCase();
-
-    if (targetPrice == null || targetPrice <= 0) return false;
-    if (thresholdValue == null || thresholdValue <= 0) return false;
-    if (priceUnit != 'bath') return false;
-    if (thresholdUnit != 'unit') return false;
-    return true;
-  }
-
   bool _isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
     String? raw, {
     required String requiredThresholdUnit,
@@ -665,40 +632,6 @@ class PromotionEditorViewModel extends ChangeNotifier {
     if (thresholdValue == null || thresholdValue <= 0) return false;
     if (priceUnit != 'bath') return false;
     if (thresholdUnit != requiredThresholdUnit) return false;
-    return true;
-  }
-
-  bool _isValidPairSpecialPriceCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 4) return false;
-    final targetPrice = double.tryParse(parts[0].trim());
-    final priceUnit = parts[1].trim().toLowerCase();
-    final thresholdValue = double.tryParse(parts[2].trim());
-    final thresholdUnit = parts[3].trim().toLowerCase();
-
-    if (targetPrice == null || targetPrice <= 0) return false;
-    if (priceUnit != 'bath') return false;
-    if (thresholdValue != 2) return false;
-    if (thresholdUnit != 'unit') return false;
-    return true;
-  }
-
-  bool _isValidMultiBundleSpecialPriceCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 4) return false;
-    final targetPrice = double.tryParse(parts[0].trim());
-    final priceUnit = parts[1].trim().toLowerCase();
-    final thresholdValue = double.tryParse(parts[2].trim());
-    final thresholdUnit = parts[3].trim().toLowerCase();
-
-    if (targetPrice == null || targetPrice <= 0) return false;
-    if (priceUnit != 'bath') return false;
-    if (thresholdValue == null || thresholdValue <= 0) return false;
-    if (thresholdUnit != 'unit') return false;
     return true;
   }
 
@@ -801,28 +734,6 @@ class PromotionEditorViewModel extends ChangeNotifier {
     }
   }
 
-  bool _isValidTradeInSpecialPriceCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 2) return false;
-    final specialPrice = double.tryParse(parts[0].trim());
-    final maxRedeemQtyRaw = parts[1].trim();
-    final maxRedeemQty = maxRedeemQtyRaw.isEmpty
-        ? null
-        : int.tryParse(maxRedeemQtyRaw);
-    if (specialPrice == null || specialPrice < 0) return false;
-    if (maxRedeemQty != null && maxRedeemQty <= 0) return false;
-    return true;
-  }
-
-  bool _isValidTradeInFreeNoCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return true;
-    final freeQty = int.tryParse(text);
-    return freeQty != null && freeQty > 0;
-  }
-
   bool _isValidTradeInFreeWhenThreshold(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
@@ -866,37 +777,6 @@ class PromotionEditorViewModel extends ChangeNotifier {
     if (percent == null || percent <= 0 || percent > 100) return false;
     if (parts.length == 2) {
       final maxCapRaw = parts[1].trim();
-      if (maxCapRaw.isNotEmpty) {
-        final maxCap = double.tryParse(maxCapRaw);
-        if (maxCap == null || maxCap <= 0) return false;
-      }
-    }
-    return true;
-  }
-
-  bool _isValidBillAmountWhenThresholdCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 2) return false;
-    final amount = double.tryParse(parts[0].trim());
-    final threshold = double.tryParse(parts[1].trim());
-    if (amount == null || amount <= 0) return false;
-    if (threshold == null || threshold <= 0) return false;
-    return true;
-  }
-
-  bool _isValidBillPercentWhenThresholdCondition(String? raw) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 2 && parts.length != 3) return false;
-    final percent = double.tryParse(parts[0].trim());
-    final threshold = double.tryParse(parts[1].trim());
-    if (percent == null || percent <= 0 || percent > 100) return false;
-    if (threshold == null || threshold <= 0) return false;
-    if (parts.length == 3) {
-      final maxCapRaw = parts[2].trim();
       if (maxCapRaw.isNotEmpty) {
         final maxCap = double.tryParse(maxCapRaw);
         if (maxCap == null || maxCap <= 0) return false;

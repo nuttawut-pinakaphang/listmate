@@ -14,7 +14,6 @@ class _UserGuideState extends State<UserGuide> {
   bool _isProductExpanded = false;
   bool _isHistoryExpanded = false;
   bool _isExampleExpanded = false;
-  bool _isInfoExpanded = false;
 
   Widget _buildExpandableSection({
     required String title,

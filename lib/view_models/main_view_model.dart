@@ -113,8 +113,8 @@ class MainViewModel extends ChangeNotifier {
     ]);
 
     return {
-      'items': results[0] as List<Map<String, dynamic>>,
-      'promotions': results[1] as List<Map<String, dynamic>>,
+      'items': results[0],
+      'promotions': results[1],
     };
   }
 

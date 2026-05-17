@@ -493,33 +493,6 @@ class PromotionVoiceParserService {
     return extractPriceWithBahtSatang(normalizedText);
   }
 
-  static String? _extractDiscountPercentFromSpeech(String normalizedText) {
-    final hasAllowedShape =
-        normalizedText.contains('ลด') ||
-        normalizedText.contains('%') ||
-        normalizedText.contains('เปอร์เซ็นต์') ||
-        RegExp(r'^\s*\d+(?:\.\d+)?\s*$').hasMatch(normalizedText);
-    if (!hasAllowedShape) return null;
-
-    final numberMatch = RegExp(r'\d+(?:\.\d+)?').firstMatch(normalizedText);
-    return numberMatch?.group(0);
-  }
-
-  static String? _extractDiscountAmountFromSpeech(String normalizedText) {
-    final hasAllowedKeyword =
-        normalizedText.contains('ลดราคา') ||
-        normalizedText.contains('ลด') ||
-        normalizedText.contains('บาท');
-    if (hasAllowedKeyword) {
-      return extractPriceWithBahtSatang(normalizedText);
-    }
-    final plainNumberOnly = RegExp(
-      r'^\s*(?:\d+(?:\.\d+)?(?:\s*บาท(?:\s*\d{1,2}\s*สตางค์)?)?|\d{1,2}\s*สตางค์)\s*$',
-    ).hasMatch(normalizedText);
-    if (!plainNumberOnly) return null;
-    return extractPriceWithBahtSatang(normalizedText);
-  }
-
   static Map<String, String>? _extractFlexibleDiscountFromSpeech(
     String normalizedText,
   ) {
@@ -545,69 +518,6 @@ class PromotionVoiceParserService {
     return {'discount': discountValue, 'discountUnit': discountUnit};
   }
 
-  static String? _extractBundlePriceFromSpeech(String normalizedText) {
-    final hasAllowedKeyword =
-        normalizedText.contains('ลดเหลือ') ||
-        normalizedText.contains('ราคา') ||
-        normalizedText.contains('ซื้อคู่');
-
-    if (hasAllowedKeyword) {
-      return extractPriceWithBahtSatang(normalizedText);
-    }
-
-    final plainNumberOnly = RegExp(
-      r'^\s*\d+(?:\.\d+)?\s*$',
-    ).hasMatch(normalizedText);
-    if (!plainNumberOnly) return null;
-
-    final numberMatch = RegExp(r'\d+(?:\.\d+)?').firstMatch(normalizedText);
-    return numberMatch?.group(0);
-  }
-
-  static Map<String, String>? _extractMultiBundlePriceFromSpeech(
-    String normalizedText,
-  ) {
-    if (!normalizedText.contains('ราคา') ||
-        !normalizedText.contains('เมื่อซื้อครบ')) {
-      return null;
-    }
-
-    final parts = normalizedText.split('เมื่อซื้อครบ');
-    if (parts.length < 2) return null;
-    final discountPart = parts.first.trim();
-    final conditionPart = parts.sublist(1).join(' ').trim();
-
-    final discountValue =
-        extractPriceWithBahtSatang(discountPart) ??
-        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
-    if (discountValue == null) return null;
-
-    String? conditionValue;
-    if (conditionPart.contains('บาท') || conditionPart.contains('สตางค์')) {
-      conditionValue = extractPriceWithBahtSatang(conditionPart);
-    } else {
-      conditionValue = RegExp(
-        r'\d+(?:\.\d+)?',
-      ).firstMatch(conditionPart)?.group(0);
-    }
-    if (conditionValue == null) return null;
-
-    final afterThresholdKeyword = normalizedText.split('เมื่อซื้อครบ').last;
-    String conditionUnit = 'ชิ้น';
-    if (afterThresholdKeyword.contains('บาท')) {
-      conditionUnit = 'บาท';
-    } else if (afterThresholdKeyword.contains('ชิ้น')) {
-      conditionUnit = 'ชิ้น';
-    }
-
-    return {
-      'discount': discountValue,
-      'condition': conditionValue,
-      'discountUnit': 'บาท',
-      'conditionUnit': conditionUnit,
-    };
-  }
-
   static String? _extractSpecialSetPriceFromSpeech(String normalizedText) {
     if (normalizedText.contains('ราคา')) {
       return extractPriceWithBahtSatang(normalizedText);
@@ -619,48 +529,6 @@ class PromotionVoiceParserService {
     if (!plainNumberOnly) return null;
 
     return extractPriceWithBahtSatang(normalizedText);
-  }
-
-  static Map<String, String>? _extractPriceWhenThresholdMetFromSpeech(
-    String normalizedText, {
-    required String requiredConditionUnit,
-  }) {
-    final hasWhenBuyKeyword = normalizedText.contains('เมื่อซื้อครบ');
-    final hasBuyKeyword = normalizedText.contains('ซื้อครบ');
-    if (!hasWhenBuyKeyword && !hasBuyKeyword) return null;
-    final parts = hasWhenBuyKeyword
-        ? normalizedText.split('เมื่อซื้อครบ')
-        : normalizedText.split('ซื้อครบ');
-    if (parts.length < 2) return null;
-
-    final discountPart = parts.first.trim();
-    final conditionPart = parts.sublist(1).join(' ').trim();
-
-    final discountValue =
-        extractPriceWithBahtSatang(discountPart) ??
-        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
-    if (discountValue == null) return null;
-
-    final conditionValue = RegExp(
-      r'\d+(?:\.\d+)?',
-    ).firstMatch(conditionPart)?.group(0);
-    if (conditionValue == null) return null;
-    if (requiredConditionUnit == 'ชิ้น' &&
-        (conditionPart.contains('บาท') || conditionPart.contains('สตางค์'))) {
-      return null;
-    }
-    if (requiredConditionUnit == 'บาท' &&
-        !conditionPart.contains('บาท') &&
-        !conditionPart.contains('สตางค์')) {
-      return null;
-    }
-
-    return {
-      'discount': discountValue,
-      'condition': conditionValue,
-      'discountUnit': 'บาท',
-      'conditionUnit': requiredConditionUnit,
-    };
   }
 
   static Map<String, String>? _extractConditionFirstSpecialPriceFromSpeech(
@@ -843,77 +711,6 @@ class PromotionVoiceParserService {
       'discount': discountValue,
       'maxCap': maxCapValue,
       'discountUnit': '%',
-    };
-  }
-
-  static Map<String, String>?
-  _extractBillAmountDiscountWhenThresholdFromSpeech(String normalizedText) {
-    if (!(normalizedText.contains('ลด') || normalizedText.contains('ลดราคา')) ||
-        !normalizedText.contains('เมื่อซื้อครบ')) {
-      return null;
-    }
-
-    final parts = normalizedText.split('เมื่อซื้อครบ');
-    if (parts.length < 2) return null;
-    final discountPart = parts.first.trim();
-    final thresholdPart = parts.sublist(1).join(' ').trim();
-
-    final discountValue =
-        extractPriceWithBahtSatang(discountPart) ??
-        RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
-    final thresholdValue =
-        extractPriceWithBahtSatang(thresholdPart) ??
-        RegExp(r'\d+(?:\.\d+)?').firstMatch(thresholdPart)?.group(0);
-    if (discountValue == null || thresholdValue == null) return null;
-
-    return {
-      'discount': discountValue,
-      'condition': thresholdValue,
-      'discountUnit': 'บาท',
-      'conditionUnit': 'บาท',
-    };
-  }
-
-  static Map<String, String>?
-  _extractBillPercentDiscountWhenThresholdFromSpeech(String normalizedText) {
-    final hasDiscountKeyword =
-        normalizedText.contains('ลด ') || normalizedText.contains('ลดราคา');
-    if (!hasDiscountKeyword || !normalizedText.contains('เมื่อซื้อครบ')) {
-      return null;
-    }
-
-    final discountMatch = RegExp(
-      r'(?:ลดราคา|ลด)\s*(\d+(?:\.\d+)?)\s*(?:%|เปอร์เซ็นต์)?',
-    ).firstMatch(normalizedText);
-    final thresholdMatch = RegExp(
-      r'เมื่อซื้อครบ\s*([0-9]+(?:\.[0-9]+)?(?:\s*บาท(?:\s*[0-9]{1,2}\s*สตางค์)?)?)',
-    ).firstMatch(normalizedText);
-    final maxCapMatch = RegExp(
-      r'(?:ลดสูงสุด|สูงสุด)\s*([0-9]+(?:\.[0-9]+)?(?:\s*บาท(?:\s*[0-9]{1,2}\s*สตางค์)?)?)',
-    ).firstMatch(normalizedText);
-
-    final discountValue = discountMatch?.group(1);
-    final thresholdRaw = thresholdMatch?.group(1);
-    final thresholdValue = thresholdRaw == null
-        ? null
-        : (extractPriceWithBahtSatang(thresholdRaw) ??
-              RegExp(r'\d+(?:\.\d+)?').firstMatch(thresholdRaw)?.group(0));
-    if (discountValue == null || thresholdValue == null) return null;
-
-    String? maxCapValue;
-    final maxCapRaw = maxCapMatch?.group(1);
-    if (maxCapRaw != null && maxCapRaw.trim().isNotEmpty) {
-      maxCapValue =
-          extractPriceWithBahtSatang(maxCapRaw) ??
-          RegExp(r'\d+(?:\.\d+)?').firstMatch(maxCapRaw)?.group(0);
-    }
-
-    return {
-      'discount': discountValue,
-      'condition': thresholdValue,
-      'discountUnit': '%',
-      'conditionUnit': 'บาท',
-      if (maxCapValue != null) 'maxCap': maxCapValue,
     };
   }
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:listmate/services/barcode_service.dart';
 import 'package:listmate/view_models/history_detail_view_model.dart';
 import 'package:listmate/views/add_item_page.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
@@ -32,7 +31,6 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
   bool get _isLoading => _viewModel.isLoading;
   double get _totalBeforeDiscount => _viewModel.totalBeforeDiscount;
   double get _totalDiscount => _viewModel.totalDiscount;
-  final BarcodeService _barcodeService = BarcodeService();
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> get _filteredItems => _viewModel.filteredItems;
 

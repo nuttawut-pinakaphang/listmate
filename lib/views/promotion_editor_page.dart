@@ -64,7 +64,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   String? _selectedConditionUnit = 'ชิ้น';
 
   List<Map<String, dynamic>> get _itemsInPromotion => _viewModel.itemsInPromotion;
-  bool get _isPromotionNameEmpty => _viewModel.isPromotionNameEmpty;
   bool get _hasChanges => _viewModel.hasChanges;
   set _hasChanges(bool value) => _viewModel.hasChanges = value;
   bool get _isInputUnlocked => _viewModel.isInputUnlocked;
@@ -74,7 +73,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   List<Map<String, dynamic>> get _promotionTypes => _viewModel.promotionTypes;
   List<Map<String, dynamic>> get _availablePromotions =>
       _viewModel.availablePromotions;
-  bool get _isHistoryMode => _viewModel.isHistoryMode;
   bool get _isLoading => _viewModel.isLoading;
   bool get _isBillLevelPromo =>
       _selectedCatalogPromoId == 4001 ||
@@ -1249,8 +1247,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                 final bool isSameItemAsEditing =
                                     (isEditingItem &&
                                     exists &&
-                                    itemInDb!['item_id'] ==
-                                        itemToEdit!['item_id']);
+                                    itemInDb['item_id'] ==
+                                        itemToEdit['item_id']);
 
                                 if (exists && !isSameItemAsEditing) {
                                   _showErrorDialog(
@@ -1804,7 +1802,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     if (_dialogFormKey.currentState!.validate()) {
                       final newItemName = _nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
-                      final bool _isHistoryMode = widget.historyId != null;
                       bool isDuplicateInUIList = _viewModel.isDuplicateInPromotion(
                         newItemName,
                         editingItemId: isEditingItem ? currentItemId : null,

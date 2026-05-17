@@ -1260,13 +1260,6 @@ PromotionResult _noDiscountResultFromCart(List<CartItem> items) {
   );
 }
 
-PromotionResult _calculatePlaceholderPromotion(
-  List<CartItem> items, {
-  required int? promoId,
-}) {
-  return _noDiscountResultFromCart(items);
-}
-
 double _calculateBillLevelDiscountByPromoId(
   int? promoId, {
   required double currentSubtotal,
