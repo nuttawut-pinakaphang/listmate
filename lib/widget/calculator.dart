@@ -1376,9 +1376,9 @@ Map<String, dynamic> calculateTotals(
   final Map<String, int?> promoIdByGroupId = {};
   final Map<String, String?> conditionValueByGroupId = {};
   for (var group in allGroups) {
-    final String groupId = group['promo_group_id'].toString();
+    final String groupId = group['promotion_id'].toString();
     final String groupName =
-        group['promo_group_name'] ?? group['name'] ?? 'ส่วนลดโปรโมชัน';
+        group['promotion_name'] ?? group['name'] ?? 'ส่วนลดโปรโมชัน';
     promoDetailsMap[groupId] = {'name': groupName, 'display_name': group['display_name'] ?? '', 'discount': 0.0};
     promoIdByGroupId[groupId] = group['promo_id'] as int?;
     final rawCondition = group['condition_value'];
@@ -1386,7 +1386,7 @@ Map<String, dynamic> calculateTotals(
   }
 
   final groupedByPromo = groupBy(allItems, (item) {
-    final group = item['promo_group_id']?.toString();
+    final group = item['promotion_id']?.toString();
     final isPromo = item['promotion'] == 1;
     if (isPromo && group != null && group.isNotEmpty) {
       return group;
@@ -1422,7 +1422,7 @@ Map<String, dynamic> calculateTotals(
         itemLevelPromoDetails.add({
           'name': detail.name,
           'display_name': promoDetailsMap[groupId]?['display_name'] ?? '',
-          'promo_group_name': promoDetailsMap[groupId]?['name'] ?? '',
+          'promotion_name': promoDetailsMap[groupId]?['name'] ?? '',
           'discount': detail.discountAmount,
         });
       }
@@ -1441,7 +1441,7 @@ Map<String, dynamic> calculateTotals(
 
   // 4001–4004 เปรลดทั้งบิล คิดหลังรวมยอดโปรอื่น
   for (final group in allGroups) {
-    final groupId = group['promo_group_id']?.toString();
+    final groupId = group['promotion_id']?.toString();
     if (groupId == null || groupId.isEmpty) continue;
 
     final promoId = promoIdByGroupId[groupId];

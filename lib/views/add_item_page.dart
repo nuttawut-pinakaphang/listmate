@@ -404,10 +404,10 @@ class _AddItemPageState extends State<AddItemPage> {
         // คงสถานะกลุ่มโปรโมชันเดิมไว้ ถ้าสินค้าเดิมอยู่ในกลุ่มโปร
         // (แก้ที่ฟอร์มปกติได้โดยไม่หลุดออกจากกลุ่ม / ไม่ลบสินค้าร่วมกลุ่ม)
         // ยกเว้นกรณีผู้ใช้เลือก "นำออกจากโปรโมชัน" ก็จะไม่ preserve
-        if (originalItem['promo_group_id'] != null && !_removePromoOnSave) {
+        if (originalItem['promotion_id'] != null && !_removePromoOnSave) {
           mainItemData['promotion'] = originalItem['promotion'] ?? 1;
-          mainItemData['promo_group_id'] = originalItem['promo_group_id'];
-          mainItemData['promo_group_name'] = originalItem['promo_group_name'];
+          mainItemData['promotion_id'] = originalItem['promotion_id'];
+          mainItemData['promotion_name'] = originalItem['promotion_name'];
           mainItemData['promo_type'] = originalItem['promo_type'];
         }
 
@@ -807,11 +807,11 @@ class _AddItemPageState extends State<AddItemPage> {
       return const SizedBox.shrink();
     }
     final item = widget.editItem!;
-    final String? promoGroupId = item['promo_group_id'] as String?;
+    final String? promoGroupId = item['promotion_id'] as String?;
     if (promoGroupId == null) {
       return const SizedBox.shrink();
     }
-    final String groupName = (item['promo_group_name'] as String?) ?? 'ไม่ระบุ';
+    final String groupName = (item['promotion_name'] as String?) ?? 'ไม่ระบุ';
     final String groupDisplayName =
         ((item['promo_group_display_name'] as String?)?.trim().isNotEmpty ==
             true)

@@ -97,8 +97,8 @@ class AddItemViewModel {
       'price': double.tryParse(priceText.trim()) ?? 0.0,
       'quantity': int.tryParse(quantityText.trim()) ?? 1,
       'promotion': 0,
-      'promo_group_id': null,
-      'promo_group_name': null,
+      'promotion_id': null,
+      'promotion_name': null,
       'promo_type': null,
     };
   }
@@ -115,7 +115,7 @@ class AddItemViewModel {
     required Map<String, dynamic> originalItem,
     required bool isHistoryMode,
   }) async {
-    final String? oldPromoGroupId = originalItem['promo_group_id'] as String?;
+    final String? oldPromoGroupId = originalItem['promotion_id'] as String?;
     if (oldPromoGroupId == null) return;
 
     final oldPromoGroupItems = await _itemRepository.getItemsByPromoGroup(
@@ -144,8 +144,8 @@ class AddItemViewModel {
   }) {
     final updatedItemData = Map<String, dynamic>.from(sourceItem);
     updatedItemData['promotion'] = 1;
-    updatedItemData['promo_group_id'] = groupId;
-    updatedItemData['promo_group_name'] = groupName;
+    updatedItemData['promotion_id'] = groupId;
+    updatedItemData['promotion_name'] = groupName;
     updatedItemData['promo_type'] = groupType;
     updatedItemData.remove('title');
     return updatedItemData;

@@ -688,7 +688,7 @@ class _MainPageState extends State<MainPage>
     final double lineSubtotal = unitPrice * quantity;
     final bool hasPromo = item['promotion'] == 1;
     final int itemId = item['item_id'] as int;
-    final String promoGroupName = item['promo_group_name'] ?? 'โปรโมชัน';
+    final String promoGroupName = item['promotion_name'] ?? 'โปรโมชัน';
     final String groupDisplay =
         (item['promo_group_display_name'] as String?)?.trim() ?? '';
     final String promoLabel =
@@ -946,9 +946,9 @@ class _MainPageState extends State<MainPage>
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: FutureBuilder<List<Map<String, dynamic>>>(
-                  future: (item['promo_group_id'] != null)
+                  future: (item['promotion_id'] != null)
                       ? _viewModel.getPromoGroupItems(
-                          promoGroupId: item['promo_group_id'],
+                          promoGroupId: item['promotion_id'],
                           excludeItemId: itemId,
                         )
                       : Future.value([]),

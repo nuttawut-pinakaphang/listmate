@@ -63,7 +63,7 @@ class MainViewModel extends ChangeNotifier {
               (d) => {
                 'name': d['name'] ?? 'ส่วนลดโปรโมชัน',
                 'display_name': d['display_name'] ?? '',
-                'promo_group_name': d['promo_group_name'] ?? '',
+                'promotion_name': d['promotion_name'] ?? '',
                 'discount': d['discount'],
               },
             )

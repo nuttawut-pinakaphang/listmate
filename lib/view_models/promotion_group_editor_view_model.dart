@@ -257,7 +257,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     for (final row in rows) {
       final item = Map<String, dynamic>.from(row);
       final promo = _promotionFlag(item['promotion']);
-      final mappedGroupId = (item['promo_group_id'] ?? '').toString();
+      final mappedGroupId = (item['promotion_id'] ?? '').toString();
       // Allow selecting items that are non-promo, or already in this group.
       if (promo == 0 ||
           mappedGroupId.isEmpty ||
@@ -280,8 +280,8 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       mapped['title_id'] = listId;
       mapped['history_id'] = historyId;
       mapped['promotion'] = 1;
-      mapped['promo_group_id'] = promoGroupId;
-      mapped['promo_group_name'] = promoGroupName;
+      mapped['promotion_id'] = promoGroupId;
+      mapped['promotion_name'] = promoGroupName;
       mapped['promo_type'] = selectedPromoTypeName;
       return mapped;
     }).toList();
@@ -387,8 +387,8 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         'title_id': listId,
         'history_id': historyId,
         'promotion': 1,
-        'promo_group_id': promoGroupId,
-        'promo_group_name': promoGroupName,
+        'promotion_id': promoGroupId,
+        'promotion_name': promoGroupName,
         'promo_type': _selectedPromoTypeName(),
       });
     }
@@ -545,7 +545,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     );
 
     for (var i = 0; i < itemsInGroup.length; i++) {
-      itemsInGroup[i]['promo_group_name'] = groupName;
+      itemsInGroup[i]['promotion_name'] = groupName;
       itemsInGroup[i]['promo_type'] = selectedPromoTypeName;
     }
 

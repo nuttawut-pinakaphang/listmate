@@ -226,7 +226,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
   bool _isExistingItemEligibleForPromoGroup(Map<String, dynamic> item) {
     final promo = _promotionFlag(item['promotion']);
-    final mappedGroupId = (item['promo_group_id'] ?? '').toString();
+    final mappedGroupId = (item['promotion_id'] ?? '').toString();
     return promo == 0 ||
         mappedGroupId.isEmpty ||
         mappedGroupId == _promoGroupId;

@@ -77,7 +77,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
           listId: widget.listId,
           listName: widget.listName,
           isEditing: isEditing,
-          editGroupId: isEditing ? groupData['promo_group_id'] : null,
+          editGroupId: isEditing ? groupData['promotion_id'] : null,
           editGroupName: isEditing ? groupData['name'] : null,
           editGroupType: isEditing ? groupData['type'] : null,
           historyId: widget.historyId,
@@ -342,7 +342,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                   if (value == 'edit') {
                     _navigateToEditor(group);
                   } else if (value == 'delete') {
-                    _deleteGroup(group['promo_group_id'], groupName);
+                    _deleteGroup(group['promotion_id'], groupName);
                   }
                 },
                 itemBuilder: (context) => [
