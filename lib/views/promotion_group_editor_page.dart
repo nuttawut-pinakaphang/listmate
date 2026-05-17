@@ -83,10 +83,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedCatalogPromoId == 4004;
   bool get _isSpecialSetPromo => _selectedCatalogPromoId == 2005;
   bool get _isDiscountSetPromo => _selectedCatalogPromoId == 1005;
-  bool get _isAnySetPromo => _isSpecialSetPromo || _isDiscountSetPromo;
+  bool get _isFreeGiftSetPromo => _selectedCatalogPromoId == 3004;
+  bool get _isAnySetPromo => _isSpecialSetPromo || _isDiscountSetPromo || _isFreeGiftSetPromo;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
   final Map<dynamic, int> _setRequiredQtyByItemId = {};
+  final Map<dynamic, String> _setItemRoleByItemId = {};
 
   @override
   void initState() {
@@ -301,7 +303,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (_didHydrateConditionFromDb) return;
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return;
-    if (promoId == 2005 || promoId == 1005) {
+    if (promoId == 2005 || promoId == 1005 || promoId == 3004) {
       _tryHydrateSetPromoFromExistingCondition();
       _didHydrateConditionFromDb = true;
       return;
@@ -337,14 +339,43 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       final itemId = item['item_id'];
       activeIds.add(itemId);
       _setRequiredQtyByItemId.putIfAbsent(itemId, () => 1);
+      _setItemRoleByItemId.putIfAbsent(itemId, () => 'buy');
     }
     _setRequiredQtyByItemId.removeWhere((key, _) => !activeIds.contains(key));
+    _setItemRoleByItemId.removeWhere((key, _) => !activeIds.contains(key));
+  }
+
+  void _toggleItemRole(dynamic itemId) {
+    setState(() {
+      final current = _setItemRoleByItemId[itemId] ?? 'buy';
+      _setItemRoleByItemId[itemId] = current == 'buy' ? 'free' : 'buy';
+    });
   }
 
   int _safeSetRequiredQtyForItem(Map<String, dynamic> item) {
     final value = _setRequiredQtyByItemId[item['item_id']];
     if (value == null || value <= 0) return 1;
     return value;
+  }
+
+  Map<String, int> _parseFreeGiftMapFromConditionRaw(String raw, String key) {
+    final text = raw.trim();
+    if (text.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return const {};
+      final mapRaw = decoded[key];
+      if (mapRaw is! Map) return const {};
+      final result = <String, int>{};
+      mapRaw.forEach((k, v) {
+        final name = k.toString().trim();
+        final qty = v is num ? v.toInt() : int.tryParse(v?.toString() ?? '');
+        if (name.isNotEmpty && qty != null && qty > 0) result[name] = qty;
+      });
+      return result;
+    } catch (_) {
+      return const {};
+    }
   }
 
   double? _parseDiscountValueFromSetDiscountConditionRaw(String raw) {
@@ -430,7 +461,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
   void _tryHydrateSetPromoFromExistingCondition() {
     final promoId = _selectedCatalogPromoId;
-    if (promoId != 2005 && promoId != 1005) return;
+    if (promoId != 2005 && promoId != 1005 && promoId != 3004) return;
     final raw = _viewModel.existingConditionValue.trim();
     if (raw.isEmpty) return;
 
@@ -448,6 +479,26 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (parsedUnit != null) {
         _selectedDiscountUnit = parsedUnit;
       }
+    }
+
+    if (promoId == 3004) {
+      final buyReq = _parseFreeGiftMapFromConditionRaw(raw, 'buyRequirements');
+      final freeItems = _parseFreeGiftMapFromConditionRaw(raw, 'freeItems');
+      for (final item in _itemsInGroup) {
+        final name = (item['name'] ?? '').toString().trim();
+        if (name.isEmpty) continue;
+        final itemId = item['item_id'];
+        if (freeItems.containsKey(name)) {
+          _setItemRoleByItemId[itemId] = 'free';
+          final qty = freeItems[name];
+          if (qty != null && qty > 0) _setRequiredQtyByItemId[itemId] = qty;
+        } else if (buyReq.containsKey(name)) {
+          _setItemRoleByItemId[itemId] = 'buy';
+          final qty = buyReq[name];
+          if (qty != null && qty > 0) _setRequiredQtyByItemId[itemId] = qty;
+        }
+      }
+      return;
     }
 
     final requirementsByName = _parseSetRequirementsByNameFromConditionRaw(raw);
@@ -884,7 +935,92 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     });
   }
 
+  Widget _buildSetItemRow(Map<String, dynamic> item, {bool showRoleToggle = false}) {
+    final name = (item['name'] ?? 'ไม่มีชื่อ').toString();
+    final itemId = item['item_id'];
+    final quantity = _safeSetRequiredQtyForItem(item);
+    final role = _setItemRoleByItemId[itemId] ?? 'buy';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F3F6),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              style: GoogleFonts.kanit(fontSize: 16, fontWeight: FontWeight.w500),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (showRoleToggle) ...[
+            const SizedBox(width: 6),
+            GestureDetector(
+              onTap: () => _toggleItemRole(itemId),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: role == 'free' ? Colors.green.shade100 : Colors.blue.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: role == 'free' ? Colors.green : Colors.blue,
+                  ),
+                ),
+                child: Text(
+                  role == 'free' ? 'ของแถม' : 'ต้องซื้อ',
+                  style: GoogleFonts.kanit(
+                    fontSize: 12,
+                    color: role == 'free' ? Colors.green.shade800 : Colors.blue.shade800,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  splashRadius: 18,
+                  icon: const Icon(Icons.remove, size: 18),
+                  onPressed: quantity <= 1
+                      ? null
+                      : () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity - 1),
+                ),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    quantity.toString(),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.kanit(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  splashRadius: 18,
+                  icon: const Icon(Icons.add, size: 18),
+                  onPressed: () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity + 1),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSetItemsSection() {
+    final isFreeGift = _isFreeGiftSetPromo;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
@@ -892,14 +1028,20 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         children: [
           Center(
             child: Text(
-              'สินค้าในเซต',
-              style: GoogleFonts.kanit(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
+              isFreeGift ? 'สินค้าในโปรโมชัน' : 'สินค้าในเซต',
+              style: GoogleFonts.kanit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
             ),
           ),
+          if (isFreeGift)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Center(
+                child: Text(
+                  'กดปุ่ม "ต้องซื้อ / ของแถม" เพื่อกำหนดบทบาทสินค้า',
+                  style: GoogleFonts.kanit(fontSize: 12, color: Colors.grey[600]),
+                ),
+              ),
+            ),
           const SizedBox(height: 4),
           const Divider(height: 1),
           const SizedBox(height: 8),
@@ -917,79 +1059,18 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 style: GoogleFonts.kanit(color: Colors.grey[700], fontSize: 14),
               ),
             )
+          else if (isFreeGift)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: _itemsInGroup
+                  .map((item) => _buildSetItemRow(item, showRoleToggle: true))
+                  .toList(),
+            )
           else
             Column(
-              children: _itemsInGroup.map((item) {
-                final name = (item['name'] ?? 'ไม่มีชื่อ').toString();
-                final quantity = _safeSetRequiredQtyForItem(item);
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F3F6),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: GoogleFonts.kanit(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.grey.shade300),
-                        ),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              splashRadius: 18,
-                              icon: const Icon(Icons.remove, size: 18),
-                              onPressed: quantity <= 1
-                                  ? null
-                                  : () => _updateSetItemQuantity(
-                                      itemId: item['item_id'],
-                                      nextQuantity: quantity - 1,
-                                    ),
-                            ),
-                            SizedBox(
-                              width: 28,
-                              child: Text(
-                                quantity.toString(),
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.kanit(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              splashRadius: 18,
-                              icon: const Icon(Icons.add, size: 18),
-                              onPressed: () => _updateSetItemQuantity(
-                                itemId: item['item_id'],
-                                nextQuantity: quantity + 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
+              children: _itemsInGroup
+                  .map((item) => _buildSetItemRow(item))
+                  .toList(),
             ),
         ],
       ),
@@ -1872,6 +1953,23 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         'requirements': requirements,
       });
     }
+    if (promoId == 3004) {
+      final buyReq = <String, int>{};
+      final freeItems = <String, int>{};
+      for (final item in _itemsInGroup) {
+        final itemName = (item['name'] ?? '').toString().trim();
+        if (itemName.isEmpty) continue;
+        final qty = _safeSetRequiredQtyForItem(item);
+        final role = _setItemRoleByItemId[item['item_id']] ?? 'buy';
+        if (role == 'free') {
+          freeItems[itemName] = qty;
+        } else {
+          buyReq[itemName] = qty;
+        }
+      }
+      if (buyReq.isEmpty || freeItems.isEmpty) return null;
+      return jsonEncode({'buyRequirements': buyReq, 'freeItems': freeItems});
+    }
     if (promoId == 1005) {
       final discountRaw = _promoDiscountController.text.trim();
       final discountValue = double.tryParse(discountRaw);
@@ -2176,6 +2274,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 1003 ||
                                       newValue == 1004 ||
                                       newValue == 1005 ||
+                                      newValue == 3004 ||
                                       newValue == 2003 ||
                                       newValue == 2004 ||
                                       newValue == 3003 ||

@@ -467,6 +467,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         )) {
       return incompleteResult;
     }
+    if (selectedCatalogPromoId == 3004 &&
+        !_isValidFreeGiftSetCondition(normalizedCondition)) {
+      return incompleteResult;
+    }
     if (selectedCatalogPromoId == 3003 &&
         !_isValidTradeInFreeWhenThresholdWithRequiredUnit(
           normalizedCondition,
@@ -738,6 +742,32 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       final setPriceRaw = text.split(':').first.trim();
       final setPrice = double.tryParse(setPriceRaw);
       return setPrice != null && setPrice > 0;
+    }
+  }
+
+  bool _isValidFreeGiftSetCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return false;
+
+      bool parseMap(dynamic mapRaw) {
+        if (mapRaw is! Map || mapRaw.isEmpty) return false;
+        for (final entry in mapRaw.entries) {
+          final key = entry.key.toString().trim();
+          final value = entry.value;
+          final qty = value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+          if (key.isEmpty || qty == null || qty <= 0) return false;
+        }
+        return true;
+      }
+
+      if (!parseMap(decoded['buyRequirements'])) return false;
+      if (!parseMap(decoded['freeItems'])) return false;
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
