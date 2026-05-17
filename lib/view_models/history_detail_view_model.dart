@@ -21,7 +21,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
   List<Discount> discounts = [];
   List<Map<String, dynamic>> items = [];
   List<Map<String, dynamic>> filteredItems = [];
-  List<Map<String, dynamic>> promotionGroups = [];
+  List<Map<String, dynamic>> promotions = [];
   List<Map<String, dynamic>> promoItemDetails = [];
   bool isLoading = true;
   double totalBeforeDiscount = 0.0;
@@ -38,12 +38,12 @@ class HistoryDetailViewModel extends ChangeNotifier {
       _itemRepository.getItemsForHistory(historyId),
       _historyRepository.getDiscountsForHistory(historyId),
       titleId != null
-          ? _promotionRepository.getPromotionGroups(titleId)
+          ? _promotionRepository.getPromotions(titleId)
           : Future.value([]),
     ]);
     items = results[0] as List<Map<String, dynamic>>;
     discounts = results[1] as List<Discount>;
-    promotionGroups = results[2] as List<Map<String, dynamic>>;
+    promotions = results[2] as List<Map<String, dynamic>>;
     applySearch(searchQuery);
     recalculateTotals();
     isLoading = false;
@@ -61,7 +61,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
   }
 
   void recalculateTotals() {
-    final result = calculateTotals(items, promotionGroups);
+    final result = calculateTotals(items, promotions);
     final newTotalBefore = result['total'] as double;
     final newTotalDiscount = result['discount'] as double;
     final rawPromoDetails = result['promoDetails'] as List;
@@ -116,7 +116,7 @@ class HistoryDetailViewModel extends ChangeNotifier {
   Future<void> recalculateAndSave({
     required int historyId,
   }) async {
-    final result = calculateTotals(items, promotionGroups);
+    final result = calculateTotals(items, promotions);
     final newTotalBefore = result['total'] as double;
     final newTotalDiscount = result['discount'] as double;
     final newPromoDetails =
@@ -140,14 +140,14 @@ class HistoryDetailViewModel extends ChangeNotifier {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getPromoGroupItems({
-    required String? promoGroupId,
+  Future<List<Map<String, dynamic>>> getPromotionItems({
+    required String? promotionId,
     required int historyId,
     required int excludeItemId,
   }) async {
-    if (promoGroupId == null) return [];
-    return _itemRepository.getItemsByPromoGroup(
-      promoGroupId,
+    if (promotionId == null) return [];
+    return _itemRepository.getItemsByPromotion(
+      promotionId,
       historyId: historyId,
       excludeItemId: excludeItemId,
     );

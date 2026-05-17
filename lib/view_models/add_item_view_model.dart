@@ -103,50 +103,50 @@ class AddItemViewModel {
     };
   }
 
-  Future<void> unlinkItemFromPromoGroup(int itemId) async {
+  Future<void> unlinkItemFromPromotion(int itemId) async {
     await _itemRepository.updateItemPromotion(
       itemId,
       promotion: 0,
-      promoGroup: null,
+      promotionId: null,
     );
   }
 
-  Future<void> clearOldPromoGroupItems({
+  Future<void> clearOldPromotionItems({
     required Map<String, dynamic> originalItem,
     required bool isHistoryMode,
   }) async {
-    final String? oldPromoGroupId = originalItem['promotion_id'] as String?;
-    if (oldPromoGroupId == null) return;
+    final String? oldPromotionId = originalItem['promotion_id'] as String?;
+    if (oldPromotionId == null) return;
 
-    final oldPromoGroupItems = await _itemRepository.getItemsByPromoGroup(
-      oldPromoGroupId,
+    final oldPromoItems = await _itemRepository.getItemsByPromotion(
+      oldPromotionId,
       listId: isHistoryMode ? null : originalItem['title_id'],
       historyId: isHistoryMode ? originalItem['history_id'] : null,
       excludeItemId: originalItem['item_id'],
     );
-    for (final oldItem in oldPromoGroupItems) {
+    for (final oldItem in oldPromoItems) {
       await _itemRepository.deleteItem(oldItem['item_id']);
     }
   }
 
-  Future<String> nextPromoGroupName({
+  Future<String> nextPromotionName({
     required String baseName,
     required int listId,
   }) {
-    return _promotionRepository.getNextAvailablePromoGroupName(baseName, listId);
+    return _promotionRepository.getNextAvailablePromotionName(baseName, listId);
   }
 
-  Map<String, dynamic> mapItemToPromoGroup({
+  Map<String, dynamic> mapItemToPromotion({
     required Map<String, dynamic> sourceItem,
-    required String groupId,
-    required String groupName,
-    required String groupType,
+    required String promotionId,
+    required String promotionName,
+    required String promotionType,
   }) {
     final updatedItemData = Map<String, dynamic>.from(sourceItem);
     updatedItemData['promotion'] = 1;
-    updatedItemData['promotion_id'] = groupId;
-    updatedItemData['promotion_name'] = groupName;
-    updatedItemData['promo_type'] = groupType;
+    updatedItemData['promotion_id'] = promotionId;
+    updatedItemData['promotion_name'] = promotionName;
+    updatedItemData['promo_type'] = promotionType;
     updatedItemData.remove('title');
     return updatedItemData;
   }
@@ -172,25 +172,25 @@ class AddItemViewModel {
     await _itemRepository.insertItem(completeItemData);
   }
 
-  Future<void> moveItemToPromotionGroup({
+  Future<void> moveItemToPromotion({
     required int itemId,
     required int listId,
-    required String newGroupId,
-    required String newGroupName,
-    required String newGroupType,
+    required String newPromotionId,
+    required String newPromotionName,
+    required String newPromotionType,
     required Map<String, dynamic> sourceItem,
   }) async {
-    await _promotionRepository.createOrUpdatePromotionGroup(
-      groupId: newGroupId,
+    await _promotionRepository.createOrUpdatePromotion(
+      promotionId: newPromotionId,
       listId: listId,
-      name: newGroupName,
-      type: newGroupType,
+      name: newPromotionName,
+      type: newPromotionType,
     );
-    final updatedItemData = mapItemToPromoGroup(
+    final updatedItemData = mapItemToPromotion(
       sourceItem: sourceItem,
-      groupId: newGroupId,
-      groupName: newGroupName,
-      groupType: newGroupType,
+      promotionId: newPromotionId,
+      promotionName: newPromotionName,
+      promotionType: newPromotionType,
     );
     await _itemRepository.updateItem(itemId, updatedItemData);
   }

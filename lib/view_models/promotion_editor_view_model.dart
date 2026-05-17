@@ -7,22 +7,22 @@ import 'package:listmate/repositories/promotion_repository.dart';
 import 'package:listmate/services/promotion_condition_codec_service.dart';
 import 'package:listmate/services/promotion_display_name_service.dart';
 
-class SavePromotionGroupResult {
+class SavePromotionResult {
   final bool success;
   final String? errorTitle;
   final String? errorMessage;
 
-  const SavePromotionGroupResult.success()
+  const SavePromotionResult.success()
     : success = true,
       errorTitle = null,
       errorMessage = null;
 
-  const SavePromotionGroupResult.error(this.errorTitle, this.errorMessage)
+  const SavePromotionResult.error(this.errorTitle, this.errorMessage)
     : success = false;
 }
 
-class PromotionGroupEditorViewModel extends ChangeNotifier {
-  PromotionGroupEditorViewModel({
+class PromotionEditorViewModel extends ChangeNotifier {
+  PromotionEditorViewModel({
     ItemRepository? itemRepository,
     PromotionRepository? promotionRepository,
   }) : _itemRepository = itemRepository ?? ItemRepository(),
@@ -30,14 +30,14 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
   final ItemRepository _itemRepository;
   final PromotionRepository _promotionRepository;
-  List<Map<String, dynamic>> itemsInGroup = [];
-  bool isGroupNameEmpty = true;
+  List<Map<String, dynamic>> itemsInPromotion = [];
+  bool isPromotionNameEmpty = true;
   bool hasChanges = false;
   bool isInputUnlocked = false;
   bool isHistoryMode = false;
   bool isLoading = false;
 
-  late String promoGroupId;
+  late String promotionId;
   int? selectedPromoTypeId;
   int? selectedCatalogPromoId;
   int? autoEditItemId;
@@ -66,25 +66,25 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
   void initialize({
     required bool isEditing,
-    required String? editGroupId,
-    required String? editGroupType,
+    required String? editPromotionId,
+    required String? editPromotionType,
     required int? historyId,
     required int? itemIdToAutoEdit,
   }) {
     isHistoryMode = historyId != null;
     autoEditItemId = itemIdToAutoEdit;
-    itemsInGroup = [];
+    itemsInPromotion = [];
     promotionTypes = [];
     availablePromotions = [];
     selectedCatalogPromoId = null;
     existingConditionValue = '';
 
-    if (isEditing && editGroupId != null) {
-      promoGroupId = editGroupId;
+    if (isEditing && editPromotionId != null) {
+      promotionId = editPromotionId;
       // ประเภทตั้งจาก loadPromotionCatalog(initialTypeName: …) หลังโหลดตาราง
       selectedPromoTypeId = null;
     } else {
-      promoGroupId = DateTime.now().millisecondsSinceEpoch.toString();
+      promotionId = DateTime.now().millisecondsSinceEpoch.toString();
       selectedPromoTypeId = null;
     }
     updateInputLockState();
@@ -92,7 +92,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   }
 
   Future<void> loadPromotionCatalog({
-    String? promoGroupIdIfEditing,
+    String? promotionIdIfEditing,
     String? initialTypeName,
   }) async {
     promotionTypes = await _promotionRepository.getAllPromotionTypes();
@@ -101,18 +101,18 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     if (typeName.isNotEmpty) {
       selectedPromoTypeId = _findPromoTypeIdByName(typeName);
       await _reloadPromotionsForSelectedType();
-      if (promoGroupIdIfEditing != null) {
-        final pid = await _promotionRepository.getPromoIdForPromotionGroup(
-          promoGroupIdIfEditing,
+      if (promotionIdIfEditing != null) {
+        final pid = await _promotionRepository.getPromoIdForPromotion(
+          promotionIdIfEditing,
         );
         if (pid != null &&
             availablePromotions.any((p) => p['promo_id'] == pid)) {
           selectedCatalogPromoId = pid;
         }
-        final group = await _promotionRepository.getPromotionGroupById(
-          promoGroupIdIfEditing,
+        final promotion = await _promotionRepository.getPromotionById(
+          promotionIdIfEditing,
         );
-        existingConditionValue = group?['condition_value']?.toString() ?? '';
+        existingConditionValue = promotion?['condition_value']?.toString() ?? '';
       }
     } else {
       availablePromotions = [];
@@ -170,16 +170,16 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateGroupNameState(String groupName) {
-    final bool empty = groupName.trim().isEmpty;
-    isGroupNameEmpty = empty;
+  void updatePromotionNameState(String promotionName) {
+    final bool empty = promotionName.trim().isEmpty;
+    isPromotionNameEmpty = empty;
     hasChanges = true;
     updateInputLockState();
     notifyListeners();
   }
 
   void updateInputLockState() {
-    final typeOk = !isGroupNameEmpty && selectedPromoTypeId != null;
+    final typeOk = !isPromotionNameEmpty && selectedPromoTypeId != null;
     final promoOk =
         availablePromotions.isEmpty || selectedCatalogPromoId != null;
     isInputUnlocked = typeOk && promoOk;
@@ -193,17 +193,17 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
     List<Map<String, dynamic>> itemsFromDb;
     if (isHistoryMode) {
-      itemsFromDb = await _itemRepository.getItemsByPromoGroup(
-        promoGroupId,
+      itemsFromDb = await _itemRepository.getItemsByPromotion(
+        promotionId,
         historyId: historyId,
       );
     } else {
-      itemsFromDb = await _itemRepository.getItemsByPromoGroup(
-        promoGroupId,
+      itemsFromDb = await _itemRepository.getItemsByPromotion(
+        promotionId,
         listId: listId,
       );
     }
-    itemsInGroup = itemsFromDb
+    itemsInPromotion = itemsFromDb
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
     isLoading = false;
@@ -212,7 +212,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
   Map<String, dynamic>? consumeAutoEditItem() {
     if (autoEditItemId == null) return null;
-    final item = itemsInGroup.firstWhere(
+    final item = itemsInPromotion.firstWhere(
       (it) => it['item_id'] == autoEditItemId,
       orElse: () => <String, dynamic>{},
     );
@@ -221,18 +221,18 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
   }
 
   void removeItemById(dynamic itemId) {
-    itemsInGroup.removeWhere((item) => item['item_id'] == itemId);
+    itemsInPromotion.removeWhere((item) => item['item_id'] == itemId);
     hasChanges = true;
     notifyListeners();
   }
 
   void updateItemQuantity(dynamic itemId, int quantity) {
     if (quantity <= 0) return;
-    final index = itemsInGroup.indexWhere((item) => item['item_id'] == itemId);
+    final index = itemsInPromotion.indexWhere((item) => item['item_id'] == itemId);
     if (index == -1) return;
-    final updatedItem = Map<String, dynamic>.from(itemsInGroup[index]);
+    final updatedItem = Map<String, dynamic>.from(itemsInPromotion[index]);
     updatedItem['quantity'] = quantity;
-    itemsInGroup[index] = updatedItem;
+    itemsInPromotion[index] = updatedItem;
     hasChanges = true;
     notifyListeners();
   }
@@ -245,7 +245,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     return 0;
   }
 
-  Future<List<Map<String, dynamic>>> loadSelectableItemsForGroup({
+  Future<List<Map<String, dynamic>>> loadSelectableItemsForPromotion({
     required int listId,
     required int? historyId,
   }) async {
@@ -257,31 +257,31 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     for (final row in rows) {
       final item = Map<String, dynamic>.from(row);
       final promo = _promotionFlag(item['promotion']);
-      final mappedGroupId = (item['promotion_id'] ?? '').toString();
+      final mappedPromotionId = (item['promotion_id'] ?? '').toString();
       // Allow selecting items that are non-promo, or already in this group.
       if (promo == 0 ||
-          mappedGroupId.isEmpty ||
-          mappedGroupId == promoGroupId) {
+          mappedPromotionId.isEmpty ||
+          mappedPromotionId == promotionId) {
         result.add(item);
       }
     }
     return result;
   }
 
-  void replaceItemsInGroup({
+  void replaceItemsInPromotion({
     required List<Map<String, dynamic>> selectedItems,
     required int listId,
     required int? historyId,
-    required String promoGroupName,
+    required String promotionName,
   }) {
     final selectedPromoTypeName = _selectedPromoTypeName();
-    itemsInGroup = selectedItems.map((item) {
+    itemsInPromotion = selectedItems.map((item) {
       final mapped = Map<String, dynamic>.from(item);
       mapped['title_id'] = listId;
       mapped['history_id'] = historyId;
       mapped['promotion'] = 1;
-      mapped['promotion_id'] = promoGroupId;
-      mapped['promotion_name'] = promoGroupName;
+      mapped['promotion_id'] = promotionId;
+      mapped['promotion_name'] = promotionName;
       mapped['promo_type'] = selectedPromoTypeName;
       return mapped;
     }).toList();
@@ -289,8 +289,8 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool isDuplicateInGroup(String itemName, {dynamic editingItemId}) {
-    return itemsInGroup.any((item) {
+  bool isDuplicateInPromotion(String itemName, {dynamic editingItemId}) {
+    return itemsInPromotion.any((item) {
       if (editingItemId != null) {
         return item['item_id'] != editingItemId && item['name'] == itemName;
       }
@@ -309,14 +309,14 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         itemName,
         historyId!,
         excludeItemId: (currentItemId is int) ? currentItemId : null,
-        excludeGroupId: promoGroupId,
+        excludePromotionId: promotionId,
       );
     }
     return _itemRepository.itemExistsWithNameInTitle(
       itemName,
       listId,
       excludeItemId: (currentItemId is int) ? currentItemId : null,
-      excludeGroupId: promoGroupId,
+      excludePromotionId: promotionId,
     );
   }
 
@@ -366,29 +366,29 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     required bool isEditingItem,
     required int listId,
     required int? historyId,
-    required String promoGroupName,
+    required String promotionName,
   }) {
     if (isEditingItem) {
-      final index = itemsInGroup.indexWhere(
+      final index = itemsInPromotion.indexWhere(
         (item) => item['item_id'] == resultData['item_id'],
       );
       if (index != -1) {
-        final updatedItem = Map<String, dynamic>.from(itemsInGroup[index]);
+        final updatedItem = Map<String, dynamic>.from(itemsInPromotion[index]);
         updatedItem['name'] = resultData['name'];
         updatedItem['barcode'] = resultData['barcode'];
         updatedItem['price'] = resultData['price'];
         updatedItem['quantity'] = resultData['quantity'];
-        itemsInGroup[index] = updatedItem;
+        itemsInPromotion[index] = updatedItem;
       }
     } else {
       final row = Map<String, dynamic>.from(resultData);
-      itemsInGroup.add({
+      itemsInPromotion.add({
         ...row,
         'title_id': listId,
         'history_id': historyId,
         'promotion': 1,
-        'promotion_id': promoGroupId,
-        'promotion_name': promoGroupName,
+        'promotion_id': promotionId,
+        'promotion_name': promotionName,
         'promo_type': _selectedPromoTypeName(),
       });
     }
@@ -396,13 +396,13 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<SavePromotionGroupResult> saveChanges({
-    required String groupName,
+  Future<SavePromotionResult> saveChanges({
+    required String promotionName,
     required int listId,
     required int? historyId,
     String? conditionValue,
   }) async {
-    const incompleteResult = SavePromotionGroupResult.error(
+    const incompleteResult = SavePromotionResult.error(
       'ข้อมูลไม่ครบ',
       'กรุณากรอกข้อมูลให้ครบถ้วน',
     );
@@ -479,11 +479,11 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 4001 &&
-        !_isValidGroupAmountDiscountCondition(normalizedCondition)) {
+        !_isValidBillAmountDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 4002 &&
-        !_isValidGroupPercentDiscountCondition(normalizedCondition)) {
+        !_isValidBillPercentDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 4003 &&
@@ -503,23 +503,23 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     bool isDuplicate;
     if (isHistoryMode) {
       isDuplicate = await _promotionRepository
-          .checkDuplicatePromoGroupNameInHistory(
-            groupName,
+          .checkDuplicatePromotionNameInHistory(
+            promotionName,
             historyId!,
-            promoGroupId,
+            promotionId,
           );
     } else {
-      isDuplicate = await _promotionRepository.checkDuplicatePromoGroupName(
-        groupName,
+      isDuplicate = await _promotionRepository.checkDuplicatePromotionName(
+        promotionName,
         listId,
-        promoGroupId,
+        promotionId,
       );
     }
 
     if (isDuplicate) {
-      return SavePromotionGroupResult.error(
+      return SavePromotionResult.error(
         'ชื่อโปรโมชันสินค้าซ้ำ',
-        'มีโปรโมชันสินสินค้า "$groupName" อยู่ในรายการนี้แล้ว',
+        'มีโปรโมชันสินสินค้า "$promotionName" อยู่ในรายการนี้แล้ว',
       );
     }
 
@@ -533,10 +533,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
           )
         : '';
 
-    await _promotionRepository.createOrUpdatePromotionGroup(
-      groupId: promoGroupId,
+    await _promotionRepository.createOrUpdatePromotion(
+      promotionId: promotionId,
       listId: listId,
-      name: groupName,
+      name: promotionName,
       type: selectedPromoTypeName,
       selectedCatalogPromoId: selectedCatalogPromoId,
       catalogPromoLabel: catalogLabel,
@@ -544,15 +544,15 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       displayName: displayName,
     );
 
-    for (var i = 0; i < itemsInGroup.length; i++) {
-      itemsInGroup[i]['promotion_name'] = groupName;
-      itemsInGroup[i]['promo_type'] = selectedPromoTypeName;
+    for (var i = 0; i < itemsInPromotion.length; i++) {
+      itemsInPromotion[i]['promotion_name'] = promotionName;
+      itemsInPromotion[i]['promo_type'] = selectedPromoTypeName;
     }
 
-    await _promotionRepository.savePromoItems(
-      itemsInGroup,
-      promoGroupId,
-      groupName,
+    await _promotionRepository.savePromotionItems(
+      itemsInPromotion,
+      promotionId,
+      promotionName,
       selectedPromoTypeName,
       listId,
       historyId,
@@ -563,7 +563,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
 
     hasChanges = false;
     notifyListeners();
-    return const SavePromotionGroupResult.success();
+    return const SavePromotionResult.success();
   }
 
   bool _isValidPriceOverrideCondition(String? raw) {
@@ -852,12 +852,12 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     return thresholdUnit == requiredThresholdUnit;
   }
 
-  bool _isValidGroupAmountDiscountCondition(String? raw) {
+  bool _isValidBillAmountDiscountCondition(String? raw) {
     final value = double.tryParse((raw ?? '').trim());
     return value != null && value > 0;
   }
 
-  bool _isValidGroupPercentDiscountCondition(String? raw) {
+  bool _isValidBillPercentDiscountCondition(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
     final parts = text.split(':');
@@ -874,7 +874,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     return true;
   }
 
-  bool _isValidGroupAmountWhenThresholdCondition(String? raw) {
+  bool _isValidBillAmountWhenThresholdCondition(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
     final parts = text.split(':');
@@ -886,7 +886,7 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
     return true;
   }
 
-  bool _isValidGroupPercentWhenThresholdCondition(String? raw) {
+  bool _isValidBillPercentWhenThresholdCondition(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
     final parts = text.split(':');

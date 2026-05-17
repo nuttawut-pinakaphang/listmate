@@ -4,7 +4,7 @@ import 'package:listmate/models/promotion_condition_draft.dart';
 import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
-import 'package:listmate/view_models/promotion_group_editor_view_model.dart';
+import 'package:listmate/view_models/promotion_editor_view_model.dart';
 import 'package:listmate/views/select_items_page.dart';
 import 'dart:convert';
 import 'dart:developer';
@@ -14,46 +14,46 @@ import 'package:listmate/views/barcode_scanner_page.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/theme/listmate_palette.dart';
 
-class PromotionGroupEditorPage extends StatefulWidget {
+class PromotionEditorPage extends StatefulWidget {
   final int listId;
   final String listName;
   final bool isEditing;
-  final String? editGroupId;
-  final String? editGroupName;
-  final String? editGroupType;
+  final String? editPromotionId;
+  final String? editPromotionName;
+  final String? editPromotionType;
   final int? itemIdToAutoEdit;
   final int? historyId;
   final Map<String, dynamic>? initialDraftItem;
 
-  const PromotionGroupEditorPage({
+  const PromotionEditorPage({
     super.key,
     required this.listId,
     required this.listName,
     this.isEditing = false,
-    this.editGroupId,
-    this.editGroupName,
-    this.editGroupType,
+    this.editPromotionId,
+    this.editPromotionName,
+    this.editPromotionType,
     this.historyId,
     this.itemIdToAutoEdit,
     this.initialDraftItem,
   });
 
   @override
-  State<PromotionGroupEditorPage> createState() =>
-      _PromotionGroupEditorPageState();
+  State<PromotionEditorPage> createState() =>
+      _PromotionEditorPageState();
 }
 
-class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
-  final PromotionGroupEditorViewModel _viewModel =
-      PromotionGroupEditorViewModel();
+class _PromotionEditorPageState extends State<PromotionEditorPage> {
+  final PromotionEditorViewModel _viewModel =
+      PromotionEditorViewModel();
   final ItemRepository _itemRepository = ItemRepository();
   final _formKey = GlobalKey<FormState>();
   final SpeechWrapper _promoSpeech = SpeechWrapper();
-  final SpeechWrapper _groupNameSpeech = SpeechWrapper();
+  final SpeechWrapper _promotionNameSpeech = SpeechWrapper();
   bool _isListeningPromoFields = false;
-  bool _isListeningGroupName = false;
+  bool _isListeningPromotionName = false;
 
-  late TextEditingController _groupNameController;
+  late TextEditingController _promotionNameController;
   late TextEditingController _promoDiscountController;
   late TextEditingController _promoBuyController;
   late TextEditingController _promoFreeController;
@@ -63,12 +63,12 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   String? _selectedDiscountUnit = '%';
   String? _selectedConditionUnit = 'ชิ้น';
 
-  List<Map<String, dynamic>> get _itemsInGroup => _viewModel.itemsInGroup;
-  bool get _isGroupNameEmpty => _viewModel.isGroupNameEmpty;
+  List<Map<String, dynamic>> get _itemsInPromotion => _viewModel.itemsInPromotion;
+  bool get _isPromotionNameEmpty => _viewModel.isPromotionNameEmpty;
   bool get _hasChanges => _viewModel.hasChanges;
   set _hasChanges(bool value) => _viewModel.hasChanges = value;
   bool get _isInputUnlocked => _viewModel.isInputUnlocked;
-  String get _promoGroupId => _viewModel.promoGroupId;
+  String get _promotionId => _viewModel.promotionId;
   int? get _selectedPromoTypeId => _viewModel.selectedPromoTypeId;
   int? get _selectedCatalogPromoId => _viewModel.selectedCatalogPromoId;
   List<Map<String, dynamic>> get _promotionTypes => _viewModel.promotionTypes;
@@ -95,26 +95,26 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     super.initState();
     _viewModel.initialize(
       isEditing: widget.isEditing,
-      editGroupId: widget.editGroupId,
-      editGroupType: widget.editGroupType,
+      editPromotionId: widget.editPromotionId,
+      editPromotionType: widget.editPromotionType,
       historyId: widget.historyId,
       itemIdToAutoEdit: widget.itemIdToAutoEdit,
     );
-    _groupNameController = TextEditingController();
+    _promotionNameController = TextEditingController();
     _promoDiscountController = TextEditingController();
     _promoBuyController = TextEditingController();
     _promoFreeController = TextEditingController();
     _promoConditionController = TextEditingController();
     _promoMaxCapController = TextEditingController();
     _stepUpController = TextEditingController();
-    _groupNameController.addListener(_validateGroupName);
+    _promotionNameController.addListener(_validatePromotionName);
 
-    if (widget.isEditing && widget.editGroupId != null) {
-      _groupNameController.text = widget.editGroupName ?? '';
+    if (widget.isEditing && widget.editPromotionId != null) {
+      _promotionNameController.text = widget.editPromotionName ?? '';
       _loadItemsFromDB();
     }
 
-    _validateGroupName();
+    _validatePromotionName();
     _updateInputLockState();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -125,19 +125,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _viewModel.loadPromotionCatalog(
-        promoGroupIdIfEditing: widget.isEditing && widget.editGroupId != null
-            ? widget.editGroupId
+        promotionIdIfEditing: widget.isEditing && widget.editPromotionId != null
+            ? widget.editPromotionId
             : null,
-        initialTypeName: widget.editGroupType,
+        initialTypeName: widget.editPromotionType,
       );
-      _hydrateConditionFieldsFromExistingGroup();
+      _hydrateConditionFieldsFromExistingPromotion();
       if (mounted) setState(() {});
     });
   }
 
-  void _validateGroupName() {
+  void _validatePromotionName() {
     setState(() {
-      _viewModel.updateGroupNameState(_groupNameController.text);
+      _viewModel.updatePromotionNameState(_promotionNameController.text);
     });
   }
 
@@ -151,16 +151,16 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     final initialDraftItem = widget.initialDraftItem;
     if (initialDraftItem != null) {
       final draftItemId = initialDraftItem['item_id'];
-      final alreadyInGroup = _viewModel.itemsInGroup.any(
+      final alreadyInPromotion = _viewModel.itemsInPromotion.any(
         (item) => item['item_id'] == draftItemId,
       );
-      if (!alreadyInGroup) {
+      if (!alreadyInPromotion) {
         _viewModel.upsertItem(
           resultData: initialDraftItem,
           isEditingItem: false,
           listId: widget.listId,
           historyId: widget.historyId,
-          promoGroupName: _groupNameController.text.trim(),
+          promotionName: _promotionNameController.text.trim(),
         );
       }
     }
@@ -213,7 +213,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _showRequiredDetailsValidation();
       return;
     }
-    _scanExistingItemAndAddToGroup();
+    _scanExistingItemAndAddToPromotion();
   }
 
   int _promotionFlag(dynamic raw) {
@@ -224,15 +224,15 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     return 0;
   }
 
-  bool _isExistingItemEligibleForPromoGroup(Map<String, dynamic> item) {
+  bool _isExistingItemEligibleForPromotion(Map<String, dynamic> item) {
     final promo = _promotionFlag(item['promotion']);
-    final mappedGroupId = (item['promotion_id'] ?? '').toString();
+    final mappedPromotionId = (item['promotion_id'] ?? '').toString();
     return promo == 0 ||
-        mappedGroupId.isEmpty ||
-        mappedGroupId == _promoGroupId;
+        mappedPromotionId.isEmpty ||
+        mappedPromotionId == _promotionId;
   }
 
-  Future<void> _scanExistingItemAndAddToGroup() async {
+  Future<void> _scanExistingItemAndAddToPromotion() async {
     final String? barcode = await BarcodeScannerPage.scan(context);
     if (barcode == null || barcode.isEmpty || barcode == '-1') return;
     if (!mounted) return;
@@ -255,7 +255,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     }
 
     final dynamic itemId = item['item_id'];
-    if (_itemsInGroup.any((i) => i['item_id'] == itemId)) {
+    if (_itemsInPromotion.any((i) => i['item_id'] == itemId)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -268,7 +268,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     }
 
     final String name = (item['name'] ?? '').toString().trim();
-    if (name.isNotEmpty && _viewModel.isDuplicateInGroup(name)) {
+    if (name.isNotEmpty && _viewModel.isDuplicateInPromotion(name)) {
       _showErrorDialog(
         context,
         'ชื่อสินค้าซ้ำ',
@@ -277,7 +277,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       return;
     }
 
-    if (!_isExistingItemEligibleForPromoGroup(item)) {
+    if (!_isExistingItemEligibleForPromotion(item)) {
       _showErrorDialog(
         context,
         'เพิ่มไม่ได้',
@@ -292,13 +292,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         isEditingItem: false,
         listId: widget.listId,
         historyId: widget.historyId,
-        promoGroupName: _groupNameController.text.trim(),
+        promotionName: _promotionNameController.text.trim(),
       );
       _syncSetRequiredQtyWithItems();
     });
   }
 
-  void _hydrateConditionFieldsFromExistingGroup() {
+  void _hydrateConditionFieldsFromExistingPromotion() {
     if (!widget.isEditing) return;
     if (_didHydrateConditionFromDb) return;
     final promoId = _selectedCatalogPromoId;
@@ -335,7 +335,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
   void _syncSetRequiredQtyWithItems() {
     final activeIds = <dynamic>{};
-    for (final item in _itemsInGroup) {
+    for (final item in _itemsInPromotion) {
       final itemId = item['item_id'];
       activeIds.add(itemId);
       _setRequiredQtyByItemId.putIfAbsent(itemId, () => 1);
@@ -484,7 +484,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (promoId == 3004) {
       final buyReq = _parseFreeGiftMapFromConditionRaw(raw, 'buyRequirements');
       final freeItems = _parseFreeGiftMapFromConditionRaw(raw, 'freeItems');
-      for (final item in _itemsInGroup) {
+      for (final item in _itemsInPromotion) {
         final name = (item['name'] ?? '').toString().trim();
         if (name.isEmpty) continue;
         final itemId = item['item_id'];
@@ -504,7 +504,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     final requirementsByName = _parseSetRequirementsByNameFromConditionRaw(raw);
     if (requirementsByName.isEmpty) return;
 
-    for (final item in _itemsInGroup) {
+    for (final item in _itemsInPromotion) {
       final name = (item['name'] ?? '').toString().trim();
       if (name.isEmpty) continue;
       final req = requirementsByName[name];
@@ -689,38 +689,38 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     );
   }
 
-  Future<void> _handleGroupNameMicPressed() async {
-    if (_isListeningGroupName) {
-      await _groupNameSpeech.stopListening(
+  Future<void> _handlePromotionNameMicPressed() async {
+    if (_isListeningPromotionName) {
+      await _promotionNameSpeech.stopListening(
         onListeningStatusChange: () {
           if (!mounted) return;
-          setState(() => _isListeningGroupName = false);
+          setState(() => _isListeningPromotionName = false);
         },
       );
       return;
     }
 
-    if (!_groupNameSpeech.isInitialized) {
-      await _groupNameSpeech.initializeIfNeeded(
+    if (!_promotionNameSpeech.isInitialized) {
+      await _promotionNameSpeech.initializeIfNeeded(
         onListeningStatusChange: () {
           if (!mounted) return;
-          setState(() => _isListeningGroupName = _groupNameSpeech.isListening);
+          setState(() => _isListeningPromotionName = _promotionNameSpeech.isListening);
         },
       );
     }
 
-    await _groupNameSpeech.startListening(
+    await _promotionNameSpeech.startListening(
       onListeningStatusChange: () {
         if (!mounted) return;
-        setState(() => _isListeningGroupName = _groupNameSpeech.isListening);
+        setState(() => _isListeningPromotionName = _promotionNameSpeech.isListening);
       },
       onRawText: (text) {
-        final groupName = text.trim();
-        if (groupName.isEmpty) return;
+        final promotionName = text.trim();
+        if (promotionName.isEmpty) return;
         setState(() {
-          _groupNameController.text = groupName;
-          _groupNameController.selection = TextSelection.fromPosition(
-            TextPosition(offset: _groupNameController.text.length),
+          _promotionNameController.text = promotionName;
+          _promotionNameController.selection = TextSelection.fromPosition(
+            TextPosition(offset: _promotionNameController.text.length),
           );
         });
       },
@@ -728,9 +728,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         final candidate = (parsedResult['name'] ?? '').trim();
         if (candidate.isEmpty) return;
         setState(() {
-          _groupNameController.text = candidate;
-          _groupNameController.selection = TextSelection.fromPosition(
-            TextPosition(offset: _groupNameController.text.length),
+          _promotionNameController.text = candidate;
+          _promotionNameController.selection = TextSelection.fromPosition(
+            TextPosition(offset: _promotionNameController.text.length),
           );
         });
       },
@@ -740,9 +740,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   @override
   void dispose() {
     _promoSpeech.cancelListening(onListeningStatusChange: () {});
-    _groupNameSpeech.cancelListening(onListeningStatusChange: () {});
-    _groupNameController.removeListener(_validateGroupName);
-    _groupNameController.dispose();
+    _promotionNameSpeech.cancelListening(onListeningStatusChange: () {});
+    _promotionNameController.removeListener(_validatePromotionName);
+    _promotionNameController.dispose();
     _promoDiscountController.dispose();
     _promoBuyController.dispose();
     _promoFreeController.dispose();
@@ -826,7 +826,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     );
   }
 
-  Future<void> _removeItemFromGroup(dynamic itemId, String itemName) async {
+  Future<void> _removeItemFromPromotion(dynamic itemId, String itemName) async {
     final bool? didConfirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1045,7 +1045,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           const SizedBox(height: 4),
           const Divider(height: 1),
           const SizedBox(height: 8),
-          if (_itemsInGroup.isEmpty)
+          if (_itemsInPromotion.isEmpty)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
@@ -1062,13 +1062,13 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           else if (isFreeGift)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: _itemsInGroup
+              children: _itemsInPromotion
                   .map((item) => _buildSetItemRow(item, showRoleToggle: true))
                   .toList(),
             )
           else
             Column(
-              children: _itemsInGroup
+              children: _itemsInPromotion
                   .map((item) => _buildSetItemRow(item))
                   .toList(),
             ),
@@ -1082,14 +1082,14 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   Future<void> _openSelectExistingItemsPage() async {
-    final selectableItems = await _viewModel.loadSelectableItemsForGroup(
+    final selectableItems = await _viewModel.loadSelectableItemsForPromotion(
       listId: widget.listId,
       historyId: widget.historyId,
     );
     if (!mounted) return;
 
     final selectedIds = <dynamic>{
-      for (final item in _itemsInGroup) item['item_id'],
+      for (final item in _itemsInPromotion) item['item_id'],
     };
     final result = await showModalBottomSheet<List<Map<String, dynamic>>>(
       context: context,
@@ -1103,11 +1103,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
 
     if (result == null) return;
     setState(() {
-      _viewModel.replaceItemsInGroup(
+      _viewModel.replaceItemsInPromotion(
         selectedItems: result,
         listId: widget.listId,
         historyId: widget.historyId,
-        promoGroupName: _groupNameController.text.trim(),
+        promotionName: _promotionNameController.text.trim(),
       );
       _syncSetRequiredQtyWithItems();
     });
@@ -1481,7 +1481,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                     if (_dialogFormKey.currentState!.validate()) {
                       final newItemName = _nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
-                      bool isDuplicateInUIList = _viewModel.isDuplicateInGroup(
+                      bool isDuplicateInUIList = _viewModel.isDuplicateInPromotion(
                         newItemName,
                         editingItemId: isEditingItem ? currentItemId : null,
                       );
@@ -1546,7 +1546,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           isEditingItem: isEditingItem,
           listId: widget.listId,
           historyId: widget.historyId,
-          promoGroupName: _groupNameController.text.trim(),
+          promotionName: _promotionNameController.text.trim(),
         );
         _syncSetRequiredQtyWithItems();
       });
@@ -1805,7 +1805,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                       final newItemName = _nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
                       final bool _isHistoryMode = widget.historyId != null;
-                      bool isDuplicateInUIList = _viewModel.isDuplicateInGroup(
+                      bool isDuplicateInUIList = _viewModel.isDuplicateInPromotion(
                         newItemName,
                         editingItemId: isEditingItem ? currentItemId : null,
                       );
@@ -1868,7 +1868,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
           isEditingItem: isEditingItem,
           listId: widget.listId,
           historyId: widget.historyId,
-          promoGroupName: _groupNameController.text.trim(),
+          promotionName: _promotionNameController.text.trim(),
         );
         _syncSetRequiredQtyWithItems();
       });
@@ -1883,11 +1883,11 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _showErrorDialog(context, 'ข้อมูลไม่ครบ', 'กรุณากรอกข้อมูลให้ครบถ้วน');
       return false;
     }
-    final groupName = _groupNameController.text.trim();
+    final promotionName = _promotionNameController.text.trim();
     final conditionValue = _buildConditionValueForSave();
     try {
       final result = await _viewModel.saveChanges(
-        groupName: groupName,
+        promotionName: promotionName,
         listId: widget.listId,
         historyId: widget.historyId,
         conditionValue: conditionValue,
@@ -1939,7 +1939,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       if (setPrice == null || setPrice <= 0) return null;
 
       final requirements = <String, int>{};
-      for (final item in _itemsInGroup) {
+      for (final item in _itemsInPromotion) {
         final itemName = (item['name'] ?? '').toString().trim();
         if (itemName.isEmpty) continue;
         final requiredQty = _safeSetRequiredQtyForItem(item);
@@ -1956,7 +1956,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (promoId == 3004) {
       final buyReq = <String, int>{};
       final freeItems = <String, int>{};
-      for (final item in _itemsInGroup) {
+      for (final item in _itemsInPromotion) {
         final itemName = (item['name'] ?? '').toString().trim();
         if (itemName.isEmpty) continue;
         final qty = _safeSetRequiredQtyForItem(item);
@@ -1977,7 +1977,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       final unit = _selectedDiscountUnit == '%' ? 'pct' : 'bath';
 
       final requirements = <String, int>{};
-      for (final item in _itemsInGroup) {
+      for (final item in _itemsInPromotion) {
         final itemName = (item['name'] ?? '').toString().trim();
         if (itemName.isEmpty) continue;
         final requiredQty = _safeSetRequiredQtyForItem(item);
@@ -2119,19 +2119,19 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 child: Column(
                   children: [
                     TextFormField(
-                      controller: _groupNameController,
+                      controller: _promotionNameController,
                       style: const TextStyle(color: ListmatePalette.primaryDark),
                       decoration: _fieldDecoration(
                         labelText: 'ชื่อโปรโมชัน',
                         suffixIcon: IconButton(
-                          onPressed: _handleGroupNameMicPressed,
+                          onPressed: _handlePromotionNameMicPressed,
                           icon: Icon(
-                            _isListeningGroupName ? Icons.stop : Icons.mic,
-                            color: _isListeningGroupName
+                            _isListeningPromotionName ? Icons.stop : Icons.mic,
+                            color: _isListeningPromotionName
                                 ? Colors.red
                                 : const Color(0xFF65558F),
                           ),
-                          tooltip: _isListeningGroupName
+                          tooltip: _isListeningPromotionName
                               ? 'หยุดพูดชื่อโปรโมชัน'
                               : 'พูดชื่อโปรโมชันสินค้า',
                         ),
@@ -2143,7 +2143,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         return null;
                       },
                       onChanged: (_) {
-                        _validateGroupName();
+                        _validatePromotionName();
                       },
                     ),
                     const SizedBox(height: 16),
@@ -2283,7 +2283,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 4003 ||
                                       newValue == 4004 ||
                                       newValue == 2002) {
-                                    _hydrateConditionFieldsFromExistingGroup();
+                                    _hydrateConditionFieldsFromExistingPromotion();
                                   }
                                 });
                               },
@@ -2336,7 +2336,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   ),
                   child: Center(
                     child: Text(
-                      'สินค้าในโปรโมชัน (${_itemsInGroup.length} รายการ)',
+                      'สินค้าในโปรโมชัน (${_itemsInPromotion.length} รายการ)',
                       style: GoogleFonts.kanit(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -2349,7 +2349,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                 Expanded(
                   child: _isLoading
                       ? const Center(child: CircularProgressIndicator())
-                      : _itemsInGroup.isEmpty
+                      : _itemsInPromotion.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -2370,9 +2370,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.all(8.0),
-                          itemCount: _itemsInGroup.length,
+                          itemCount: _itemsInPromotion.length,
                           itemBuilder: (context, index) {
-                            final item = _itemsInGroup[index];
+                            final item = _itemsInPromotion[index];
                             final String name = item['name'] ?? 'ไม่มีชื่อ';
                             final String quantity = (item['quantity'] ?? 1)
                                 .toString();
@@ -2434,7 +2434,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                         _showNoBarcodeDialog(itemToEdit: item);
                                       }
                                     } else if (value == 'remove') {
-                                      _removeItemFromGroup(
+                                      _removeItemFromPromotion(
                                         item['item_id'],
                                         name,
                                       );

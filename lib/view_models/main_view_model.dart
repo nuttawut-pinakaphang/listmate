@@ -34,7 +34,7 @@ class MainViewModel extends ChangeNotifier {
   Map<String, dynamic> calculateSummary({
     required List<Map<String, dynamic>> items,
     required List<int> quantities,
-    required List<Map<String, dynamic>> promotionGroups,
+    required List<Map<String, dynamic>> promotions,
   }) {
     final List<Map<String, dynamic>> currentItemsWithQuantities = [];
     for (int i = 0; i < items.length; i++) {
@@ -56,7 +56,7 @@ class MainViewModel extends ChangeNotifier {
       };
     }
 
-    final result = calculateTotals(currentItemsWithQuantities, promotionGroups);
+    final result = calculateTotals(currentItemsWithQuantities, promotions);
     final promoItemDetails =
         (result['promoDetails'] as List)
             .map(
@@ -109,12 +109,12 @@ class MainViewModel extends ChangeNotifier {
   }) async {
     final results = await Future.wait([
       _itemRepository.getAllDataByTitleId(listId),
-      _promotionRepository.getPromotionGroups(listId),
+      _promotionRepository.getPromotions(listId),
     ]);
 
     return {
       'items': results[0] as List<Map<String, dynamic>>,
-      'groups': results[1] as List<Map<String, dynamic>>,
+      'promotions': results[1] as List<Map<String, dynamic>>,
     };
   }
 
@@ -197,13 +197,13 @@ class MainViewModel extends ChangeNotifier {
     return _itemRepository.deleteItem(itemId);
   }
 
-  Future<List<Map<String, dynamic>>> getPromoGroupItems({
-    required String? promoGroupId,
+  Future<List<Map<String, dynamic>>> getPromotionItems({
+    required String? promotionId,
     required int excludeItemId,
   }) async {
-    if (promoGroupId == null) return [];
-    return _itemRepository.getItemsByPromoGroup(
-      promoGroupId,
+    if (promotionId == null) return [];
+    return _itemRepository.getItemsByPromotion(
+      promotionId,
       excludeItemId: excludeItemId,
     );
   }

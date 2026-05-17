@@ -135,7 +135,7 @@ class PromotionVoiceParserService {
         if (discount == null) return null;
         return {'discount': discount, 'discountUnit': 'บาท'};
       case 4001:
-        final discount = _extractGroupAmountDiscountFromSpeech(normalizedText);
+        final discount = _extractBillAmountDiscountFromSpeech(normalizedText);
         if (discount == null) return null;
         return {'discount': discount, 'discountUnit': 'บาท'};
       case 1004:
@@ -149,7 +149,7 @@ class PromotionVoiceParserService {
         return _extractFreeWhenAmountThresholdFromSpeech(normalizedText);
       case 4002:
         final parsedBillPercentDiscount =
-            _extractGroupPercentDiscountFromSpeech(normalizedText);
+            _extractBillPercentDiscountFromSpeech(normalizedText);
         if (parsedBillPercentDiscount == null) return null;
         return parsedBillPercentDiscount;
       default:
@@ -819,7 +819,7 @@ class PromotionVoiceParserService {
     };
   }
 
-  static Map<String, String>? _extractGroupPercentDiscountFromSpeech(
+  static Map<String, String>? _extractBillPercentDiscountFromSpeech(
     String normalizedText,
   ) {
     if (!(normalizedText.contains('ลด') || normalizedText.contains('ลดราคา')) ||
@@ -847,7 +847,7 @@ class PromotionVoiceParserService {
   }
 
   static Map<String, String>?
-  _extractGroupAmountDiscountWhenThresholdFromSpeech(String normalizedText) {
+  _extractBillAmountDiscountWhenThresholdFromSpeech(String normalizedText) {
     if (!(normalizedText.contains('ลด') || normalizedText.contains('ลดราคา')) ||
         !normalizedText.contains('เมื่อซื้อครบ')) {
       return null;
@@ -875,7 +875,7 @@ class PromotionVoiceParserService {
   }
 
   static Map<String, String>?
-  _extractGroupPercentDiscountWhenThresholdFromSpeech(String normalizedText) {
+  _extractBillPercentDiscountWhenThresholdFromSpeech(String normalizedText) {
     final hasDiscountKeyword =
         normalizedText.contains('ลด ') || normalizedText.contains('ลดราคา');
     if (!hasDiscountKeyword || !normalizedText.contains('เมื่อซื้อครบ')) {
@@ -917,7 +917,7 @@ class PromotionVoiceParserService {
     };
   }
 
-  static String? _extractGroupAmountDiscountFromSpeech(String normalizedText) {
+  static String? _extractBillAmountDiscountFromSpeech(String normalizedText) {
     if (normalizedText.contains('ลดราคา') || normalizedText.contains('ลด ')) {
       return extractPriceWithBahtSatang(normalizedText);
     }

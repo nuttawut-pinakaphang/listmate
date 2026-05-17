@@ -45,7 +45,7 @@ class _MainPageState extends State<MainPage>
   final List<TextEditingController> _quantityControllers = [];
   List<Map<String, dynamic>> _items = [];
   List<Map<String, dynamic>> _promoItemDetails = [];
-  List<Map<String, dynamic>> _promotionGroups = [];
+  List<Map<String, dynamic>> _promotions = [];
   double _total = 0.0;
   bool _isLoading = false;
   final BarcodeService _barcodeService = BarcodeService();
@@ -110,7 +110,7 @@ class _MainPageState extends State<MainPage>
       _isLoading = clearedState['isLoading'] as bool;
       _promoItemDetails =
           clearedState['promoItemDetails'] as List<Map<String, dynamic>>;
-      _promotionGroups = [];
+      _promotions = [];
     });
     _setDefaultListTitle(force: true);
     _updateTotals();
@@ -193,7 +193,7 @@ class _MainPageState extends State<MainPage>
       quantities: _quantityControllers
           .map((c) => int.tryParse(c.text) ?? 0)
           .toList(),
-      promotionGroups: _promotionGroups,
+      promotions: _promotions,
     );
     if (!mounted) return;
     setState(() {
@@ -285,7 +285,7 @@ class _MainPageState extends State<MainPage>
     if (_currentListId == null) {
       setState(() {
         _items = [];
-        _promotionGroups = [];
+        _promotions = [];
         _isLoading = false;
       });
       _updateTotals();
@@ -300,8 +300,8 @@ class _MainPageState extends State<MainPage>
     final dataBundle = await _viewModel.loadListData(listId: _currentListId!);
     final List<Map<String, dynamic>> data =
         dataBundle['items'] as List<Map<String, dynamic>>;
-    final List<Map<String, dynamic>> groupsData =
-        dataBundle['groups'] as List<Map<String, dynamic>>;
+    final List<Map<String, dynamic>> promotionsData =
+        dataBundle['promotions'] as List<Map<String, dynamic>>;
 
     if (!mounted) return;
 
@@ -309,8 +309,8 @@ class _MainPageState extends State<MainPage>
       _items = [
         for (final row in data) Map<String, dynamic>.from(row),
       ];
-      _promotionGroups = [
-        for (final row in groupsData) Map<String, dynamic>.from(row),
+      _promotions = [
+        for (final row in promotionsData) Map<String, dynamic>.from(row),
       ];
       for (var item in _items) {
         final controller = TextEditingController(
@@ -688,12 +688,12 @@ class _MainPageState extends State<MainPage>
     final double lineSubtotal = unitPrice * quantity;
     final bool hasPromo = item['promotion'] == 1;
     final int itemId = item['item_id'] as int;
-    final String promoGroupName = item['promotion_name'] ?? 'โปรโมชัน';
-    final String groupDisplay =
-        (item['promo_group_display_name'] as String?)?.trim() ?? '';
+    final String promotionName = item['promotion_name'] ?? 'โปรโมชัน';
+    final String promotionDisplay =
+        (item['promotion_display_name'] as String?)?.trim() ?? '';
     final String promoLabel =
-        groupDisplay.isNotEmpty
-            ? groupDisplay
+        promotionDisplay.isNotEmpty
+            ? promotionDisplay
             : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
                   ? (item['promo_type'] as String).trim()
                   : 'โปรโมชัน');
@@ -793,7 +793,7 @@ class _MainPageState extends State<MainPage>
                               ),
                             ),
                             child: Text(
-                              '$promoLabel ($promoGroupName)',
+                              '$promoLabel ($promotionName)',
                               style: GoogleFonts.kanit(
                                 fontSize: 12,
                                 height: 1.2,
@@ -947,8 +947,8 @@ class _MainPageState extends State<MainPage>
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: FutureBuilder<List<Map<String, dynamic>>>(
                   future: (item['promotion_id'] != null)
-                      ? _viewModel.getPromoGroupItems(
-                          promoGroupId: item['promotion_id'],
+                      ? _viewModel.getPromotionItems(
+                          promotionId: item['promotion_id'],
                           excludeItemId: itemId,
                         )
                       : Future.value([]),

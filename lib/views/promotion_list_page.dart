@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:listmate/view_models/promotion_list_view_model.dart';
-import 'package:listmate/views/promotion_group_editor_page.dart';
+import 'package:listmate/views/promotion_editor_page.dart';
 import 'package:listmate/theme/listmate_palette.dart';
 
 class PromotionListPage extends StatefulWidget {
@@ -33,7 +33,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
     _searchController.addListener(() {
       _viewModel.setSearchQuery(_searchController.text);
     });
-    _viewModel.loadGroups(widget.listId);
+    _viewModel.loadPromotions(widget.listId);
   }
 
   @override
@@ -67,19 +67,19 @@ class _PromotionListPageState extends State<PromotionListPage> {
     }
   }
 
-  Future<void> _navigateToEditor(Map<String, dynamic>? groupData) async {
-    final bool isEditing = groupData != null;
+  Future<void> _navigateToEditor(Map<String, dynamic>? promotionData) async {
+    final bool isEditing = promotionData != null;
 
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => PromotionGroupEditorPage(
+        builder: (context) => PromotionEditorPage(
           listId: widget.listId,
           listName: widget.listName,
           isEditing: isEditing,
-          editGroupId: isEditing ? groupData['promotion_id'] : null,
-          editGroupName: isEditing ? groupData['name'] : null,
-          editGroupType: isEditing ? groupData['type'] : null,
+          editPromotionId: isEditing ? promotionData['promotion_id'] : null,
+          editPromotionName: isEditing ? promotionData['name'] : null,
+          editPromotionType: isEditing ? promotionData['type'] : null,
           historyId: widget.historyId,
         ),
       ),
@@ -90,7 +90,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
     }
   }
 
-  Future<void> _deleteGroup(String groupId, String groupName) async {
+  Future<void> _deletePromotion(String promotionId, String promotionName) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -102,7 +102,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
           ),
         ),
         content: Text(
-          'คุณต้องการลบโปรโมชัน "$groupName" ใช่หรือไม่?\nสินค้าทั้งหมดในโปรโมชันนี้จะถูกลบไปด้วย',
+          'คุณต้องการลบโปรโมชัน "$promotionName" ใช่หรือไม่?\nสินค้าทั้งหมดในโปรโมชันนี้จะถูกลบไปด้วย',
           style: GoogleFonts.kanit(fontSize: 16),
         ),
         actions: [
@@ -123,7 +123,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
     );
 
     if (confirm == true) {
-      await _viewModel.deleteGroup(listId: widget.listId, groupId: groupId);
+      await _viewModel.deletePromotion(listId: widget.listId, promotionId: promotionId);
     }
   }
 
@@ -241,7 +241,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
   }
 
   Widget _buildPromoListBody() {
-    if (_viewModel.promotionGroups.isEmpty) {
+    if (_viewModel.promotions.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -261,7 +261,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
         ),
       );
     }
-    final display = _viewModel.displayPromotionGroups;
+    final display = _viewModel.displayPromotions;
     if (display.isEmpty) {
       return Center(
         child: Text(
@@ -278,11 +278,11 @@ class _PromotionListPageState extends State<PromotionListPage> {
       padding: const EdgeInsets.all(8.0),
       itemCount: display.length,
       itemBuilder: (context, index) {
-        final group = display[index];
-        final String groupName = group['name'] ?? 'ไม่มีชื่อโปรโมชัน';
-        final String groupType = group['promo_name'] ?? 'N/A';
-        final int itemCount = (group['item_count'] as num?)?.toInt() ?? 0;
-        final int? promoId = (group['promo_id'] as num?)?.toInt();
+        final promotion = display[index];
+        final String promotionName = promotion['name'] ?? 'ไม่มีชื่อโปรโมชัน';
+        final String promotionType = promotion['promo_name'] ?? 'N/A';
+        final int itemCount = (promotion['item_count'] as num?)?.toInt() ?? 0;
+        final int? promoId = (promotion['promo_id'] as num?)?.toInt();
         final bool isCategoryFive =
             promoId == 4001 || promoId == 4002 || promoId == 4003 || promoId == 4004;
         final bool hasNoItems = itemCount == 0 && !isCategoryFive;
@@ -302,7 +302,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
               children: [
                 ListTile(
               contentPadding: const EdgeInsets.only(left: 24, right: 4),
-              onTap: () => _navigateToEditor(group),
+              onTap: () => _navigateToEditor(promotion),
               title: RichText(
                 text: TextSpan(
                   style: GoogleFonts.kanit(
@@ -320,12 +320,12 @@ class _PromotionListPageState extends State<PromotionListPage> {
                           color: Colors.red,
                         ),
                       ),
-                    TextSpan(text: groupName),
+                    TextSpan(text: promotionName),
                   ],
                 ),
               ),
               subtitle: Text(
-                'ประเภท: $groupType',
+                'ประเภท: $promotionType',
                 style: GoogleFonts.kanit(
                   fontSize: 13,
                   color: ListmatePalette.primaryDark.withValues(alpha: 0.72),
@@ -340,9 +340,9 @@ class _PromotionListPageState extends State<PromotionListPage> {
                 ),
                 onSelected: (value) {
                   if (value == 'edit') {
-                    _navigateToEditor(group);
+                    _navigateToEditor(promotion);
                   } else if (value == 'delete') {
-                    _deleteGroup(group['promotion_id'], groupName);
+                    _deletePromotion(promotion['promotion_id'], promotionName);
                   }
                 },
                 itemBuilder: (context) => [

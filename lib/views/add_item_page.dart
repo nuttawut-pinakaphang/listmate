@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:listmate/views/promotion_group_editor_page.dart';
+import 'package:listmate/views/promotion_editor_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/view_models/add_item_view_model.dart';
@@ -433,7 +433,7 @@ class _AddItemPageState extends State<AddItemPage> {
           _removePromoOnSave &&
           widget.editItem != null &&
           widget.editItem!['item_id'] != null) {
-        await _viewModel.unlinkItemFromPromoGroup(
+        await _viewModel.unlinkItemFromPromotion(
           widget.editItem!['item_id'] as int,
         );
       }
@@ -459,27 +459,27 @@ class _AddItemPageState extends State<AddItemPage> {
     final int listId = item['title_id'] as int;
     final int? historyId = item['history_id'];
     final String listName = widget.titleText ?? "ประวัติ";
-    final String newGroupId = _uuid.v4();
-    final String baseGroupName = "โปรโมชันใหม่";
-    final String newGroupName = await _viewModel.nextPromoGroupName(
-      baseName: baseGroupName,
+    final String newPromotionId = _uuid.v4();
+    final String basePromotionName = "โปรโมชันใหม่";
+    final String newPromotionName = await _viewModel.nextPromotionName(
+      baseName: basePromotionName,
       listId: listId,
     );
-    final String newGroupType = "1 แถม 1";
+    final String newPromotionType = "1 แถม 1";
 
     try {
       if (!mounted) return;
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => PromotionGroupEditorPage(
+          builder: (context) => PromotionEditorPage(
             listId: listId,
             listName: listName,
             historyId: historyId,
             isEditing: true,
-            editGroupId: newGroupId,
-            editGroupName: newGroupName,
-            editGroupType: newGroupType,
+            editPromotionId: newPromotionId,
+            editPromotionName: newPromotionName,
+            editPromotionType: newPromotionType,
             initialDraftItem: Map<String, dynamic>.from(item),
           ),
         ),
@@ -807,15 +807,15 @@ class _AddItemPageState extends State<AddItemPage> {
       return const SizedBox.shrink();
     }
     final item = widget.editItem!;
-    final String? promoGroupId = item['promotion_id'] as String?;
-    if (promoGroupId == null) {
+    final String? promotionId = item['promotion_id'] as String?;
+    if (promotionId == null) {
       return const SizedBox.shrink();
     }
-    final String groupName = (item['promotion_name'] as String?) ?? 'ไม่ระบุ';
-    final String groupDisplayName =
-        ((item['promo_group_display_name'] as String?)?.trim().isNotEmpty ==
+    final String promotionName = (item['promotion_name'] as String?) ?? 'ไม่ระบุ';
+    final String promotionDisplayName =
+        ((item['promotion_display_name'] as String?)?.trim().isNotEmpty ==
             true)
-        ? (item['promo_group_display_name'] as String).trim()
+        ? (item['promotion_display_name'] as String).trim()
         : (((item['promo_display_name'] as String?)?.trim().isNotEmpty == true)
               ? (item['promo_display_name'] as String).trim()
               : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
@@ -886,7 +886,7 @@ class _AddItemPageState extends State<AddItemPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  groupName,
+                  promotionName,
                   style: GoogleFonts.kanit(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -895,7 +895,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  groupDisplayName,
+                  promotionDisplayName,
                   style: GoogleFonts.kanit(
                     fontSize: 13,
                     color: ListmatePalette.accent,
@@ -909,7 +909,7 @@ class _AddItemPageState extends State<AddItemPage> {
             tooltip: 'ตัวเลือก',
             onSelected: (value) async {
               if (value == 'remove_from_promo') {
-                await _confirmRemoveFromPromoGroup();
+                await _confirmRemoveFromPromotion();
               }
             },
             itemBuilder: (context) => [
@@ -932,7 +932,7 @@ class _AddItemPageState extends State<AddItemPage> {
     );
   }
 
-  Future<void> _confirmRemoveFromPromoGroup() async {
+  Future<void> _confirmRemoveFromPromotion() async {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

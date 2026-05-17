@@ -35,7 +35,6 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
   final BarcodeService _barcodeService = BarcodeService();
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> get _filteredItems => _viewModel.filteredItems;
-  List<Map<String, dynamic>> get _promotionGroups => _viewModel.promotionGroups;
 
   @override
   void initState() {
@@ -323,12 +322,12 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     final double lineSubtotal = unitPrice * quantity;
     final bool hasPromo = item['promotion'] == 1;
     final int itemId = item['item_id'] as int;
-    final String promoGroupName = item['promotion_name'] ?? 'โปรโมชัน';
-    final String groupDisplay =
-        (item['promo_group_display_name'] as String?)?.trim() ?? '';
+    final String promotionName = item['promotion_name'] ?? 'โปรโมชัน';
+    final String promotionDisplay =
+        (item['promotion_display_name'] as String?)?.trim() ?? '';
     final String promoLabel =
-        groupDisplay.isNotEmpty
-            ? groupDisplay
+        promotionDisplay.isNotEmpty
+            ? promotionDisplay
             : ((item['promo_type'] as String?)?.trim().isNotEmpty == true
                   ? (item['promo_type'] as String).trim()
                   : 'โปรโมชัน');
@@ -428,7 +427,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                               ),
                             ),
                             child: Text(
-                              '$promoLabel ($promoGroupName)',
+                              '$promoLabel ($promotionName)',
                               style: GoogleFonts.kanit(
                                 fontSize: 12,
                                 height: 1.2,
@@ -521,8 +520,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: FutureBuilder<List<Map<String, dynamic>>>(
-                  future: _viewModel.getPromoGroupItems(
-                    promoGroupId: item['promotion_id'],
+                  future: _viewModel.getPromotionItems(
+                    promotionId: item['promotion_id'],
                     historyId: widget.historyId,
                     excludeItemId: itemId,
                   ),

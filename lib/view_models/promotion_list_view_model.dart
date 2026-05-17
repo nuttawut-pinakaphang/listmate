@@ -7,16 +7,16 @@ class PromotionListViewModel extends ChangeNotifier {
 
   final PromotionRepository _promotionRepository;
 
-  List<Map<String, dynamic>> _promotionGroups = [];
+  List<Map<String, dynamic>> _promotions = [];
   bool _isLoading = true;
   bool _hasChanges = false;
   String _searchQuery = '';
 
-  List<Map<String, dynamic>> get promotionGroups => _promotionGroups;
-  List<Map<String, dynamic>> get displayPromotionGroups {
+  List<Map<String, dynamic>> get promotions => _promotions;
+  List<Map<String, dynamic>> get displayPromotions {
     final q = _searchQuery.trim().toLowerCase();
-    if (q.isEmpty) return List<Map<String, dynamic>>.from(_promotionGroups);
-    return _promotionGroups
+    if (q.isEmpty) return List<Map<String, dynamic>>.from(_promotions);
+    return _promotions
         .where((g) {
           final name = (g['name'] ?? '').toString().toLowerCase();
           return name.contains(q);
@@ -32,26 +32,26 @@ class PromotionListViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadGroups(int listId) async {
+  Future<void> loadPromotions(int listId) async {
     _isLoading = true;
     notifyListeners();
 
-    _promotionGroups = await _promotionRepository.getPromotionGroups(listId);
+    _promotions = await _promotionRepository.getPromotions(listId);
     _isLoading = false;
     notifyListeners();
   }
 
-  Future<void> deleteGroup({
+  Future<void> deletePromotion({
     required int listId,
-    required String groupId,
+    required String promotionId,
   }) async {
-    await _promotionRepository.deletePromotionGroup(groupId);
+    await _promotionRepository.deletePromotion(promotionId);
     _hasChanges = true;
-    await loadGroups(listId);
+    await loadPromotions(listId);
   }
 
   Future<void> reloadAfterEditor(int listId) async {
     _hasChanges = true;
-    await loadGroups(listId);
+    await loadPromotions(listId);
   }
 }

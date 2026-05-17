@@ -13,14 +13,14 @@ class ItemRepository {
       _dbHelper.updateItemQuantity(itemId, newQuantity);
   Future<void> deleteItem(int itemId) => _dbHelper.deleteItem(itemId);
 
-  Future<List<Map<String, dynamic>>> getItemsByPromoGroup(
-    String groupId, {
+  Future<List<Map<String, dynamic>>> getItemsByPromotion(
+    String promotionId, {
     int? listId,
     int? historyId,
     int? excludeItemId,
   }) =>
-      _dbHelper.getItemsByPromoGroup(
-        groupId,
+      _dbHelper.getItemsByPromotion(
+        promotionId,
         listId: listId,
         historyId: historyId,
         excludeItemId: excludeItemId,
@@ -42,23 +42,23 @@ class ItemRepository {
     String name,
     int historyId, {
     int? excludeItemId,
-    String? excludeGroupId,
+    String? excludePromotionId,
   }) => _dbHelper.itemExistsWithNameInHistory(
         name,
         historyId,
         excludeItemId: excludeItemId,
-        excludeGroupId: excludeGroupId,
+        excludePromotionId: excludePromotionId,
       );
   Future<bool> itemExistsWithNameInTitle(
     String name,
     int titleId, {
     int? excludeItemId,
-    String? excludeGroupId,
+    String? excludePromotionId,
   }) => _dbHelper.itemExistsWithNameInTitle(
         name,
         titleId,
         excludeItemId: excludeItemId,
-        excludeGroupId: excludeGroupId,
+        excludePromotionId: excludePromotionId,
       );
 
   Future<List<String>> getAllItemNamesInHistory(int historyId) =>
@@ -74,11 +74,11 @@ class ItemRepository {
   Future<int> updateItemPromotion(
     int itemId, {
     required int promotion,
-    required String? promoGroup,
+    required String? promotionId,
   }) => _dbHelper.updateItemPromotion(
         itemId,
         promotion: promotion,
-        promoGroup: promoGroup,
+        promotionId: promotionId,
       );
 
   Future<bool> itemExistsWithBarcodeInHistory(String barcode, int historyId) =>
