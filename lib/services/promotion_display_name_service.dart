@@ -60,6 +60,14 @@ class PromotionDisplayNameService {
         final specialSetName = _displayNameForSpecialSet(raw);
         if (specialSetName != null) return specialSetName;
         break;
+      case 1004:
+        if (decoded != null &&
+            (decoded.stepUp ?? '').isNotEmpty &&
+            (decoded.discount ?? '').isNotEmpty) {
+          final u = decoded.discountUnit == '%' ? '%' : 'บาท';
+          return 'ชิ้นที่ ${decoded.stepUp} ลด ${decoded.discount} $u';
+        }
+        break;
       case 2002:
         if (decoded != null &&
             (decoded.stepUp ?? '').isNotEmpty &&

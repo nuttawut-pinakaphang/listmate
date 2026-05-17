@@ -41,6 +41,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isDiscountWhenQtyThreshold => promoId == 1002; //ลดราคาเมื่อซื้อครบจำนวน
   bool get _isDiscountWhenAmountThreshold => promoId == 1003; //ลดราคาเมื่อซื้อครบมูลค่า
   bool get _isSpecialPrice => promoId == 2001; //ราคาพิเศษ
+  bool get _isNextItemDiscount => promoId == 1004; //ชิ้นที่ถัดไปลดราคา
   bool get _isNextItemSpecialPrice => promoId == 2002; //ชิ้นที่ถัดไปราคาพิเศษ
   bool get _isPriceTagWhenThresholdMet => promoId == 2003 || promoId == 2004; // 2003 ซื้อครบจำนวนแล้วได้ราคาพิเศษ / 2004 ซื้อครบมูลค่าแล้วได้ราคาพิเศษ
   bool get _isSpecialSetPrice => promoId == 2005; //ซื้อเป็นเซตราคาพิเศษ
@@ -58,6 +59,7 @@ class PromotionFieldsSection extends StatelessWidget {
       children: [
         if (_shouldShowDiscount()) _discountFields(),
         if (_isBuyGetFree) _pairFields(),
+        if (_isNextItemDiscount) _stepUpDiscountFields(),
         if (_isNextItemSpecialPrice) _stepUpPriceFields(),
 
         if (!_isBuyOneGetOne) ...[
@@ -374,6 +376,29 @@ class PromotionFieldsSection extends StatelessWidget {
     );
   }
 
+  Widget _stepUpDiscountFields() {
+    return Row(
+      children: [
+        Expanded(
+          flex: 1,
+          child: _numberField(controller: stepUpController, label: "ชิ้นที่"),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 2,
+          child: _numberField(controller: discountController, label: "ลดราคา"),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _dropdownPercentAndBath(
+            value: discountUnitValue,
+            onChanged: onDiscountUnitChanged,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _bottomSection() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -549,6 +574,9 @@ class PromotionFieldsSection extends StatelessWidget {
         break;
       case 2005:
         hintText = 'ราคา 299 บาท';
+        break;
+      case 1004:
+        hintText = '1. ชิ้นที่ 2 ลด 10 บาท\n2. ชิ้นที่ 2 ลด 10 เปอร์เซ็นต์\n*สามารถพูดทีละส่วนได้';
         break;
       case 2002:
         hintText = 'ชิ้นที่ 2 ในราคา 1 บาท\n*สามารถพูดทีละส่วนได้';

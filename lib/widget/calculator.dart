@@ -69,6 +69,11 @@ PromotionResult _calculatePromotionByPromoId(
       return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
     case 2005:
       return _calculateSpecialSetPrice(items, conditionValue: conditionValue);
+    case 1004:
+      return _calculateNextItemDiscount(
+        items,
+        conditionValue: conditionValue,
+      );
     case 2002:
       return _calculateNextItemSpecialPrice(
         items,
@@ -153,6 +158,17 @@ class NextItemSpecialPriceCondition {
   const NextItemSpecialPriceCondition({
     required this.nthItem,
     required this.specialPrice,
+  });
+}
+
+class NextItemDiscountCondition {
+  final int nthItem;
+  final double discountValue;
+  final String discountUnit;
+  const NextItemDiscountCondition({
+    required this.nthItem,
+    required this.discountValue,
+    required this.discountUnit,
   });
 }
 
@@ -673,7 +689,78 @@ PromotionResult _calculateNextItemSpecialPrice(
   );
 }
 
-// 3003 รับฟรีเมื่อซื้อครบ 
+// 1004 ชิ้นที่ n ลดราคา (บาท/%)
+NextItemDiscountCondition? _parseNextItemDiscountCondition(
+  String? conditionValue,
+) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final parts = raw.split(':');
+  if (parts.length != 3) return null;
+
+  final nthItem = int.tryParse(parts[0].trim());
+  final discountValue = double.tryParse(parts[1].trim());
+  final unitToken = parts[2].trim().toLowerCase();
+  if (nthItem == null || nthItem <= 1) return null;
+  if (discountValue == null || discountValue < 0) return null;
+  if (unitToken != 'bath' && unitToken != 'pct') return null;
+
+  return NextItemDiscountCondition(
+    nthItem: nthItem,
+    discountValue: discountValue,
+    discountUnit: unitToken,
+  );
+}
+
+PromotionResult _calculateNextItemDiscount(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseNextItemDiscountCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  int totalQuantity = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+    totalQuantity += item.quantity;
+  }
+
+  final eligibleCount = totalQuantity ~/ condition.nthItem;
+  if (eligibleCount <= 0) return _noDiscountResultFromCart(items);
+
+  var sortedItems = List<CartItem>.from(items)
+    ..sort((a, b) => a.price.compareTo(b.price));
+
+  int remainingEligible = eligibleCount;
+  double totalDiscount = 0;
+  final List<DiscountDetail> discountDetails = [];
+
+  for (final item in sortedItems) {
+    if (remainingEligible <= 0) break;
+    final applyCount = min(remainingEligible, item.quantity);
+    final discountPerUnit = condition.discountUnit == 'pct'
+        ? item.price * (condition.discountValue / 100)
+        : min(condition.discountValue, item.price);
+    final discountAmount = discountPerUnit * applyCount;
+    if (discountAmount > 0) {
+      totalDiscount += discountAmount;
+      discountDetails.add(
+        DiscountDetail(name: item.name, discountAmount: discountAmount),
+      );
+    }
+    remainingEligible -= applyCount;
+  }
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: discountDetails,
+  );
+}
+
+// 3003 รับฟรีเมื่อซื้อครบ
 PromotionResult _calculateTradeInFreeWhenThresholdWithRequiredUnit(
   List<CartItem> items, {
   required String? conditionValue,

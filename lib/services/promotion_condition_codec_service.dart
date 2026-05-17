@@ -67,6 +67,23 @@ class PromotionConditionCodecService {
       );
     }
 
+    if (promoId == 1004) {
+      final parts = text.split(':');
+      if (parts.length != 3) return null;
+      final nth = int.tryParse(parts[0].trim());
+      final discount = double.tryParse(parts[1].trim());
+      final unitToken = parts[2].trim().toLowerCase();
+      if (nth == null || nth <= 1) return null;
+      if (discount == null || discount < 0) return null;
+      if (unitToken != 'bath' && unitToken != 'pct') return null;
+      if (unitToken == 'pct' && discount > 100) return null;
+      return PromotionConditionDraft(
+        stepUp: nth.toString(),
+        discount: parts[1].trim(),
+        discountUnit: unitToken == 'bath' ? 'บาท' : '%',
+      );
+    }
+
     if (promoId == 2002) {
       final parts = text.split(':');
       if (parts.length != 2) return null;
@@ -214,6 +231,18 @@ class PromotionConditionCodecService {
       if (thresholdValue == null || thresholdValue <= 0) return null;
       return '$targetPriceRaw:bath:$thresholdRaw:bath';
     }
+    if (promoId == 1004) {
+      final nthRaw = (draft.stepUp ?? '').trim();
+      final discountRaw = (draft.discount ?? '').trim();
+      final nth = int.tryParse(nthRaw);
+      final discount = double.tryParse(discountRaw);
+      if (nth == null || nth <= 1) return null;
+      if (discount == null || discount < 0) return null;
+      final unitToken = draft.discountUnit == '%' ? 'pct' : 'bath';
+      if (unitToken == 'pct' && discount > 100) return null;
+      return '$nthRaw:$discountRaw:$unitToken';
+    }
+
     if (promoId == 2002) {
       final nthRaw = (draft.stepUp ?? '').trim();
       final specialPriceRaw = (draft.discount ?? '').trim();

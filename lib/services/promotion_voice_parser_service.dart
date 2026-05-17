@@ -137,6 +137,8 @@ class PromotionVoiceParserService {
         final discount = _extractGroupAmountDiscountFromSpeech(normalizedText);
         if (discount == null) return null;
         return {'discount': discount, 'discountUnit': 'บาท'};
+      case 1004:
+        return _extractNextItemDiscountFromSpeech(normalizedText);
       case 2002:
         final parsedNextItemSpecialPrice =
             _extractNextItemSpecialPriceFromSpeech(normalizedText);
@@ -197,9 +199,16 @@ class PromotionVoiceParserService {
         promoId == 3003 &&
         (normalizedText.contains('รับฟรี') || normalizedText.contains('รับฟร'));
     final wantsStepUp =
-        promoId == 2002 && normalizedText.contains('ชิ้นที่');
+        (promoId == 2002 || promoId == 1004) &&
+        normalizedText.contains('ชิ้นที่') &&
+        !normalizedText.contains('ลด') &&
+        !normalizedText.contains('ในราคา');
     final wantsStepUpPrice =
         promoId == 2002 && normalizedText.contains('ในราคา');
+    final wantsStepUpDiscount =
+        promoId == 1004 &&
+        (normalizedText.contains('ลด') || normalizedText.contains('ลดราคา')) &&
+        !normalizedText.contains('ชิ้นที่');
     final wantsPrice = false;
     final hasPriceKeyword =
         normalizedText.contains('ราคา') ||
@@ -251,6 +260,7 @@ class PromotionVoiceParserService {
         !wantsFreeQtyWhenThreshold &&
         !wantsStepUp &&
         !wantsStepUpPrice &&
+        !wantsStepUpDiscount &&
         !wantsPrice &&
         !wantsQuantity &&
         !wantsBillPercentDiscount &&
@@ -329,13 +339,32 @@ class PromotionVoiceParserService {
       }
     }
 
-    if (wantsStepUp && promoId == 2002) {
+    if (wantsStepUp) {
       result['stepUp'] = numbers.first;
     }
 
     if (wantsStepUpPrice && promoId == 2002) {
       result['discount'] = pickValue();
       result['discountUnit'] = 'บาท';
+    }
+
+    if (wantsStepUpDiscount && promoId == 1004) {
+      final isPercent =
+          normalizedText.contains('%') ||
+          normalizedText.contains('เปอร์เซ็นต์');
+      final discountPart = normalizedText
+          .split(RegExp(r'ลดราคา|ลด'))
+          .sublist(1)
+          .join('ลด')
+          .trim();
+      final discountValue = isPercent
+          ? RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0)
+          : extractPriceWithBahtSatang(discountPart) ??
+                RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+      if (discountValue != null) {
+        result['discount'] = discountValue;
+        result['discountUnit'] = isPercent ? '%' : 'บาท';
+      }
     }
 
     if (wantsBillPercentDiscount && promoId == 4002) {
@@ -584,12 +613,11 @@ class PromotionVoiceParserService {
     }
 
     final plainNumberOnly = RegExp(
-      r'^\s*\d+(?:\.\d+)?\s*$',
+      r'^\s*(?:\d+(?:\.\d+)?(?:\s*บาท(?:\s*\d{1,2}\s*สตางค์)?)?|\d{1,2}\s*สตางค์)\s*$',
     ).hasMatch(normalizedText);
     if (!plainNumberOnly) return null;
 
-    final numberMatch = RegExp(r'\d+(?:\.\d+)?').firstMatch(normalizedText);
-    return numberMatch?.group(0);
+    return extractPriceWithBahtSatang(normalizedText);
   }
 
   static Map<String, String>? _extractPriceWhenThresholdMetFromSpeech(
@@ -754,6 +782,40 @@ class PromotionVoiceParserService {
     if (stepUp == null || price == null) return null;
 
     return {'stepUp': stepUp, 'discount': price, 'discountUnit': 'บาท'};
+  }
+
+  static Map<String, String>? _extractNextItemDiscountFromSpeech(
+    String normalizedText,
+  ) {
+    if (!normalizedText.contains('ชิ้นที่')) return null;
+    if (!normalizedText.contains('ลด') && !normalizedText.contains('ลดราคา')) {
+      return null;
+    }
+
+    final splitPattern = RegExp(r'ลดราคา|ลด');
+    final itemPart = normalizedText.split(splitPattern).first.trim();
+    final discountPart = normalizedText
+        .split(splitPattern)
+        .sublist(1)
+        .join('ลด')
+        .trim();
+
+    final stepUp = RegExp(r'\d+(?:\.\d+)?').firstMatch(itemPart)?.group(0);
+    if (stepUp == null) return null;
+
+    final isPercent =
+        discountPart.contains('%') || discountPart.contains('เปอร์เซ็นต์');
+    final discount = isPercent
+        ? RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0)
+        : extractPriceWithBahtSatang(discountPart) ??
+              RegExp(r'\d+(?:\.\d+)?').firstMatch(discountPart)?.group(0);
+    if (discount == null) return null;
+
+    return {
+      'stepUp': stepUp,
+      'discount': discount,
+      'discountUnit': isPercent ? '%' : 'บาท',
+    };
   }
 
   static Map<String, String>? _extractGroupPercentDiscountFromSpeech(
