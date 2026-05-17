@@ -67,6 +67,7 @@ class PromotionVoiceParserService {
         if (specialPrice == null) return null;
         return {'discount': specialPrice, 'discountUnit': 'บาท'};
       case 1001:
+      case 1005:
         final parsedFlexibleDiscount = _extractFlexibleDiscountFromSpeech(
           normalizedText,
         );

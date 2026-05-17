@@ -28,6 +28,22 @@ class PromotionDisplayNameService {
           return 'ลด $d $u';
         }
         break;
+      case 1005:
+        try {
+          final o = jsonDecode(raw);
+          if (o is Map<String, dynamic>) {
+            final dvRaw = o['discountValue'];
+            final dv = dvRaw is num
+                ? dvRaw.toDouble()
+                : double.tryParse(dvRaw?.toString() ?? '');
+            final unit = (o['discountUnit'] as String?)?.trim() ?? 'bath';
+            if (dv != null && dv > 0) {
+              final uLabel = unit == 'pct' ? '%' : 'บาท';
+              return 'ซื้อครบเซต ลด $dv $uLabel';
+            }
+          }
+        } catch (_) {}
+        break;
       case 2003:
       case 2004:
         if (decoded != null &&

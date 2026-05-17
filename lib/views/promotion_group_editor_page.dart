@@ -82,6 +82,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
       _selectedCatalogPromoId == 4003 ||
       _selectedCatalogPromoId == 4004;
   bool get _isSpecialSetPromo => _selectedCatalogPromoId == 2005;
+  bool get _isDiscountSetPromo => _selectedCatalogPromoId == 1005;
+  bool get _isAnySetPromo => _isSpecialSetPromo || _isDiscountSetPromo;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
   final Map<dynamic, int> _setRequiredQtyByItemId = {};
@@ -299,7 +301,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     if (_didHydrateConditionFromDb) return;
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return;
-    if (promoId == 2005) {
+    if (promoId == 2005 || promoId == 1005) {
       _tryHydrateSetPromoFromExistingCondition();
       _didHydrateConditionFromDb = true;
       return;
@@ -343,6 +345,37 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
     final value = _setRequiredQtyByItemId[item['item_id']];
     if (value == null || value <= 0) return 1;
     return value;
+  }
+
+  double? _parseDiscountValueFromSetDiscountConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final dynamic dvRaw = decoded['discountValue'];
+        if (dvRaw is num && dvRaw > 0) return dvRaw.toDouble();
+        if (dvRaw is String) {
+          final parsed = double.tryParse(dvRaw.trim());
+          if (parsed != null && parsed > 0) return parsed;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  String? _parseDiscountUnitFromSetDiscountConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final unit = (decoded['discountUnit'] as String?)?.trim();
+        if (unit == 'pct') return '%';
+        if (unit == 'bath') return 'บาท';
+      }
+    } catch (_) {}
+    return null;
   }
 
   double? _parseSetPriceFromConditionRaw(String raw) {
@@ -396,13 +429,25 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
   }
 
   void _tryHydrateSetPromoFromExistingCondition() {
-    if (_selectedCatalogPromoId != 2005) return;
+    final promoId = _selectedCatalogPromoId;
+    if (promoId != 2005 && promoId != 1005) return;
     final raw = _viewModel.existingConditionValue.trim();
     if (raw.isEmpty) return;
 
-    final parsedPrice = _parseSetPriceFromConditionRaw(raw);
-    if (parsedPrice != null && _promoDiscountController.text.trim().isEmpty) {
-      _promoDiscountController.text = parsedPrice.toString();
+    if (promoId == 2005) {
+      final parsedPrice = _parseSetPriceFromConditionRaw(raw);
+      if (parsedPrice != null && _promoDiscountController.text.trim().isEmpty) {
+        _promoDiscountController.text = parsedPrice.toString();
+      }
+    } else {
+      final parsedDiscount = _parseDiscountValueFromSetDiscountConditionRaw(raw);
+      if (parsedDiscount != null && _promoDiscountController.text.trim().isEmpty) {
+        _promoDiscountController.text = parsedDiscount.toString();
+      }
+      final parsedUnit = _parseDiscountUnitFromSetDiscountConditionRaw(raw);
+      if (parsedUnit != null) {
+        _selectedDiscountUnit = parsedUnit;
+      }
     }
 
     final requirementsByName = _parseSetRequirementsByNameFromConditionRaw(raw);
@@ -487,7 +532,9 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         promoId == 4001 ||
         promoId == 4003 ||
         promoId == 4004 ||
-        promoId == 1001) {
+        promoId == 1001 ||
+        promoId == 1004 ||
+        promoId == 1005) {
       _selectedDiscountUnit = 'บาท';
     }
     if (promoId == 3003) {
@@ -1825,6 +1872,27 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
         'requirements': requirements,
       });
     }
+    if (promoId == 1005) {
+      final discountRaw = _promoDiscountController.text.trim();
+      final discountValue = double.tryParse(discountRaw);
+      if (discountValue == null || discountValue <= 0) return null;
+      final unit = _selectedDiscountUnit == '%' ? 'pct' : 'bath';
+
+      final requirements = <String, int>{};
+      for (final item in _itemsInGroup) {
+        final itemName = (item['name'] ?? '').toString().trim();
+        if (itemName.isEmpty) continue;
+        final requiredQty = _safeSetRequiredQtyForItem(item);
+        requirements[itemName] = requiredQty;
+      }
+      if (requirements.isEmpty) return null;
+
+      return jsonEncode({
+        'discountValue': discountValue,
+        'discountUnit': unit,
+        'requirements': requirements,
+      });
+    }
     final draft = PromotionConditionDraft(
       discount: _promoDiscountController.text.trim(),
       condition: _promoConditionController.text.trim(),
@@ -2067,7 +2135,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue != 4004) {
                                     _promoMaxCapController.clear();
                                   }
-                                  if (newValue != 2002) {
+                                  if (newValue != 2002 && newValue != 1004) {
                                     _stepUpController.clear();
                                   }
                                   if (newValue != 2001 && newValue != 1001) {
@@ -2077,6 +2145,10 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                     _selectedDiscountUnit ??= 'บาท';
                                   } else if (newValue == 1002 ||
                                       newValue == 1003) {
+                                    _selectedDiscountUnit ??= 'บาท';
+                                  } else if (newValue == 1004) {
+                                    _selectedDiscountUnit ??= 'บาท';
+                                  } else if (newValue == 1005) {
                                     _selectedDiscountUnit ??= 'บาท';
                                   } else if (newValue == 2003) {
                                     _selectedDiscountUnit = 'บาท';
@@ -2102,6 +2174,8 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                                       newValue == 1001 ||
                                       newValue == 1002 ||
                                       newValue == 1003 ||
+                                      newValue == 1004 ||
+                                      newValue == 1005 ||
                                       newValue == 2003 ||
                                       newValue == 2004 ||
                                       newValue == 3003 ||
@@ -2154,7 +2228,7 @@ class _PromotionGroupEditorPageState extends State<PromotionGroupEditorPage> {
                   ],
                 ),
               ),
-              if (_isSpecialSetPromo) _buildSetItemsSection(),
+              if (_isAnySetPromo) _buildSetItemsSection(),
               if (!_isBillLevelPromo) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(

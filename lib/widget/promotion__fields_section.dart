@@ -42,6 +42,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isDiscountWhenAmountThreshold => promoId == 1003; //ลดราคาเมื่อซื้อครบมูลค่า
   bool get _isSpecialPrice => promoId == 2001; //ราคาพิเศษ
   bool get _isNextItemDiscount => promoId == 1004; //ชิ้นที่ถัดไปลดราคา
+  bool get _isDiscountWhenSetComplete => promoId == 1005; //ลดราคาเมื่อซื้อครบเซต
   bool get _isNextItemSpecialPrice => promoId == 2002; //ชิ้นที่ถัดไปราคาพิเศษ
   bool get _isPriceTagWhenThresholdMet => promoId == 2003 || promoId == 2004; // 2003 ซื้อครบจำนวนแล้วได้ราคาพิเศษ / 2004 ซื้อครบมูลค่าแล้วได้ราคาพิเศษ
   bool get _isSpecialSetPrice => promoId == 2005; //ซื้อเป็นเซตราคาพิเศษ
@@ -74,6 +75,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool _shouldShowDiscount() {
     return _isSpecialPrice ||
         _isDiscount ||
+        _isDiscountWhenSetComplete ||
         _isPriceTagWhenThresholdMet ||
         _isDiscountWhenQtyThreshold ||
         _isDiscountWhenAmountThreshold ||
@@ -87,7 +89,7 @@ class PromotionFieldsSection extends StatelessWidget {
   }
 
   Widget _discountFields() {
-    if (_isDiscount) {
+    if (_isDiscount || _isDiscountWhenSetComplete) {
       return Row(
         children: [
           Expanded(
@@ -577,6 +579,9 @@ class PromotionFieldsSection extends StatelessWidget {
         break;
       case 1004:
         hintText = '1. ชิ้นที่ 2 ลด 10 บาท\n2. ชิ้นที่ 2 ลด 10 เปอร์เซ็นต์\n*สามารถพูดทีละส่วนได้';
+        break;
+      case 1005:
+        hintText = '1. ลด 20 บาท\n2. ลด 10 เปอร์เซ็นต์';
         break;
       case 2002:
         hintText = 'ชิ้นที่ 2 ในราคา 1 บาท\n*สามารถพูดทีละส่วนได้';

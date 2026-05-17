@@ -67,6 +67,11 @@ PromotionResult _calculatePromotionByPromoId(
       return _calculateBogoForGroup(items);
     case 3002:
       return _calculateBuyXGetYForGroup(items, conditionValue: conditionValue);
+    case 1005:
+      return _calculateDiscountWhenSetComplete(
+        items,
+        conditionValue: conditionValue,
+      );
     case 2005:
       return _calculateSpecialSetPrice(items, conditionValue: conditionValue);
     case 1004:
@@ -544,6 +549,98 @@ PromotionResult _calculateSpecialPriceWhenAmountThreshold(
 }
 
 //2005 ราคาพิเศษเมื่อเป็นเซต
+// 1005 ลดราคาเมื่อซื้อครบเซต (บาท/%)
+({double discountValue, String discountUnit, Map<String, int> requirements})?
+    _parseDiscountSetCondition(String? conditionValue) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) return null;
+
+    final dvRaw = decoded['discountValue'];
+    final discountValue = dvRaw is num
+        ? dvRaw.toDouble()
+        : double.tryParse(dvRaw?.toString() ?? '');
+    if (discountValue == null || discountValue <= 0) return null;
+
+    final discountUnit = (decoded['discountUnit'] as String?)?.trim() ?? 'bath';
+    if (discountUnit != 'bath' && discountUnit != 'pct') return null;
+    if (discountUnit == 'pct' && discountValue > 100) return null;
+
+    final reqRaw = decoded['requirements'];
+    final requirements = <String, int>{};
+    if (reqRaw is Map) {
+      reqRaw.forEach((key, value) {
+        final name = key.toString().trim();
+        final qty = value is num
+            ? value.toInt()
+            : int.tryParse(value?.toString() ?? '');
+        if (name.isNotEmpty && qty != null && qty > 0) {
+          requirements[name] = qty;
+        }
+      });
+    }
+    if (requirements.isEmpty) return null;
+
+    return (
+      discountValue: discountValue,
+      discountUnit: discountUnit,
+      requirements: requirements,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+PromotionResult _calculateDiscountWhenSetComplete(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseDiscountSetCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (items.isEmpty) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  for (final item in items) {
+    totalBeforeDiscount += item.quantity * item.price;
+  }
+  if (totalBeforeDiscount <= 0) return _noDiscountResultFromCart(items);
+
+  int? setCount;
+  double normalSetPrice = 0;
+
+  for (final item in items) {
+    final requiredQty = condition.requirements[item.name] ?? 1;
+    if (requiredQty <= 0) return _noDiscountResultFromCart(items);
+    final possibleSets = item.quantity ~/ requiredQty;
+    setCount = setCount == null ? possibleSets : min<int>(setCount, possibleSets);
+    normalSetPrice += item.price * requiredQty;
+  }
+
+  final validSetCount = setCount ?? 0;
+  if (validSetCount <= 0) return _noDiscountResultFromCart(items);
+
+  final discountPerSet = condition.discountUnit == 'pct'
+      ? normalSetPrice * (condition.discountValue / 100)
+      : min<double>(condition.discountValue, normalSetPrice);
+  if (discountPerSet <= 0) return _noDiscountResultFromCart(items);
+
+  final totalDiscount = min<double>(
+    discountPerSet * validSetCount,
+    totalBeforeDiscount,
+  );
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: [
+      DiscountDetail(name: 'ส่วนลดโปรโมชันเซต', discountAmount: totalDiscount),
+    ],
+  );
+}
+
 PromotionResult _calculateSpecialSetPrice(
   List<CartItem> items, {
   required String? conditionValue,

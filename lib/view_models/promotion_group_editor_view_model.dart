@@ -427,6 +427,10 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
         !_isValidFlexibleTypedDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
+    if (selectedCatalogPromoId == 1005 &&
+        !_isValidSetDiscountCondition(normalizedCondition)) {
+      return incompleteResult;
+    }
     if (selectedCatalogPromoId == 1002 &&
         !_isValidThresholdDiscountConditionWithRequiredUnit(
           normalizedCondition,
@@ -734,6 +738,36 @@ class PromotionGroupEditorViewModel extends ChangeNotifier {
       final setPriceRaw = text.split(':').first.trim();
       final setPrice = double.tryParse(setPriceRaw);
       return setPrice != null && setPrice > 0;
+    }
+  }
+
+  bool _isValidSetDiscountCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return false;
+      final dvRaw = decoded['discountValue'];
+      final dv = dvRaw is num
+          ? dvRaw.toDouble()
+          : double.tryParse(dvRaw?.toString() ?? '');
+      if (dv == null || dv <= 0) return false;
+      final unit = (decoded['discountUnit'] as String?)?.trim() ?? '';
+      if (unit != 'bath' && unit != 'pct') return false;
+      if (unit == 'pct' && dv > 100) return false;
+      final reqRaw = decoded['requirements'];
+      if (reqRaw is! Map || reqRaw.isEmpty) return false;
+      for (final entry in reqRaw.entries) {
+        final key = entry.key.toString().trim();
+        final value = entry.value;
+        final qty = value is num
+            ? value.toInt()
+            : int.tryParse(value?.toString() ?? '');
+        if (key.isEmpty || qty == null || qty <= 0) return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
