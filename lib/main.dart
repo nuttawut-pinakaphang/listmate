@@ -9,7 +9,6 @@ import 'package:listmate/views/history_page.dart';
 //ส่วนที่เพิ่มเข้ามาใหม่
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 

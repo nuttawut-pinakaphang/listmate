@@ -414,8 +414,9 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       final decoded = jsonDecode(text);
       if (decoded is Map<String, dynamic>) {
         final dynamic setPriceRaw = decoded['setPrice'];
-        if (setPriceRaw is num && setPriceRaw > 0)
+        if (setPriceRaw is num && setPriceRaw > 0) {
           return setPriceRaw.toDouble();
+        }
         if (setPriceRaw is String) {
           final parsed = double.tryParse(setPriceRaw.trim());
           if (parsed != null && parsed > 0) return parsed;
@@ -1116,29 +1117,29 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     String? initialBarcode,
     Map<String, dynamic>? initialTemplate,
   }) async {
-    final _dialogFormKey = GlobalKey<FormState>();
-    final _barcodeController = TextEditingController();
-    final _nameController = TextEditingController();
-    final _priceController = TextEditingController();
-    final _quantityController = TextEditingController(text: '1');
-    final _speechMain = SpeechWrapper();
-    bool _isListening = false;
+    final dialogFormKey = GlobalKey<FormState>();
+    final barcodeController = TextEditingController();
+    final nameController = TextEditingController();
+    final priceController = TextEditingController();
+    final quantityController = TextEditingController(text: '1');
+    final speechMain = SpeechWrapper();
+    bool isListening = false;
     bool isEditingItem = itemToEdit != null;
 
     if (isEditingItem) {
-      _barcodeController.text = itemToEdit['barcode'] ?? '';
-      _nameController.text = itemToEdit['name'] ?? '';
-      _priceController.text = (itemToEdit['price'] ?? 0.0).toString();
-      _quantityController.text = (itemToEdit['quantity'] ?? 1).toString();
+      barcodeController.text = itemToEdit['barcode'] ?? '';
+      nameController.text = itemToEdit['name'] ?? '';
+      priceController.text = (itemToEdit['price'] ?? 0.0).toString();
+      quantityController.text = (itemToEdit['quantity'] ?? 1).toString();
     } else if (initialBarcode != null) {
-      _barcodeController.text = initialBarcode;
+      barcodeController.text = initialBarcode;
       if (initialTemplate != null) {
-        _nameController.text = (initialTemplate['name'] ?? '').toString();
-        _priceController.text = (initialTemplate['price'] ?? '').toString();
+        nameController.text = (initialTemplate['name'] ?? '').toString();
+        priceController.text = (initialTemplate['price'] ?? '').toString();
       }
     }
 
-    Future<String?> _scanBarcodeDialog(BuildContext context) async {
+    Future<String?> scanBarcodeDialog(BuildContext context) async {
       final result = await BarcodeScannerPage.scan(context);
       if (result == null || result.isEmpty || result == '-1') return null;
       return result;
@@ -1150,35 +1151,35 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            Future<void> _handleListenDialog() async {
-              if (_isListening) {
-                await _speechMain.stopListening(
+            Future<void> handleListenDialog() async {
+              if (isListening) {
+                await speechMain.stopListening(
                   onListeningStatusChange: () =>
-                      setDialogState(() => _isListening = false),
+                      setDialogState(() => isListening = false),
                 );
               } else {
-                if (!_speechMain.isInitialized) {
-                  await _speechMain.initializeIfNeeded(
+                if (!speechMain.isInitialized) {
+                  await speechMain.initializeIfNeeded(
                     onListeningStatusChange: () {
                       setDialogState(
-                        () => _isListening = _speechMain.isListening,
+                        () => isListening = speechMain.isListening,
                       );
                     },
                   );
                 }
-                await _speechMain.startListening(
+                await speechMain.startListening(
                   onListeningStatusChange: () =>
-                      setDialogState(() => _isListening = true),
+                      setDialogState(() => isListening = true),
                   onResult: (parsedResult) {
                     setDialogState(() {
                       if (parsedResult.containsKey('name')) {
-                        _nameController.text = parsedResult['name'] ?? '';
+                        nameController.text = parsedResult['name'] ?? '';
                       }
                       if (parsedResult.containsKey('price')) {
-                        _priceController.text = parsedResult['price'] ?? '';
+                        priceController.text = parsedResult['price'] ?? '';
                       }
                       if (parsedResult.containsKey('quantity')) {
-                        _quantityController.text =
+                        quantityController.text =
                             parsedResult['quantity'] ?? '1';
                       }
                     });
@@ -1212,7 +1213,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
               ),
               content: SingleChildScrollView(
                 child: Form(
-                  key: _dialogFormKey,
+                  key: dialogFormKey,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1221,7 +1222,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                         children: [
                           Expanded(
                             child: TextFormField(
-                              controller: _barcodeController,
+                              controller: barcodeController,
                               style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'บาร์โค้ด'),
                             ),
@@ -1233,7 +1234,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                             child: ElevatedButton(
                               onPressed: () async {
                                 final String? barcode =
-                                    await _scanBarcodeDialog(dialogContext);
+                                    await scanBarcodeDialog(dialogContext);
                                 if (barcode == null || !mounted) return;
 
                                 final itemInDb = await _viewModel
@@ -1242,6 +1243,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                       listId: widget.listId,
                                       historyId: widget.historyId,
                                     );
+                                if (!mounted || !dialogContext.mounted) return;
                                 final bool exists = itemInDb != null;
 
                                 final bool isSameItemAsEditing =
@@ -1261,12 +1263,12 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                       .findLatestItemTemplateByBarcode(barcode);
                                   if (!mounted) return;
                                   setDialogState(() {
-                                    _barcodeController.text = barcode;
+                                    barcodeController.text = barcode;
                                     if (templateItem != null) {
-                                      _nameController.text =
+                                      nameController.text =
                                           (templateItem['name'] ?? '')
                                               .toString();
-                                      _priceController.text =
+                                      priceController.text =
                                           (templateItem['price'] ?? '')
                                               .toString();
                                     }
@@ -1292,7 +1294,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
-                        controller: _nameController,
+                        controller: nameController,
                         style: const TextStyle(color: ListmatePalette.primaryDark),
                         decoration: _fieldDecoration(
                           label: RichText(
@@ -1328,7 +1330,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                         children: [
                           Expanded(
                             child: TextFormField(
-                              controller: _priceController,
+                              controller: priceController,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
@@ -1340,7 +1342,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: TextFormField(
-                              controller: _quantityController,
+                              controller: quantityController,
                               keyboardType: TextInputType.number,
                               style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'จำนวน'),
@@ -1393,9 +1395,9 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                             child: Column(
                               children: [
                                 ElevatedButton(
-                                  onPressed: _handleListenDialog,
+                                  onPressed: handleListenDialog,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: _isListening
+                                    backgroundColor: isListening
                                         ? const Color.fromARGB(
                                             255,
                                             150,
@@ -1408,11 +1410,11 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                     padding: const EdgeInsets.all(20),
                                   ),
                                   child: Icon(
-                                    _isListening ? Icons.stop : Icons.mic,
+                                    isListening ? Icons.stop : Icons.mic,
                                     size: 30,
                                   ),
                                 ),
-                                if (_isListening)
+                                if (isListening)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 8.0),
                                     child: Text(
@@ -1476,8 +1478,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           ),
                         ),
                         onPressed: () async {
-                    if (_dialogFormKey.currentState!.validate()) {
-                      final newItemName = _nameController.text.trim();
+                    if (dialogFormKey.currentState!.validate()) {
+                      final newItemName = nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
                       bool isDuplicateInUIList = _viewModel.isDuplicateInPromotion(
                         newItemName,
@@ -1502,7 +1504,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           );
 
                       if (isDuplicateInDB) {
-                        if (!mounted) return;
+                        if (!mounted || !dialogContext.mounted) return;
                         _showErrorDialog(
                           dialogContext,
                           'ชื่อสินค้าซ้ำ',
@@ -1510,17 +1512,17 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                         );
                         return;
                       }
-
+                      if (!dialogContext.mounted) return;
                       final itemData = {
                         'item_id':
                             currentItemId ?? 'temp_${Random().nextInt(99999)}',
-                        'barcode': _barcodeController.text.trim(),
-                        'name': _nameController.text.trim(),
+                        'barcode': barcodeController.text.trim(),
+                        'name': nameController.text.trim(),
                         'price':
-                            double.tryParse(_priceController.text.trim()) ??
+                            double.tryParse(priceController.text.trim()) ??
                             0.0,
                         'quantity':
-                            int.tryParse(_quantityController.text.trim()) ?? 1,
+                            int.tryParse(quantityController.text.trim()) ?? 1,
                       };
                       Navigator.of(dialogContext).pop(itemData);
                     }
@@ -1553,18 +1555,18 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
   //ไม่มีบาร์โค้ด
   Future<void> _showNoBarcodeDialog({Map<String, dynamic>? itemToEdit}) async {
-    final _dialogFormKey = GlobalKey<FormState>();
-    final _nameController = TextEditingController();
-    final _priceController = TextEditingController();
-    final _quantityController = TextEditingController(text: '1');
-    final _speechMain = SpeechWrapper();
-    bool _isListening = false;
+    final dialogFormKey = GlobalKey<FormState>();
+    final nameController = TextEditingController();
+    final priceController = TextEditingController();
+    final quantityController = TextEditingController(text: '1');
+    final speechMain = SpeechWrapper();
+    bool isListening = false;
     bool isEditingItem = itemToEdit != null;
 
     if (isEditingItem) {
-      _nameController.text = itemToEdit['name'] ?? '';
-      _priceController.text = (itemToEdit['price'] ?? 0.0).toString();
-      _quantityController.text = (itemToEdit['quantity'] ?? 1).toString();
+      nameController.text = itemToEdit['name'] ?? '';
+      priceController.text = (itemToEdit['price'] ?? 0.0).toString();
+      quantityController.text = (itemToEdit['quantity'] ?? 1).toString();
     }
 
     final Map<String, dynamic>?
@@ -1573,35 +1575,35 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            Future<void> _handleListenDialog() async {
-              if (_isListening) {
-                await _speechMain.stopListening(
+            Future<void> handleListenDialog() async {
+              if (isListening) {
+                await speechMain.stopListening(
                   onListeningStatusChange: () =>
-                      setDialogState(() => _isListening = false),
+                      setDialogState(() => isListening = false),
                 );
               } else {
-                if (!_speechMain.isInitialized) {
-                  await _speechMain.initializeIfNeeded(
+                if (!speechMain.isInitialized) {
+                  await speechMain.initializeIfNeeded(
                     onListeningStatusChange: () {
                       setDialogState(
-                        () => _isListening = _speechMain.isListening,
+                        () => isListening = speechMain.isListening,
                       );
                     },
                   );
                 }
-                await _speechMain.startListening(
+                await speechMain.startListening(
                   onListeningStatusChange: () =>
-                      setDialogState(() => _isListening = true),
+                      setDialogState(() => isListening = true),
                   onResult: (parsedResult) {
                     setDialogState(() {
                       if (parsedResult.containsKey('name')) {
-                        _nameController.text = parsedResult['name'] ?? '';
+                        nameController.text = parsedResult['name'] ?? '';
                       }
                       if (parsedResult.containsKey('price')) {
-                        _priceController.text = parsedResult['price'] ?? '';
+                        priceController.text = parsedResult['price'] ?? '';
                       }
                       if (parsedResult.containsKey('quantity')) {
-                        _quantityController.text =
+                        quantityController.text =
                             parsedResult['quantity'] ?? '1';
                       }
                     });
@@ -1626,12 +1628,12 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
               ),
               content: SingleChildScrollView(
                 child: Form(
-                  key: _dialogFormKey,
+                  key: dialogFormKey,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       TextFormField(
-                        controller: _nameController,
+                        controller: nameController,
                         style: const TextStyle(color: ListmatePalette.primaryDark),
                         decoration: _fieldDecoration(
                           label: RichText(
@@ -1667,7 +1669,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                         children: [
                           Expanded(
                             child: TextFormField(
-                              controller: _priceController,
+                              controller: priceController,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
@@ -1679,7 +1681,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: TextFormField(
-                              controller: _quantityController,
+                              controller: quantityController,
                               keyboardType: TextInputType.number,
                               style: const TextStyle(color: ListmatePalette.primaryDark),
                               decoration: _fieldDecoration(labelText: 'จำนวน'),
@@ -1732,9 +1734,9 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                             child: Column(
                               children: [
                                 ElevatedButton(
-                                  onPressed: _handleListenDialog,
+                                  onPressed: handleListenDialog,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: _isListening
+                                    backgroundColor: isListening
                                         ? const Color.fromARGB(
                                             255,
                                             150,
@@ -1747,11 +1749,11 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                     padding: const EdgeInsets.all(20),
                                   ),
                                   child: Icon(
-                                    _isListening ? Icons.stop : Icons.mic,
+                                    isListening ? Icons.stop : Icons.mic,
                                     size: 30,
                                   ),
                                 ),
-                                if (_isListening)
+                                if (isListening)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 8.0),
                                     child: Text(
@@ -1799,8 +1801,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     ),
                   ),
                   onPressed: () async {
-                    if (_dialogFormKey.currentState!.validate()) {
-                      final newItemName = _nameController.text.trim();
+                    if (dialogFormKey.currentState!.validate()) {
+                      final newItemName = nameController.text.trim();
                       final dynamic currentItemId = itemToEdit?['item_id'];
                       bool isDuplicateInUIList = _viewModel.isDuplicateInPromotion(
                         newItemName,
@@ -1826,7 +1828,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           );
 
                       if (isDuplicateInDB) {
-                        if (!mounted) return;
+                        if (!mounted || !dialogContext.mounted) return;
                         _showErrorDialog(
                           //ชื่อในโปรโมชันซํ้าในmain
                           dialogContext,
@@ -1835,17 +1837,17 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                         );
                         return;
                       }
-
+                      if (!dialogContext.mounted) return;
                       final itemData = {
                         'item_id':
                             currentItemId ?? 'temp_${Random().nextInt(99999)}',
                         'barcode': '', // ไม่มีบาร์โค้ด
-                        'name': _nameController.text.trim(),
+                        'name': nameController.text.trim(),
                         'price':
-                            double.tryParse(_priceController.text.trim()) ??
+                            double.tryParse(priceController.text.trim()) ??
                             0.0,
                         'quantity':
-                            int.tryParse(_quantityController.text.trim()) ?? 1,
+                            int.tryParse(quantityController.text.trim()) ?? 1,
                       };
                       Navigator.of(dialogContext).pop(itemData);
                     }
@@ -1916,7 +1918,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       }
       return true;
     } catch (e) {
-      print("Error in _saveChanges: ${e.toString()}");
+      debugPrint("Error in _saveChanges: ${e.toString()}");
       if (mounted) {
         /* ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -2041,8 +2043,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
             ),
             onPressed: () async {
               bool saveSuccess = await _saveChanges();
-              if (saveSuccess) {
-                if (mounted) Navigator.of(dialogContext).pop('save_and_exit');
+              if (saveSuccess && dialogContext.mounted) {
+                Navigator.of(dialogContext).pop('save_and_exit');
               }
             },
           ),
@@ -2063,8 +2065,15 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: _handleWillPop,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldPop = await _handleWillPop();
+        if (shouldPop && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
@@ -2083,9 +2092,10 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
               ),
               child: ElevatedButton(
                 onPressed: () async {
+                  final ctx = context;
                   bool success = await _saveChanges();
-                  if (success && mounted) {
-                    Navigator.of(context).pop(true);
+                  if (success && ctx.mounted) {
+                    Navigator.of(ctx).pop(true);
                   }
                 },
                 style: ElevatedButton.styleFrom(
@@ -2145,7 +2155,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
-                      value: _selectedPromoTypeId,
+                      initialValue: _selectedPromoTypeId,
                       style: const TextStyle(color: ListmatePalette.primaryDark),
                       dropdownColor: ListmatePalette.surfaceSoft,
                       iconEnabledColor: ListmatePalette.primaryDark,
@@ -2184,7 +2194,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     if (_selectedPromoTypeId != null) ...[
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
-                        value: _selectedCatalogPromoId,
+                        initialValue: _selectedCatalogPromoId,
                         style: const TextStyle(color: ListmatePalette.primaryDark),
                         dropdownColor: ListmatePalette.surfaceSoft,
                         iconEnabledColor: ListmatePalette.primaryDark,

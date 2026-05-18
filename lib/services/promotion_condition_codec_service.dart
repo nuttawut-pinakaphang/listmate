@@ -106,8 +106,9 @@ class PromotionConditionCodecService {
       final unitToken = parts[2].trim().toLowerCase();
       final freeQty = freeQtyRaw.isEmpty ? null : int.tryParse(freeQtyRaw);
       final threshold = double.tryParse(thresholdRaw);
-      if (freeQtyRaw.isNotEmpty && (freeQty == null || freeQty <= 0))
+      if (freeQtyRaw.isNotEmpty && (freeQty == null || freeQty <= 0)) {
         return null;
+      }
       if (threshold == null || threshold <= 0) return null;
       if (unitToken != 'bath') return null;
 

@@ -504,8 +504,9 @@ PromotionResult _calculatePriceWhenThresholdMet(
   final condition = _parseThresholdDiscountCondition(conditionValue);
   if (condition == null) return _noDiscountResultFromCart(items);
   if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
-  if (condition.thresholdUnit != 'unit')
+  if (condition.thresholdUnit != 'unit') {
     return _noDiscountResultFromCart(items);
+  }
 
   return _calculatePackPriceDiscount(items, condition: condition);
 }
@@ -518,8 +519,9 @@ PromotionResult _calculateSpecialPriceWhenAmountThreshold(
   final condition = _parseThresholdDiscountCondition(conditionValue);
   if (condition == null) return _noDiscountResultFromCart(items);
   if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
-  if (condition.thresholdUnit != 'bath')
+  if (condition.thresholdUnit != 'bath') {
     return _noDiscountResultFromCart(items);
+  }
   if (condition.thresholdValue <= 0) return _noDiscountResultFromCart(items);
 
   double totalBeforeDiscount = 0;
@@ -1184,24 +1186,29 @@ PromotionResult _calculateBillFlexibleDiscountWhenThreshold(
   final raw = conditionValue?.trim() ?? '';
   if (raw.isEmpty) return _noDiscountResultFromCart(items);
   final parts = raw.split(':');
-  if (parts.length != 4 && parts.length != 5)
+  if (parts.length != 4 && parts.length != 5) {
     return _noDiscountResultFromCart(items);
+  }
 
   final discountValue = double.tryParse(parts[0].trim());
   final discountUnit = parts[1].trim().toLowerCase();
   final thresholdValue = double.tryParse(parts[2].trim());
   final thresholdUnit = parts[3].trim().toLowerCase();
-  if (discountValue == null || discountValue <= 0)
+  if (discountValue == null || discountValue <= 0) {
     return _noDiscountResultFromCart(items);
-  if (thresholdValue == null || thresholdValue <= 0)
+  }
+  if (thresholdValue == null || thresholdValue <= 0) {
     return _noDiscountResultFromCart(items);
-  if (thresholdUnit != requiredThresholdUnit)
+  }
+  if (thresholdUnit != requiredThresholdUnit) {
     return _noDiscountResultFromCart(items);
+  }
   if (discountUnit != 'bath' && discountUnit != 'pct') {
     return _noDiscountResultFromCart(items);
   }
-  if (discountUnit == 'pct' && discountValue > 100)
+  if (discountUnit == 'pct' && discountValue > 100) {
     return _noDiscountResultFromCart(items);
+  }
 
   double? maxCap;
   if (discountUnit == 'pct') {

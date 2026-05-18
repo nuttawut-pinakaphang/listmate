@@ -100,12 +100,11 @@ class _AddItemPageState extends State<AddItemPage> {
   Future<void> _scanBarcode() async {
     final result = await BarcodeScannerPage.scan(context);
 
-    if (result == null || result.isEmpty || result == '-1' || !mounted) return;
-
-    final currentContext = context;
+    if (result == null || result.isEmpty || result == '-1') return;
+    if (!mounted) return;
 
     if (widget.titleId == null && widget.historyId == null) {
-      ScaffoldMessenger.of(currentContext).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('เกิดข้อผิดพลาด: ไม่พบรหัสรายการ')),
       );
       return;
@@ -131,7 +130,7 @@ class _AddItemPageState extends State<AddItemPage> {
 
     if (exists && !isSameItemAsEditing) {
       showDialog(
-        context: currentContext,
+        context: context,
         barrierDismissible: false,
         builder: (BuildContext context) {
           return Dialog(

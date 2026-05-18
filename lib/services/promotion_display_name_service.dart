@@ -118,8 +118,9 @@ class PromotionDisplayNameService {
       case 4002:
         if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
           final cap = (decoded.maxCap ?? '').trim();
-          if (cap.isNotEmpty)
+          if (cap.isNotEmpty) {
             return 'ลดราคา ${decoded.discount}% สูงสุด $cap บาท';
+          }
           return 'ลดราคา ${decoded.discount}%';
         }
         break;

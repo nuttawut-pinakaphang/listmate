@@ -6,7 +6,7 @@ import 'package:listmate/theme/listmate_palette.dart';
 class PlaceSelectionDialog extends StatelessWidget {
   final List<Place> places;
 
-  const PlaceSelectionDialog({Key? key, required this.places}) : super(key: key);
+  const PlaceSelectionDialog({super.key, required this.places});
 
   @override
   Widget build(BuildContext context) {

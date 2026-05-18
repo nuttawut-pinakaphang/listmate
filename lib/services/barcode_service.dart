@@ -50,7 +50,8 @@ class BarcodeService {
         );
         return true; 
       } else {
-        //กรณีไม่เจอสินค้าในรายการ 
+        //กรณีไม่เจอสินค้าในรายการ
+        if (!context.mounted) return false;
         final result = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
             builder:

@@ -536,8 +536,9 @@ class PromotionVoiceParserService {
     required String thresholdUnit,
   }) {
     if (!normalizedText.trim().startsWith('ซื้อครบ')) return null;
-    if (!normalizedText.contains('ลดเหลือ') && !normalizedText.contains('ลด '))
+    if (!normalizedText.contains('ลดเหลือ') && !normalizedText.contains('ลด ')) {
       return null;
+    }
 
     final parts = normalizedText.split('ลด');
     if (parts.length < 2) return null;
@@ -624,7 +625,7 @@ class PromotionVoiceParserService {
       'discount': discountValue,
       'conditionUnit': thresholdUnit,
       'discountUnit': discountUnit,
-      if (maxCap != null) 'maxCap': maxCap,
+      'maxCap': ?maxCap,
     };
   }
 

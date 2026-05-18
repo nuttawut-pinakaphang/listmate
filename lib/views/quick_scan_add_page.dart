@@ -266,7 +266,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
                           color: Colors.red,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.red.withOpacity(0.7),
+                              color: Colors.red.withValues(alpha:0.7),
                               blurRadius: 4.0,
                               spreadRadius: 1.0,
                             ),
@@ -280,7 +280,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
                   alignment: Alignment.bottomCenter,
                   child: Container(
                     padding: const EdgeInsets.all(16),
-                    color: Colors.black.withOpacity(0.5),
+                    color: Colors.black.withValues(alpha:0.5),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [_buildResultDisplay(), const SizedBox(height: 16)],
@@ -298,13 +298,13 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
 
   Widget _buildScanOverlayNotification() {
     return Container(
-      color: Colors.black.withOpacity(0.3),
+      color: Colors.black.withValues(alpha:0.3),
       alignment: Alignment.center,
       child: IgnorePointer(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.85),
+            color: Colors.black.withValues(alpha:0.85),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -334,7 +334,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
               Text(
                 "(แตะเพื่อสแกนต่อ)",
                 style: GoogleFonts.kanit(
-                  color: Colors.white.withOpacity(0.7),
+                  color: Colors.white.withValues(alpha:0.7),
                   fontSize: 14,
                 ),
               ),
@@ -355,7 +355,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: bgColor.withOpacity(0.8),
+        color: bgColor.withValues(alpha:0.8),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: bgColor),
       ),
@@ -375,7 +375,7 @@ class _QuickScanAddPageState extends State<QuickScanAddPage>
               _lastScanResult,
               style: GoogleFonts.kanit(
                 fontSize: 16,
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withValues(alpha:0.9),
               ),
               textAlign: TextAlign.center,
             ),
@@ -395,7 +395,7 @@ class ScannerOverlayPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final backgroundPaint =
         Paint()
-          ..color = Colors.black.withOpacity(0.6)
+          ..color = Colors.black.withValues(alpha:0.6)
           ..style = PaintingStyle.fill;
     final borderPaint =
         Paint()

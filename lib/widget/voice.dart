@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 class SpeechWrapper {
@@ -51,7 +52,7 @@ class SpeechWrapper {
         }
       },
       onError: (error) {
-        print("[ERROR]: ${error.errorMsg}");
+        debugPrint("[ERROR]: ${error.errorMsg}");
         _isListening = false;
         onListeningStatusChange();
       },
@@ -70,9 +71,11 @@ class SpeechWrapper {
 
     await _speech.listen(
       listenFor: const Duration(minutes: 5),
-      partialResults: false,
-      listenMode: stt.ListenMode.dictation,
       localeId: 'th_TH',
+      listenOptions: stt.SpeechListenOptions(
+        partialResults: false,
+        listenMode: stt.ListenMode.dictation,
+      ),
       onResult: (result) {
         if (result.finalResult) {
           final text = result.recognizedWords.trim();
@@ -142,7 +145,7 @@ class SpeechWrapper {
       try {
         await _speech.stop();
       } catch (e) {
-        print("[WARN] stop error: $e");
+        debugPrint("[WARN] stop error: $e");
       }
       _isListening = false;
       onListeningStatusChange();
@@ -157,7 +160,7 @@ class SpeechWrapper {
       try {
         await _speech.cancel();
       } catch (e) {
-        print("[WARN] cancel error: $e");
+        debugPrint("[WARN] cancel error: $e");
       }
       _isListening = false;
       onListeningStatusChange();

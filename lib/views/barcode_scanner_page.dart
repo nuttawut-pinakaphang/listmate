@@ -214,7 +214,7 @@ class _AnimatedLaserState extends State<_AnimatedLaser>
               color: Colors.red,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.red.withOpacity(0.7),
+                  color: Colors.red.withValues(alpha:0.7),
                   blurRadius: 4.0,
                   spreadRadius: 1.0,
                 ),
@@ -237,7 +237,7 @@ class ScannerOverlayPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final backgroundPaint =
         Paint()
-          ..color = Colors.black.withOpacity(0.6)
+          ..color = Colors.black.withValues(alpha:0.6)
           ..style = PaintingStyle.fill;
     final borderPaint =
         Paint()

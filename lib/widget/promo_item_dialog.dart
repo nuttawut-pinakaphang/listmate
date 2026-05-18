@@ -85,14 +85,13 @@ class _PromoItemDialogState extends State<PromoItemDialog> {
   Future<void> _scanBarcode(TextEditingController controller) async {
     final result = await BarcodeScannerPage.scan(context);
 
-    if (result == null || result.isEmpty || result == '-1' || !mounted) return;
-
-    final currentContext = context;
+    if (result == null || result.isEmpty || result == '-1') return;
+    if (!mounted) return;
     final bool exists = widget.existingBarcodes.contains(result);
 
     if (exists) {
       showDialog(
-        context: currentContext,
+        context: context,
         barrierDismissible: false,
         builder: (BuildContext context) {
           return Dialog(

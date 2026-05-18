@@ -1,6 +1,7 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import '../models/place.dart'; 
+import '../models/place.dart';
 class GooglePlacesService {
   Future<List<Place>> findNearbyPlaces({
     required double lat,
@@ -35,15 +36,15 @@ class GooglePlacesService {
               .map((placeJson) => Place.fromGoogleJson(placeJson))
               .toList();
         } else {
-          print('Google Places API Error: ${data['status']} - ${data['error_message']}');
+          debugPrint('Google Places API Error: ${data['status']} - ${data['error_message']}');
           return [];
         }
       } else {
-        print('HTTP Error: ${response.statusCode}');
+        debugPrint('HTTP Error: ${response.statusCode}');
         return [];
       }
     } catch (e) {
-      print('Network Error: $e');
+      debugPrint('Network Error: $e');
       return [];
     }
   }

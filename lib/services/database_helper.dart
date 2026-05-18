@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:listmate/models/discount_model.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
@@ -892,7 +893,7 @@ class DBHelper {
   }) async {
     final db = await database;
     await db.transaction((txn) async {
-      int? _itemIdFromDynamic(dynamic rawId) {
+      int? itemIdFromDynamic(dynamic rawId) {
         if (rawId is int) return rawId;
         if (rawId is num) return rawId.toInt();
         if (rawId is String) return int.tryParse(rawId);
@@ -920,8 +921,8 @@ class DBHelper {
       };
       final incomingExistingItemIds = <int>{
         for (final item in items)
-          if (_itemIdFromDynamic(item['item_id']) != null)
-            _itemIdFromDynamic(item['item_id'])!,
+          if (itemIdFromDynamic(item['item_id']) != null)
+            itemIdFromDynamic(item['item_id'])!,
       };
 
       final itemIdsToUnmap = existingItemIds.difference(
@@ -937,7 +938,7 @@ class DBHelper {
 
       for (final item in items) {
         final ins = _stripItemToBaseColumns(item);
-        final itemId = _itemIdFromDynamic(item['item_id']);
+        final itemId = itemIdFromDynamic(item['item_id']);
         int mappedItemId;
         final shouldReuseExistingItem = itemId != null;
         if (shouldReuseExistingItem) {
@@ -964,9 +965,8 @@ class DBHelper {
         'Promotions',
         {
           'promotion_name': promotionName,
-          if (selectedCatalogPromoId != null)
-            'promo_id': selectedCatalogPromoId,
-          if (conditionValue != null) 'condition_value': conditionValue,
+          'promo_id': ?selectedCatalogPromoId,
+          'condition_value': ?conditionValue,
         },
         where: 'promotion_id = ?',
         whereArgs: [promotionId],
@@ -1729,7 +1729,7 @@ class DBHelper {
 
       return result.isNotEmpty;
     } catch (e) {
-      print("Error checking duplicate group name: ${e.toString()}");
+      debugPrint("Error checking duplicate group name: ${e.toString()}");
       return false;
     }
   }
@@ -1756,7 +1756,7 @@ WHERE i.history_id = ? AND g.promotion_name = ?
       final result = await db.rawQuery(sql, whereArgs);
       return result.isNotEmpty;
     } catch (e) {
-      print("Error checking duplicate group name in HISTORY: ${e.toString()}");
+      debugPrint("Error checking duplicate group name in HISTORY: ${e.toString()}");
       return false;
     }
   }

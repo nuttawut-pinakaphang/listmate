@@ -215,6 +215,7 @@ class _MainPageState extends State<MainPage>
 
   Future<void> _openQuickScanAddPage(String listName) async {
     await _ensureListExists();
+    if (!mounted) return;
     if (_currentListId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -240,6 +241,7 @@ class _MainPageState extends State<MainPage>
 
   Future<void> _openQuickScanSubtractPage(String listName) async {
     await _ensureListExists();
+    if (!mounted) return;
     if (_currentListId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -437,7 +439,7 @@ class _MainPageState extends State<MainPage>
 
   Future<void> _navigateToListPage() async {
     await _ensureListExists();
-    if (_currentListId == null) return;
+    if (_currentListId == null || !mounted) return;
 
     final result = await Navigator.push(
       context,
@@ -472,9 +474,10 @@ class _MainPageState extends State<MainPage>
       _setDefaultListTitle(force: true);
     }
     await _ensureListExists();
+    if (!mounted) return;
 
     return await showModalBottomSheet(
-      context: context,
+      context: this.context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => AddItemPage(
@@ -597,7 +600,9 @@ class _MainPageState extends State<MainPage>
       }
 
       Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
 
       final List<Place> nearbyPlaces = await _placesService.findNearbyPlaces(
@@ -607,9 +612,9 @@ class _MainPageState extends State<MainPage>
         apiKey: AppConfig.googlePlacesApiKey,
       );
 
-      print('Found ${nearbyPlaces.length} places from Google Places API.');
+      debugPrint('Found ${nearbyPlaces.length} places from Google Places API.');
       for (var place in nearbyPlaces) {
-        print('- ${place.name}');
+        debugPrint('- ${place.name}');
       }
 
       if (!mounted) return;
@@ -644,8 +649,8 @@ class _MainPageState extends State<MainPage>
             place.locality,
           ].where((s) => s != null && s.isNotEmpty).join(' ');
 
-          //print('ชื่อสถานที่: ${place.name}');
-          print('ตำบล: ${place.subLocality}');
+          //debugPrint('ชื่อสถานที่: ${place.name}');
+          debugPrint('ตำบล: ${place.subLocality}');
 
           setState(() {
             _listNameController.text = locationName.isNotEmpty
@@ -655,7 +660,7 @@ class _MainPageState extends State<MainPage>
         }
       }
     } catch (e) {
-      print('Error from Google Places API: $e');
+      debugPrint('Error from Google Places API: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
