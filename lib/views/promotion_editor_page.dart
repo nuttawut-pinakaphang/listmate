@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
+import 'package:listmate/config/app_config.dart';
 import 'package:listmate/models/promotion_condition_draft.dart';
 import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/voice.dart';
@@ -67,6 +70,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   late TextEditingController _simpleModeController;
   List<ParsedPromoResult> _searchResults = [];
   bool _settingSimpleModeText = false;
+  final SpeechWrapper _simpleModeSpeech = SpeechWrapper();
+  bool _isListeningSimpleMode = false;
 
   List<Map<String, dynamic>> get _itemsInPromotion => _viewModel.itemsInPromotion;
   bool get _hasChanges => _viewModel.hasChanges;
@@ -188,6 +193,138 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
   void _updateInputLockState() {
     setState(() => _viewModel.updateInputLockState());
+  }
+
+  Future<void> _handleSimpleModeImagePressed() async {
+    final choice = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: Text('ถ่ายภาพ', style: GoogleFonts.kanit()),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text('เลือกจากแกลเลอรี', style: GoogleFonts.kanit()),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null) return;
+
+    final picker = ImagePicker();
+    XFile? file;
+    try {
+      file = await picker.pickImage(source: choice);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('เปิดกล้องไม่ได้: $e', style: GoogleFonts.kanit())),
+        );
+      }
+      return;
+    }
+    if (file == null || !mounted) return;
+
+    final apiKey = AppConfig.googlePlacesApiKey;
+    if (apiKey.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ยังไม่ได้ตั้งค่า GOOGLE_PLACES_API_KEY', style: GoogleFonts.kanit())),
+        );
+      }
+      return;
+    }
+
+    try {
+      final bytes = await file.readAsBytes();
+      final base64Image = base64Encode(bytes);
+
+      final response = await http.post(
+        Uri.parse('https://vision.googleapis.com/v1/images:annotate?key=$apiKey'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'requests': [{
+            'image': {'content': base64Image},
+            'features': [{'type': 'DOCUMENT_TEXT_DETECTION', 'maxResults': 1}],
+            'imageContext': {'languageHints': ['th', 'en']},
+          }],
+        }),
+      );
+
+      if (!mounted) return;
+      log('Vision API response: ${response.body}');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final resp0 = data['responses']?[0];
+        String text = resp0?['fullTextAnnotation']?['text'] as String? ?? '';
+        if (text.isEmpty) {
+          final annotations = resp0?['textAnnotations'] as List?;
+          text = (annotations != null && annotations.isNotEmpty)
+              ? (annotations[0]['description'] as String? ?? '')
+              : '';
+        }
+        final trimmed = text.trim();
+        if (trimmed.isNotEmpty) {
+          _simpleModeController.text = trimmed;
+          _simpleModeController.selection = TextSelection.collapsed(offset: trimmed.length);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('ไม่พบข้อความในภาพ', style: GoogleFonts.kanit())),
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Vision API error: ${response.statusCode}\n${response.body}', style: GoogleFonts.kanit())),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('เกิดข้อผิดพลาด: $e', style: GoogleFonts.kanit())),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleSimpleModeMicPressed() async {
+    if (_isListeningSimpleMode) {
+      await _simpleModeSpeech.stopListening(
+        onListeningStatusChange: () {
+          if (!mounted) return;
+          setState(() => _isListeningSimpleMode = false);
+        },
+      );
+      return;
+    }
+
+    if (!_simpleModeSpeech.isInitialized) {
+      await _simpleModeSpeech.initializeIfNeeded(
+        onListeningStatusChange: () {
+          if (!mounted) return;
+          setState(() => _isListeningSimpleMode = _simpleModeSpeech.isListening);
+        },
+      );
+    }
+
+    await _simpleModeSpeech.startListening(
+      onListeningStatusChange: () {
+        if (!mounted) return;
+        setState(() => _isListeningSimpleMode = _simpleModeSpeech.isListening);
+      },
+      onRawText: (text) {
+        if (!mounted) return;
+        _simpleModeController.text = text;
+        _simpleModeController.selection = TextSelection.collapsed(offset: text.length);
+      },
+      onResult: (parsedResult) {},
+    );
   }
 
   void _onSimpleModeTextChanged() {
@@ -786,6 +923,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   void dispose() {
     _promoSpeech.cancelListening(onListeningStatusChange: () {});
     _promotionNameSpeech.cancelListening(onListeningStatusChange: () {});
+    _simpleModeSpeech.cancelListening(onListeningStatusChange: () {});
     _promotionNameController.removeListener(_validatePromotionName);
     _promotionNameController.dispose();
     _promoDiscountController.dispose();
@@ -2245,7 +2383,25 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       TextFormField(
                         controller: _simpleModeController,
                         style: const TextStyle(color: ListmatePalette.primaryDark),
-                        decoration: _fieldDecoration(labelText: 'พิมพ์ชื่อโปรโมชันจากป้าย'),
+                        decoration: _fieldDecoration(
+                          labelText: 'พิมพ์ชื่อโปรโมชัน',
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed: _handleSimpleModeMicPressed,
+                                icon: Icon(
+                                  _isListeningSimpleMode ? Icons.stop : Icons.mic,
+                                  color: _isListeningSimpleMode ? Colors.red : const Color(0xFF65558F),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: _handleSimpleModeImagePressed,
+                                icon: const Icon(Icons.camera_alt_outlined, color: Color(0xFF65558F)),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       if (_searchResults.isNotEmpty) ...[
                         const SizedBox(height: 4),
