@@ -13,6 +13,7 @@ import 'dart:math' hide log;
 import 'package:listmate/views/barcode_scanner_page.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/theme/listmate_palette.dart';
+import 'package:listmate/services/promotion_search_service.dart';
 
 class PromotionEditorPage extends StatefulWidget {
   final int listId;
@@ -62,6 +63,10 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   late TextEditingController _stepUpController;
   String? _selectedDiscountUnit = '%';
   String? _selectedConditionUnit = 'ชิ้น';
+  bool _useSimpleMode = false;
+  late TextEditingController _simpleModeController;
+  List<ParsedPromoResult> _searchResults = [];
+  bool _settingSimpleModeText = false;
 
   List<Map<String, dynamic>> get _itemsInPromotion => _viewModel.itemsInPromotion;
   bool get _hasChanges => _viewModel.hasChanges;
@@ -105,6 +110,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     _promoConditionController = TextEditingController();
     _promoMaxCapController = TextEditingController();
     _stepUpController = TextEditingController();
+    _simpleModeController = TextEditingController();
+    _simpleModeController.addListener(_onSimpleModeTextChanged);
     _promotionNameController.addListener(_validatePromotionName);
 
     if (widget.isEditing && widget.editPromotionId != null) {
@@ -181,6 +188,45 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
   void _updateInputLockState() {
     setState(() => _viewModel.updateInputLockState());
+  }
+
+  void _onSimpleModeTextChanged() {
+    if (_settingSimpleModeText) return;
+    final results = PromotionSearchService.parse(_simpleModeController.text);
+    setState(() {
+      _searchResults = results;
+      if (_viewModel.selectedCatalogPromoId != null) {
+        _viewModel.clearCatalogPromoDirect();
+        _promoDiscountController.clear();
+        _promoConditionController.clear();
+        _promoMaxCapController.clear();
+        _stepUpController.clear();
+        _promoBuyController.clear();
+        _promoFreeController.clear();
+      }
+    });
+  }
+
+  void _selectPromoFromSearch(ParsedPromoResult result) {
+    _settingSimpleModeText = true;
+    setState(() {
+      _simpleModeController.text = result.displayLabel;
+      _simpleModeController.selection = TextSelection.collapsed(
+        offset: result.displayLabel.length,
+      );
+      _searchResults = [];
+      _viewModel.setCatalogPromoDirect(result.promoTypeId, result.promoId);
+
+      // fill controllers จาก conditionValue ที่ parse แล้ว
+      if (result.promoId == 1001) {
+        final parts = result.conditionValue.split(':');
+        _promoDiscountController.text = parts[0];
+        _selectedDiscountUnit = parts.length > 1 && parts[1] == 'bath' ? 'บาท' : '%';
+      } else if (result.promoId == 2001) {
+        _promoDiscountController.text = result.conditionValue;
+      }
+    });
+    _settingSimpleModeText = false;
   }
 
   void _showRequiredDetailsValidation() {
@@ -746,6 +792,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     _promoBuyController.dispose();
     _promoFreeController.dispose();
     _stepUpController.dispose();
+    _simpleModeController.dispose();
     _viewModel.dispose();
     _promoConditionController.dispose();
     _promoMaxCapController.dispose();
@@ -2154,6 +2201,107 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       },
                     ),
                     const SizedBox(height: 16),
+                    ToggleButtons(
+                      isSelected: [!_useSimpleMode, _useSimpleMode],
+                      onPressed: (index) async {
+                        final toSimple = index == 1;
+                        if (!toSimple && _viewModel.selectedPromoTypeId != null) {
+                          await _viewModel.reloadPromotionsOnly(
+                            _viewModel.selectedPromoTypeId!,
+                          );
+                        }
+                        if (!mounted) return;
+                        setState(() {
+                          _useSimpleMode = toSimple;
+                          _searchResults = [];
+                          if (toSimple && _simpleModeController.text.isEmpty) {
+                            final promoId = _selectedCatalogPromoId;
+                            final discount = _promoDiscountController.text.trim();
+                            if (promoId == 1001 && discount.isNotEmpty) {
+                              final unit = _selectedDiscountUnit == 'บาท' ? ' บาท' : '%';
+                              _settingSimpleModeText = true;
+                              _simpleModeController.text = 'ลด $discount$unit';
+                              _settingSimpleModeText = false;
+                            } else if (promoId == 2001 && discount.isNotEmpty) {
+                              _settingSimpleModeText = true;
+                              _simpleModeController.text = 'ลดเหลือ $discount บาท';
+                              _settingSimpleModeText = false;
+                            }
+                          }
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      selectedColor: Colors.white,
+                      fillColor: ListmatePalette.primaryDark,
+                      color: ListmatePalette.primaryDark,
+                      constraints: const BoxConstraints(minHeight: 36, minWidth: 120),
+                      children: [
+                        Text('เลือกจากรายการ', style: GoogleFonts.kanit(fontSize: 13)),
+                        Text('กรอกเพื่อค้นหา', style: GoogleFonts.kanit(fontSize: 13)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (_useSimpleMode) ...[
+                      TextFormField(
+                        controller: _simpleModeController,
+                        style: const TextStyle(color: ListmatePalette.primaryDark),
+                        decoration: _fieldDecoration(labelText: 'พิมพ์ชื่อโปรโมชันจากป้าย'),
+                      ),
+                      if (_searchResults.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: ListmatePalette.surfaceSoft,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: ListmatePalette.primaryDark.withValues(alpha: 0.2)),
+                          ),
+                          child: Column(
+                            children: _searchResults.map((r) => ListTile(
+                              dense: true,
+                              title: Text(r.displayLabel, style: GoogleFonts.kanit(color: ListmatePalette.primaryDark)),
+                              trailing: const Icon(Icons.chevron_right, size: 18),
+                              onTap: () => _selectPromoFromSearch(r),
+                            )).toList(),
+                          ),
+                        ),
+                      ],
+                      if (_selectedCatalogPromoId != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: ListmatePalette.primaryDark.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: ListmatePalette.primaryDark.withValues(alpha: 0.3)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.local_offer_outlined, size: 18, color: ListmatePalette.primaryDark),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _simpleModeController.text,
+                                  style: GoogleFonts.kanit(color: ListmatePalette.primaryDark, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close, size: 18, color: ListmatePalette.primaryDark),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                onPressed: () {
+                                  setState(() {
+                                    _simpleModeController.clear();
+                                    _searchResults = [];
+                                    _viewModel.clearCatalogPromoDirect();
+                                    _promoDiscountController.clear();
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ] else ...[
                     DropdownButtonFormField<int>(
                       initialValue: _selectedPromoTypeId,
                       style: const TextStyle(color: ListmatePalette.primaryDark),
@@ -2194,6 +2342,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     if (_selectedPromoTypeId != null) ...[
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
+                        key: ValueKey('catalog_$_selectedCatalogPromoId'),
                         initialValue: _selectedCatalogPromoId,
                         style: const TextStyle(color: ListmatePalette.primaryDark),
                         dropdownColor: ListmatePalette.surfaceSoft,
@@ -2330,6 +2479,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           isListening: _isListeningPromoFields,
                         ),
                       ],
+                    ],
                     ],
                   ],
                 ),

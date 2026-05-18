@@ -131,6 +131,13 @@ class PromotionEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> reloadPromotionsOnly(int promoTypeId) async {
+    selectedPromoTypeId = promoTypeId;
+    await _reloadPromotionsForSelectedType();
+    updateInputLockState();
+    notifyListeners();
+  }
+
   Future<void> _reloadPromotionsForSelectedType() async {
     final promoTypeId = selectedPromoTypeId;
     if (promoTypeId == null) {
@@ -165,6 +172,24 @@ class PromotionEditorViewModel extends ChangeNotifier {
 
   void setCatalogPromoId(int? promoId) {
     selectedCatalogPromoId = promoId;
+    hasChanges = true;
+    updateInputLockState();
+    notifyListeners();
+  }
+
+  void setCatalogPromoDirect(int promoTypeId, int catalogPromoId) {
+    selectedPromoTypeId = promoTypeId;
+    selectedCatalogPromoId = catalogPromoId;
+    availablePromotions = [];
+    hasChanges = true;
+    updateInputLockState();
+    notifyListeners();
+  }
+
+  void clearCatalogPromoDirect() {
+    selectedPromoTypeId = null;
+    selectedCatalogPromoId = null;
+    availablePromotions = [];
     hasChanges = true;
     updateInputLockState();
     notifyListeners();
