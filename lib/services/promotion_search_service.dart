@@ -12,74 +12,459 @@ class ParsedPromoResult {
   });
 }
 
+class _PatternSpec {
+  final String regex;
+  final String Function(RegExpMatch m) buildLabel;
+  final String Function(RegExpMatch m) buildCondition;
+  final bool Function(String q)? excludeIf;
+
+  _PatternSpec({
+    required this.regex,
+    required this.buildLabel,
+    required this.buildCondition,
+    this.excludeIf,
+  });
+}
+
+class _PromoSpec {
+  final int promoId;
+  final int promoTypeId;
+  final List<_PatternSpec> patterns;
+
+  _PromoSpec({
+    required this.promoId,
+    required this.promoTypeId,
+    required this.patterns,
+  });
+}
+
 class PromotionSearchService {
   PromotionSearchService._();
+  static final _specs = <_PromoSpec>[
+
+    _PromoSpec(
+      promoId: 1001,
+      promoTypeId: 1,
+      patterns: [
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)\s*%',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ส่วนลด') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ') || q.contains('ชิ้นที่'),
+          buildLabel: (m) => 'ลด ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(1)}:pct',
+        ),
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ส่วนลด') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ') || q.contains('ชิ้นที่'),
+          buildLabel: (m) => 'ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(1)}:bath',
+        ),
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ส่วนลด') ||
+              q.contains('%') || q.contains('บาท') || q.contains('฿') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ') || q.contains('ชิ้นที่'),
+          buildLabel: (m) => 'ลด ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(1)}:pct',
+        ),
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ส่วนลด') ||
+              q.contains('%') || q.contains('บาท') || q.contains('฿') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ') || q.contains('ชิ้นที่'),
+          buildLabel: (m) => 'ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(1)}:bath',
+        ),
+        _PatternSpec(
+          regex: r'ส่วนลด\s*(\d+(?:\.\d+)?)\s*%',
+          excludeIf: (q) => q.contains('เมื่อซื้อครบ') || q.contains('ซื้อครบ') || q.contains('ยอดครบ'),
+          buildLabel: (m) => 'ลด ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(1)}:pct',
+        ),
+        _PatternSpec(
+          regex: r'ส่วนลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) => q.contains('เมื่อซื้อครบ') || q.contains('ซื้อครบ') || q.contains('ยอดครบ'),
+          buildLabel: (m) => 'ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(1)}:bath',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 1002,
+      promoTypeId: 1,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ซื้อ)\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ลด\s*(\d+(?:\.\d+)?)\s*%',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ซื้อ)\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ซื้อ)\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา') ||
+              q.contains('%') || q.contains('บาท') || q.contains('฿'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ซื้อ)\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา') ||
+              q.contains('%') || q.contains('บาท') || q.contains('฿'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 1003,
+      promoTypeId: 1,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ|ช้อปครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลด\s*(\d+(?:\.\d+)?)\s*%',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ|ช้อปครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ|ช้อปครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา') || q.contains('แถม') ||
+              q.contains('%') || q.contains('บาท') || q.contains('฿'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ|ช้อปครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลด\s*(\d+(?:\.\ด+)?)$',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา') || q.contains('แถม') ||
+              q.contains('%') || q.contains('บาท') || q.contains('฿'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 1004,
+      promoTypeId: 1,
+      patterns: [
+        _PatternSpec(
+          regex: r'ชิ้นที่\s*(\d+(?:\.\d+)?)\s*ลด\s*(\d+(?:\.\d+)?)\s*%',
+          buildLabel: (m) => 'ชิ้นที่ ${m.group(1)} ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'ชิ้นที่\s*(\d+(?:\.\d+)?)\s*ลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          buildLabel: (m) => 'ชิ้นที่ ${m.group(1)} ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+        _PatternSpec(
+          regex: r'ชิ้นที่\s*(\d+(?:\.\d+)?)\s*ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) => q.contains('%') || q.contains('บาท') || q.contains('฿') || q.contains('ราคา') || q.contains('ลดเหลือ'),
+          buildLabel: (m) => 'ชิ้นที่ ${m.group(1)} ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'ชิ้นที่\s*(\d+(?:\.\d+)?)\s*ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) => q.contains('%') || q.contains('บาท') || q.contains('฿') || q.contains('ราคา') || q.contains('ลดเหลือ'),
+          buildLabel: (m) => 'ชิ้นที่ ${m.group(1)} ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 2001,
+      promoTypeId: 2,
+      patterns: [
+        _PatternSpec(
+          regex: r'ลดเหลือ\s*(\d+(?:\.\d+)?)',
+          excludeIf: (q) => q.contains('ชิ้นที่') || q.contains('ซื้อครบ') || q.contains('ยอดครบ'),
+          buildLabel: (m) => 'ลดเหลือ ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'ราคาพิเศษ\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ราคาพิเศษ ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'แลกซื้อ\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'แลกซื้อ ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'แพ็ก\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          buildLabel: (m) => 'ราคาพิเศษ ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 2002,
+      promoTypeId: 2,
+      patterns: [
+        _PatternSpec(
+          regex: r'ชิ้นที่\s*(\d+(?:\.\d+)?)\s*ราคา\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ชิ้นที่ ${m.group(1)} ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        _PatternSpec(
+          regex: r'ชิ้นที่\s*(\d+(?:\.\d+)?)\s*ลดเหลือ\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ชิ้นที่ ${m.group(1)} ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 2003,
+      promoTypeId: 2,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ซื้อ)\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ราคา\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ซื้อ)\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ลดเหลือ\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 2004,
+      promoTypeId: 2,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ราคา\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลดเหลือ\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 2005,
+      promoTypeId: 2,
+      patterns: [
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) => q.contains('ลด') || q.contains('แถม') || q.contains('ซื้อครบ') || q.contains('ซื้อ '),
+          buildLabel: (m) => '${m.group(1)} ชิ้น ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        _PatternSpec(
+          regex: r'เซต\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          buildLabel: (m) => 'เซต ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'(?:จับคู่|ซื้อคู่)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          buildLabel: (m) => 'จับคู่ ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'แพ็ก\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          buildLabel: (m) => 'เซต ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 3001,
+      promoTypeId: 3,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อ\s*)?1\s*แถม\s*1',
+          buildLabel: (m) => 'ซื้อ 1 แถม 1',
+          buildCondition: (m) => '',
+        ),
+        _PatternSpec(
+          regex: r'1\s*\+\s*1',
+          buildLabel: (m) => 'ซื้อ 1 แถม 1',
+          buildCondition: (m) => '',
+        ),
+        _PatternSpec(
+          regex: r'ซื้อ\s*2\s*จ่าย\s*1',
+          buildLabel: (m) => 'ซื้อ 1 แถม 1',
+          buildCondition: (m) => '',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 3002,
+      promoTypeId: 3,
+      patterns: [
+        _PatternSpec(
+          regex: r'ซื้อ\s*(\d+)\s*(?:ชิ้น\s*)?แถม\s*(\d+)',
+          excludeIf: (q) => RegExp(r'ซื้อ\s*1\s*(?:ชิ้น\s*)?แถม\s*1').hasMatch(q),
+          buildLabel: (m) => 'ซื้อ ${m.group(1)} แถม ${m.group(2)} ชิ้น',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        _PatternSpec(
+          regex: r'ซื้อ\s*(\d+)\s*จ่าย\s*(\d+)',
+          excludeIf: (q) => RegExp(r'ซื้อ\s*2\s*จ่าย\s*1').hasMatch(q),
+          buildLabel: (m) {
+            final free = (int.tryParse(m.group(1) ?? '0') ?? 0) - (int.tryParse(m.group(2) ?? '0') ?? 0);
+            return 'ซื้อ ${m.group(2)} แถม $free ชิ้น';
+          },
+          buildCondition: (m) {
+            final free = (int.tryParse(m.group(1) ?? '0') ?? 0) - (int.tryParse(m.group(2) ?? '0') ?? 0);
+            return '${m.group(2)}|$free';
+          },
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 3003,
+      promoTypeId: 3,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ|ช้อปครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*แถม\s*(\d+)',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท แถม ${m.group(2)} ชิ้น',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 4001,
+      promoTypeId: 4,
+      patterns: [
+        _PatternSpec(
+          regex: r'ลดบิล\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          buildLabel: (m) => 'ลดบิล ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        // ส่วนลด X บาท → คลุมเครือกับ 1001 → ขึ้น suggestion ทั้งคู่
+        _PatternSpec(
+          regex: r'ส่วนลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) => q.contains('เมื่อซื้อครบ') || q.contains('ซื้อครบ') || q.contains('ยอดครบ'),
+          buildLabel: (m) => 'ลดบิล ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'ลดทันที\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)?$',
+          excludeIf: (q) => q.contains('เมื่อซื้อครบ') || q.contains('ซื้อครบ') || q.contains('ยอดครบ'),
+          buildLabel: (m) => 'ลดบิล ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 4002,
+      promoTypeId: 4,
+      patterns: [
+        _PatternSpec(
+          regex: r'ลดบิล\s*(\d+(?:\.\d+)?)\s*%',
+          buildLabel: (m) => 'ลดบิล ${m.group(1)}%',
+          buildCondition: (m) => m.group(1)!,
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 4003,
+      promoTypeId: 4,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลดบิล\s*(\d+(?:\.\d+)?)\s*%',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลดบิล ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบ|ยอดครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลดบิล\s*(\d+(?:\.\d+)?)',
+          excludeIf: (q) => q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลดบิล ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+        _PatternSpec(
+          regex: r'ลดทันที\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)?\s*เมื่อซื้อครบ\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ลดทันที ${m.group(1)} บาท เมื่อซื้อครบ ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|bath',
+        ),
+        _PatternSpec(
+          regex: r'ส่วนลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*เมื่อซื้อครบ\s*(\d+(?:\.\d+)?)',
+          buildLabel: (m) => 'ส่วนลด ${m.group(1)} บาท เมื่อซื้อครบ ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|bath',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
+      promoId: 4004,
+      promoTypeId: 4,
+      patterns: [
+        _PatternSpec(
+          regex: r'ซื้อครบ\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ลดบิล\s*(\d+(?:\.\d+)?)\s*%',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลดบิล ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'ซื้อครบ\s*(\d+(?:\.\d+)?)\s*ชิ้น\s*ลดบิล\s*(\d+(?:\.\d+)?)',
+          excludeIf: (q) => q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลดบิล ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+      ],
+    ),
+  ];
 
   static List<ParsedPromoResult> parse(String query) {
     final q = query.trim();
     if (q.isEmpty) return [];
 
     final results = <ParsedPromoResult>[];
-
-    final r2001 = _try2001(q);
-    if (r2001 != null) results.add(r2001);
-
-    results.addAll(_try1001(q));
-
-    return results;
-  }
-
-  static ParsedPromoResult? _try2001(String q) {
-    final match = RegExp(r'ลดเหลือ\s*(\d+(?:\.\d+)?)').firstMatch(q);
-    if (match == null) return null;
-    final num = match.group(1)!;
-    return ParsedPromoResult(
-      promoId: 2001,
-      promoTypeId: 2,
-      displayLabel: 'ลดเหลือ $num บาท',
-      conditionValue: num,
-    );
-  }
-
-  static List<ParsedPromoResult> _try1001(String q) {
-    if (q.contains('ลดเหลือ')) return [];
-    final match = RegExp(r'ลด\s*(\d+(?:\.\d+)?)\s*(%|บาท|฿)?').firstMatch(q);
-    if (match == null) return [];
-    final num = match.group(1)!;
-    final unit = match.group(2);
-    if (unit == '%') {
-      return [
-        ParsedPromoResult(
-          promoId: 1001,
-          promoTypeId: 1,
-          displayLabel: 'ลด $num%',
-          conditionValue: '$num:pct',
-        ),
-      ];
-    } else if (unit == 'บาท' || unit == '฿') {
-      return [
-        ParsedPromoResult(
-          promoId: 1001,
-          promoTypeId: 1,
-          displayLabel: 'ลด $num บาท',
-          conditionValue: '$num:bath',
-        ),
-      ];
-    } else {
-      return [
-        ParsedPromoResult(
-          promoId: 1001,
-          promoTypeId: 1,
-          displayLabel: 'ลด $num%',
-          conditionValue: '$num:pct',
-        ),
-        ParsedPromoResult(
-          promoId: 1001,
-          promoTypeId: 1,
-          displayLabel: 'ลด $num บาท',
-          conditionValue: '$num:bath',
-        ),
-      ];
+    final seen = <String>{};
+    for (final spec in _specs) {
+      for (final pattern in spec.patterns) {
+        if (pattern.excludeIf != null && pattern.excludeIf!(q)) continue;
+        final match = RegExp(pattern.regex).firstMatch(q);
+        if (match == null) continue;
+        final label = pattern.buildLabel(match);
+        if (!seen.add('${spec.promoId}:$label')) continue;
+        results.add(ParsedPromoResult(
+          promoId: spec.promoId,
+          promoTypeId: spec.promoTypeId,
+          displayLabel: label,
+          conditionValue: pattern.buildCondition(match),
+        ));
+      }
     }
+    return results;
   }
 }

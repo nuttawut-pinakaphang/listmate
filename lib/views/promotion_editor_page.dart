@@ -66,12 +66,12 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   late TextEditingController _stepUpController;
   String? _selectedDiscountUnit = '%';
   String? _selectedConditionUnit = 'ชิ้น';
-  bool _useSimpleMode = false;
-  late TextEditingController _simpleModeController;
+  bool _useSearchMode = false;
+  late TextEditingController _searchModeController;
   List<ParsedPromoResult> _searchResults = [];
-  bool _settingSimpleModeText = false;
-  final SpeechWrapper _simpleModeSpeech = SpeechWrapper();
-  bool _isListeningSimpleMode = false;
+  bool _settingSearchModeText = false;
+  final SpeechWrapper _searchModeSpeech = SpeechWrapper();
+  bool _isListeningSearchMode = false;
 
   List<Map<String, dynamic>> get _itemsInPromotion => _viewModel.itemsInPromotion;
   bool get _hasChanges => _viewModel.hasChanges;
@@ -115,8 +115,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     _promoConditionController = TextEditingController();
     _promoMaxCapController = TextEditingController();
     _stepUpController = TextEditingController();
-    _simpleModeController = TextEditingController();
-    _simpleModeController.addListener(_onSimpleModeTextChanged);
+    _searchModeController = TextEditingController();
+    _searchModeController.addListener(_onSearchModeTextChanged);
     _promotionNameController.addListener(_validatePromotionName);
 
     if (widget.isEditing && widget.editPromotionId != null) {
@@ -195,7 +195,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     setState(() => _viewModel.updateInputLockState());
   }
 
-  Future<void> _handleSimpleModeImagePressed() async {
+  Future<void> _handleSearchModeImagePressed() async {
     final choice = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -272,8 +272,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
         }
         final trimmed = text.trim();
         if (trimmed.isNotEmpty) {
-          _simpleModeController.text = trimmed;
-          _simpleModeController.selection = TextSelection.collapsed(offset: trimmed.length);
+          _searchModeController.text = trimmed;
+          _searchModeController.selection = TextSelection.collapsed(offset: trimmed.length);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('ไม่พบข้อความในภาพ', style: GoogleFonts.kanit())),
@@ -293,43 +293,43 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     }
   }
 
-  Future<void> _handleSimpleModeMicPressed() async {
-    if (_isListeningSimpleMode) {
-      await _simpleModeSpeech.stopListening(
+  Future<void> _handleSearchModeMicPressed() async {
+    if (_isListeningSearchMode) {
+      await _searchModeSpeech.stopListening(
         onListeningStatusChange: () {
           if (!mounted) return;
-          setState(() => _isListeningSimpleMode = false);
+          setState(() => _isListeningSearchMode = false);
         },
       );
       return;
     }
 
-    if (!_simpleModeSpeech.isInitialized) {
-      await _simpleModeSpeech.initializeIfNeeded(
+    if (!_searchModeSpeech.isInitialized) {
+      await _searchModeSpeech.initializeIfNeeded(
         onListeningStatusChange: () {
           if (!mounted) return;
-          setState(() => _isListeningSimpleMode = _simpleModeSpeech.isListening);
+          setState(() => _isListeningSearchMode = _searchModeSpeech.isListening);
         },
       );
     }
 
-    await _simpleModeSpeech.startListening(
+    await _searchModeSpeech.startListening(
       onListeningStatusChange: () {
         if (!mounted) return;
-        setState(() => _isListeningSimpleMode = _simpleModeSpeech.isListening);
+        setState(() => _isListeningSearchMode = _searchModeSpeech.isListening);
       },
       onRawText: (text) {
         if (!mounted) return;
-        _simpleModeController.text = text;
-        _simpleModeController.selection = TextSelection.collapsed(offset: text.length);
+        _searchModeController.text = text;
+        _searchModeController.selection = TextSelection.collapsed(offset: text.length);
       },
       onResult: (parsedResult) {},
     );
   }
 
-  void _onSimpleModeTextChanged() {
-    if (_settingSimpleModeText) return;
-    final results = PromotionSearchService.parse(_simpleModeController.text);
+  void _onSearchModeTextChanged() {
+    if (_settingSearchModeText) return;
+    final results = PromotionSearchService.parse(_searchModeController.text);
     setState(() {
       _searchResults = results;
       if (_viewModel.selectedCatalogPromoId != null) {
@@ -345,25 +345,93 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   }
 
   void _selectPromoFromSearch(ParsedPromoResult result) {
-    _settingSimpleModeText = true;
+    _settingSearchModeText = true;
     setState(() {
-      _simpleModeController.text = result.displayLabel;
-      _simpleModeController.selection = TextSelection.collapsed(
+      _searchModeController.text = result.displayLabel;
+      _searchModeController.selection = TextSelection.collapsed(
         offset: result.displayLabel.length,
       );
       _searchResults = [];
       _viewModel.setCatalogPromoDirect(result.promoTypeId, result.promoId);
 
-      // fill controllers จาก conditionValue ที่ parse แล้ว
-      if (result.promoId == 1001) {
-        final parts = result.conditionValue.split(':');
-        _promoDiscountController.text = parts[0];
-        _selectedDiscountUnit = parts.length > 1 && parts[1] == 'bath' ? 'บาท' : '%';
-      } else if (result.promoId == 2001) {
-        _promoDiscountController.text = result.conditionValue;
+      final parts = result.conditionValue.split('|');
+      String p(int i) => parts.length > i ? parts[i] : '';
+
+      switch (result.promoId) {
+        case 1001:
+          final legacy = result.conditionValue.split(':');
+          _promoDiscountController.text = legacy[0];
+          _selectedDiscountUnit = legacy.length > 1 && legacy[1] == 'bath' ? 'บาท' : '%';
+          break;
+        case 2001:
+          _promoDiscountController.text = result.conditionValue;
+          break;
+        case 1002:
+          _promoConditionController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedDiscountUnit = p(2) == 'bath' ? 'บาท' : '%';
+          _selectedConditionUnit = 'ชิ้น';
+          break;
+        case 1003:
+          _promoConditionController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedDiscountUnit = p(2) == 'bath' ? 'บาท' : '%';
+          _selectedConditionUnit = 'บาท';
+          break;
+        case 1004:
+          _stepUpController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedDiscountUnit = p(2) == 'bath' ? 'บาท' : '%';
+          break;
+        case 2002:
+          _stepUpController.text = p(0);
+          _promoDiscountController.text = p(1);
+          break;
+        case 2003:
+          _promoConditionController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedConditionUnit = 'ชิ้น';
+          break;
+        case 2004:
+          _promoConditionController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedConditionUnit = 'บาท';
+          break;
+        case 2005:
+          _promoDiscountController.text = parts.length >= 2 ? p(1) : result.conditionValue;
+          break;
+        case 3001:
+          break;
+        case 3002:
+          _promoBuyController.text = p(0);
+          _promoFreeController.text = p(1);
+          break;
+        case 3003:
+          _promoConditionController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedConditionUnit = 'บาท';
+          break;
+        case 4001:
+          _promoDiscountController.text = result.conditionValue;
+          break;
+        case 4002:
+          _promoDiscountController.text = result.conditionValue;
+          break;
+        case 4003:
+          _promoConditionController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedDiscountUnit = p(2) == 'pct' ? '%' : 'บาท';
+          _selectedConditionUnit = 'บาท';
+          break;
+        case 4004:
+          _promoConditionController.text = p(0);
+          _promoDiscountController.text = p(1);
+          _selectedDiscountUnit = p(2) == 'pct' ? '%' : 'บาท';
+          _selectedConditionUnit = 'ชิ้น';
+          break;
       }
     });
-    _settingSimpleModeText = false;
+    _settingSearchModeText = false;
   }
 
   void _showRequiredDetailsValidation() {
@@ -923,14 +991,14 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   void dispose() {
     _promoSpeech.cancelListening(onListeningStatusChange: () {});
     _promotionNameSpeech.cancelListening(onListeningStatusChange: () {});
-    _simpleModeSpeech.cancelListening(onListeningStatusChange: () {});
+    _searchModeSpeech.cancelListening(onListeningStatusChange: () {});
     _promotionNameController.removeListener(_validatePromotionName);
     _promotionNameController.dispose();
     _promoDiscountController.dispose();
     _promoBuyController.dispose();
     _promoFreeController.dispose();
     _stepUpController.dispose();
-    _simpleModeController.dispose();
+    _searchModeController.dispose();
     _viewModel.dispose();
     _promoConditionController.dispose();
     _promoMaxCapController.dispose();
@@ -2340,30 +2408,30 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     ),
                     const SizedBox(height: 16),
                     ToggleButtons(
-                      isSelected: [!_useSimpleMode, _useSimpleMode],
+                      isSelected: [!_useSearchMode, _useSearchMode],
                       onPressed: (index) async {
-                        final toSimple = index == 1;
-                        if (!toSimple && _viewModel.selectedPromoTypeId != null) {
+                        final toSearch = index == 1;
+                        if (!toSearch && _viewModel.selectedPromoTypeId != null) {
                           await _viewModel.reloadPromotionsOnly(
                             _viewModel.selectedPromoTypeId!,
                           );
                         }
                         if (!mounted) return;
                         setState(() {
-                          _useSimpleMode = toSimple;
+                          _useSearchMode = toSearch;
                           _searchResults = [];
-                          if (toSimple && _simpleModeController.text.isEmpty) {
+                          if (toSearch && _searchModeController.text.isEmpty) {
                             final promoId = _selectedCatalogPromoId;
                             final discount = _promoDiscountController.text.trim();
                             if (promoId == 1001 && discount.isNotEmpty) {
                               final unit = _selectedDiscountUnit == 'บาท' ? ' บาท' : '%';
-                              _settingSimpleModeText = true;
-                              _simpleModeController.text = 'ลด $discount$unit';
-                              _settingSimpleModeText = false;
+                              _settingSearchModeText = true;
+                              _searchModeController.text = 'ลด $discount$unit';
+                              _settingSearchModeText = false;
                             } else if (promoId == 2001 && discount.isNotEmpty) {
-                              _settingSimpleModeText = true;
-                              _simpleModeController.text = 'ลดเหลือ $discount บาท';
-                              _settingSimpleModeText = false;
+                              _settingSearchModeText = true;
+                              _searchModeController.text = 'ลดเหลือ $discount บาท';
+                              _settingSearchModeText = false;
                             }
                           }
                         });
@@ -2379,9 +2447,9 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    if (_useSimpleMode) ...[
+                    if (_useSearchMode) ...[
                       TextFormField(
-                        controller: _simpleModeController,
+                        controller: _searchModeController,
                         style: const TextStyle(color: ListmatePalette.primaryDark),
                         decoration: _fieldDecoration(
                           labelText: 'พิมพ์ชื่อโปรโมชัน',
@@ -2389,14 +2457,14 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                onPressed: _handleSimpleModeMicPressed,
+                                onPressed: _handleSearchModeMicPressed,
                                 icon: Icon(
-                                  _isListeningSimpleMode ? Icons.stop : Icons.mic,
-                                  color: _isListeningSimpleMode ? Colors.red : const Color(0xFF65558F),
+                                  _isListeningSearchMode ? Icons.stop : Icons.mic,
+                                  color: _isListeningSearchMode ? Colors.red : const Color(0xFF65558F),
                                 ),
                               ),
                               IconButton(
-                                onPressed: _handleSimpleModeImagePressed,
+                                onPressed: _handleSearchModeImagePressed,
                                 icon: const Icon(Icons.camera_alt_outlined, color: Color(0xFF65558F)),
                               ),
                             ],
@@ -2436,7 +2504,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  _simpleModeController.text,
+                                  _searchModeController.text,
                                   style: GoogleFonts.kanit(color: ListmatePalette.primaryDark, fontWeight: FontWeight.w600),
                                 ),
                               ),
@@ -2446,7 +2514,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                 constraints: const BoxConstraints(),
                                 onPressed: () {
                                   setState(() {
-                                    _simpleModeController.clear();
+                                    _searchModeController.clear();
                                     _searchResults = [];
                                     _viewModel.clearCatalogPromoDirect();
                                     _promoDiscountController.clear();
