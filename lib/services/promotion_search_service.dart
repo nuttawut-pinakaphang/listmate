@@ -334,6 +334,12 @@ class PromotionSearchService {
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
         ),
         _PatternSpec(
+          regex: r'(\d+)\s*(?:ชิ้น\s*)?แถม\s*(\d+)',
+          excludeIf: (q) => RegExp(r'1\s*(?:ชิ้น\s*)?แถม\s*1').hasMatch(q) || q.contains('ซื้อ'),
+          buildLabel: (m) => 'ซื้อ ${m.group(1)} แถม ${m.group(2)} ชิ้น',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        _PatternSpec(
           regex: r'ซื้อ\s*(\d+)\s*จ่าย\s*(\d+)',
           excludeIf: (q) => RegExp(r'ซื้อ\s*2\s*จ่าย\s*1').hasMatch(q),
           buildLabel: (m) {
@@ -369,7 +375,23 @@ class PromotionSearchService {
           buildLabel: (m) => 'ลดบิล ${m.group(1)} บาท',
           buildCondition: (m) => m.group(1)!,
         ),
-        // ส่วนลด X บาท → คลุมเครือกับ 1001 → ขึ้น suggestion ทั้งคู่
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ชิ้นที่') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ'),
+          buildLabel: (m) => 'ลดบิล ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ชิ้นที่') ||
+              q.contains('%') || q.contains('บาท') || q.contains('฿') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ'),
+          buildLabel: (m) => 'ลดบิล ${m.group(1)} บาท',
+          buildCondition: (m) => m.group(1)!,
+        ),
         _PatternSpec(
           regex: r'ส่วนลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
           excludeIf: (q) => q.contains('เมื่อซื้อครบ') || q.contains('ซื้อครบ') || q.contains('ยอดครบ'),
@@ -391,6 +413,14 @@ class PromotionSearchService {
       patterns: [
         _PatternSpec(
           regex: r'ลดบิล\s*(\d+(?:\.\d+)?)\s*%',
+          buildLabel: (m) => 'ลดบิล ${m.group(1)}%',
+          buildCondition: (m) => m.group(1)!,
+        ),
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)\s*%',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ชิ้นที่') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ'),
           buildLabel: (m) => 'ลดบิล ${m.group(1)}%',
           buildCondition: (m) => m.group(1)!,
         ),

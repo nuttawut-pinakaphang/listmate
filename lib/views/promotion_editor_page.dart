@@ -196,6 +196,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   }
 
   Future<void> _handleSearchModeImagePressed() async {
+    debugPrint('=== image pressed ===');
     final choice = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -232,11 +233,11 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     }
     if (file == null || !mounted) return;
 
-    final apiKey = AppConfig.googlePlacesApiKey;
+    final apiKey = AppConfig.googleApiKey;
     if (apiKey.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ยังไม่ได้ตั้งค่า GOOGLE_PLACES_API_KEY', style: GoogleFonts.kanit())),
+          SnackBar(content: Text('ยังไม่ได้ตั้งค่า GOOGLE_API_KEY', style: GoogleFonts.kanit())),
         );
       }
       return;
@@ -259,7 +260,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       );
 
       if (!mounted) return;
-      log('Vision API response: ${response.body}');
+      debugPrint('Vision API response: ${response.body}');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final resp0 = data['responses']?[0];
@@ -530,7 +531,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       _showErrorDialog(
         context,
         'เพิ่มไม่ได้',
-        'สินค้านี้อยู่ในโปรโมชันอื่นแล้ว\nให้นำออกจากโปรโมชันนั้นก่อน หรือใช้การเลือกสินค้าที่มีอยู่เพื่อปรับรายการ',
+        'สินค้านี้อยู่ในโปรโมชันอื่นแล้ว\nกรุณานำออกจากโปรโมชันนั้นก่อน',
       );
       return;
     }
@@ -2549,9 +2550,30 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       }).toList(),
                       onChanged: (int? newValue) async {
                         if (newValue != null) {
-                          await _viewModel.setPromoTypeAndLoadPromotions(
-                            newValue,
-                          );
+                          if (newValue == 4 && _itemsInPromotion.isNotEmpty) {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: Text('เปลี่ยนประเภทโปรโมชัน', style: GoogleFonts.kanit()),
+                                content: Text(
+                                  'การเปลี่ยนเป็น "ลดทั้งบิล" จะลบสินค้าทั้งหมดออกจากโปรโมชันนี้\nต้องการดำเนินการต่อหรือไม่?',
+                                  style: GoogleFonts.kanit(),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: Text('ยกเลิก', style: GoogleFonts.kanit()),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    child: Text('ยืนยัน', style: GoogleFonts.kanit(color: Colors.red)),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm != true) return;
+                          }
+                          await _viewModel.setPromoTypeAndLoadPromotions(newValue);
                           if (mounted) setState(() {});
                         }
                       },

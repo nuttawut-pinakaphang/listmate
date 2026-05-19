@@ -125,6 +125,9 @@ class PromotionEditorViewModel extends ChangeNotifier {
   Future<void> setPromoTypeAndLoadPromotions(int? promoTypeId) async {
     selectedPromoTypeId = promoTypeId;
     selectedCatalogPromoId = null;
+    if (promoTypeId == 4) {
+      itemsInPromotion = [];
+    }
     await _reloadPromotionsForSelectedType();
     hasChanges = true;
     updateInputLockState();

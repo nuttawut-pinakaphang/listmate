@@ -566,12 +566,12 @@ class _MainPageState extends State<MainPage>
     );
 
     try {
-      if (!AppConfig.hasGooglePlacesApiKey) {
+      if (!AppConfig.hasGoogleApiKey) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('ยังไม่ได้ตั้งค่า GOOGLE_PLACES_API_KEY'),
+            content: Text('ยังไม่ได้ตั้งค่า GOOGLE_API_KEY'),
           ),
         );
         return;
@@ -609,7 +609,7 @@ class _MainPageState extends State<MainPage>
         lat: position.latitude,
         lon: position.longitude,
         radius: 500,
-        apiKey: AppConfig.googlePlacesApiKey,
+        apiKey: AppConfig.googleApiKey,
       );
 
       debugPrint('Found ${nearbyPlaces.length} places from Google Places API.');
@@ -1295,7 +1295,7 @@ class _MainPageState extends State<MainPage>
                   onPressed: _items.isEmpty ? null : _saveList,
                   icon: const Icon(Icons.save, color: Colors.white),
                   label: Text(
-                    "บันทึก",
+                    "เสร็จสิ้น",
                     style: GoogleFonts.kanit(fontSize: 18, color: Colors.white),
                   ),
                   style: ElevatedButton.styleFrom(
