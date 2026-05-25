@@ -271,10 +271,18 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
               ? (annotations[0]['description'] as String? ?? '')
               : '';
         }
-        final trimmed = text.trim();
-        if (trimmed.isNotEmpty) {
-          _searchModeController.text = trimmed;
-          _searchModeController.selection = TextSelection.collapsed(offset: trimmed.length);
+        final normalized = PromotionSearchService.normalize(text);
+        if (normalized.isNotEmpty) {
+          final results = PromotionSearchService.parse(normalized);
+          setState(() {
+            _searchResults = results;
+            _searchModeController.text = '';
+          });
+          if (results.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('ไม่พบโปรโมชันในภาพ', style: GoogleFonts.kanit())),
+            );
+          }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('ไม่พบข้อความในภาพ', style: GoogleFonts.kanit())),
@@ -2449,28 +2457,42 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     ),
                     const SizedBox(height: 16),
                     if (_useSearchMode) ...[
-                      TextFormField(
-                        controller: _searchModeController,
-                        style: const TextStyle(color: ListmatePalette.primaryDark),
-                        decoration: _fieldDecoration(
-                          labelText: 'พิมพ์ชื่อโปรโมชัน',
-                          suffixIcon: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                onPressed: _handleSearchModeMicPressed,
-                                icon: Icon(
-                                  _isListeningSearchMode ? Icons.stop : Icons.mic,
-                                  color: _isListeningSearchMode ? Colors.red : const Color(0xFF65558F),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _searchModeController,
+                              style: const TextStyle(color: ListmatePalette.primaryDark),
+                              decoration: _fieldDecoration(
+                                labelText: 'พิมพ์ชื่อโปรโมชัน',
+                                suffixIcon: IconButton(
+                                  onPressed: _handleSearchModeMicPressed,
+                                  icon: Icon(
+                                    _isListeningSearchMode ? Icons.stop : Icons.mic,
+                                    color: _isListeningSearchMode ? Colors.red : const Color(0xFF65558F),
+                                  ),
                                 ),
                               ),
-                              IconButton(
-                                onPressed: _handleSearchModeImagePressed,
-                                icon: const Icon(Icons.camera_alt_outlined, color: Color(0xFF65558F)),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            height: 58,
+                            width: 58,
+                            child: ElevatedButton(
+                              onPressed: _handleSearchModeImagePressed,
+                              style: ElevatedButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                backgroundColor: ListmatePalette.primaryDark,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              child: const Icon(Icons.camera_alt, color: Colors.white, size: 28),
+                            ),
+                          ),
+                        ],
                       ),
                       if (_searchResults.isNotEmpty) ...[
                         const SizedBox(height: 4),
@@ -2919,18 +2941,18 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       ),
                       onTap: _handleScanActionTap,
                     ),
-                    SpeedDialChild(
-                      child: const Icon(Icons.shopping_cart),
-                      backgroundColor: ListmatePalette.primary,
-                      foregroundColor: Colors.white,
-                      label: 'เลือกสินค้าที่มีอยู่',
-                      labelStyle: GoogleFonts.kanit(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: ListmatePalette.primary,
-                      ),
-                      onTap: _handlePickExistingItemsTap,
-                    ),
+                    // SpeedDialChild(
+                    //   child: const Icon(Icons.shopping_cart),
+                    //   backgroundColor: ListmatePalette.primary,
+                    //   foregroundColor: Colors.white,
+                    //   label: 'เลือกสินค้าที่มีอยู่',
+                    //   labelStyle: GoogleFonts.kanit(
+                    //     fontSize: 14,
+                    //     fontWeight: FontWeight.bold,
+                    //     color: ListmatePalette.primary,
+                    //   ),
+                    //   onTap: _handlePickExistingItemsTap,
+                    // ),
                     SpeedDialChild(
                       child: Image.asset(
                           'assets/images/barcode.png',

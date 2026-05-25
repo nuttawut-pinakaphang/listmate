@@ -25,7 +25,9 @@ class QuickScanAddPage extends StatefulWidget {
 class _QuickScanAddPageState extends State<QuickScanAddPage>
     with SingleTickerProviderStateMixin {
   final BarcodeService _barcodeService = BarcodeService();
-  final MobileScannerController _scannerController = MobileScannerController();
+  final MobileScannerController _scannerController = MobileScannerController(
+    formats: [BarcodeFormat.ean13, BarcodeFormat.ean8],
+  );
   bool _isTorchOn = false;
   bool _isFrontCamera = false;
   double _currentZoomScale = 0.0;

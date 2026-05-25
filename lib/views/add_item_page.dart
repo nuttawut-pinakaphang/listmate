@@ -641,7 +641,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 onPressed: _scanBarcode,
                 style: ElevatedButton.styleFrom(
                   padding: EdgeInsets.zero,
-                  backgroundColor: ListmatePalette.primary,
+                  backgroundColor: ListmatePalette.primaryDark,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),

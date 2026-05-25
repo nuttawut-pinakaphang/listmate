@@ -127,6 +127,34 @@ class PromotionSearchService {
           buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลด ${m.group(2)} บาท',
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
         ),
+        // Flexible OCR: N ชิ้น ... ลด M%
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)\s*%',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        // Flexible OCR: ลด M% ... N ชิ้น
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)\s*%[^0-9]*?(\d+)\s*ชิ้น',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} ชิ้น ลด ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|pct',
+        ),
+        // Flexible OCR: N ชิ้น ... ลด M บาท
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('แถม') || q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+        // Flexible OCR: ลด M บาท ... N ชิ้น
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)[^0-9]*?(\d+)\s*ชิ้น',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('แถม') || q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} ชิ้น ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|bath',
+        ),
       ],
     ),
 
@@ -155,10 +183,38 @@ class PromotionSearchService {
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
         ),
         _PatternSpec(
-          regex: r'(?:ซื้อครบ|ยอดครบ|ช้อปครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลด\s*(\d+(?:\.\ด+)?)$',
+          regex: r'(?:ซื้อครบ|ยอดครบ|ช้อปครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลด\s*(\d+(?:\.\d+)?)$',
           excludeIf: (q) =>
               q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ราคา') || q.contains('แถม') ||
               q.contains('%') || q.contains('บาท') || q.contains('฿'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลด ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+        // Flexible OCR: ส่วนลด/ลด [N] ... ครบ [M]
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)[^0-9]*?ครบ\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม') || q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} บาท ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|bath',
+        ),
+        // Flexible OCR: ลด [N]% ... ครบ [M]
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)\s*%[^0-9]*?ครบ\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} บาท ลด ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|pct',
+        ),
+        // Flexible OCR: ครบ [M] ... ลด [N]%
+        _PatternSpec(
+          regex: r'ครบ\s*(\d+)[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)\s*%',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลด ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        // Flexible OCR: ครบ [M] ... ลด [N] บาท
+        _PatternSpec(
+          regex: r'ครบ\s*(\d+)[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม') || q.contains('%'),
           buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลด ${m.group(2)} บาท',
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
         ),
@@ -253,6 +309,20 @@ class PromotionSearchService {
           buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ราคา ${m.group(2)} บาท',
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
         ),
+        // Flexible OCR: N ชิ้น ... ราคา/ลดเหลือ M
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น[^0-9]*?(?:ราคา|ลดเหลือ)\s*(\d+)',
+          excludeIf: (q) => q.contains('แถม') || q.contains('ลด'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        // Flexible OCR: ราคา/ลดเหลือ M ... N ชิ้น
+        _PatternSpec(
+          regex: r'(?:ราคา|ลดเหลือ)\s*(\d+)[^0-9]*?(\d+)\s*ชิ้น',
+          excludeIf: (q) => q.contains('แถม') || q.contains('ลด'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} ชิ้น ราคา ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}',
+        ),
       ],
     ),
 
@@ -269,6 +339,20 @@ class PromotionSearchService {
           regex: r'(?:ซื้อครบ|ยอดครบ)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)\s*ลดเหลือ\s*(\d+(?:\.\d+)?)',
           buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ราคา ${m.group(2)} บาท',
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        // Flexible OCR: ครบ N ... ราคา/ลดเหลือ M
+        _PatternSpec(
+          regex: r'ครบ\s*(\d+)[^0-9]*?(?:ราคา|ลดเหลือ)\s*(\d+)',
+          excludeIf: (q) => q.contains('แถม') || q.contains('ลด'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        // Flexible OCR: ราคา/ลดเหลือ M ... ครบ N
+        _PatternSpec(
+          regex: r'(?:ราคา|ลดเหลือ)\s*(\d+)[^0-9]*?ครบ\s*(\d+)',
+          excludeIf: (q) => q.contains('แถม') || q.contains('ลด'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} บาท ราคา ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}',
         ),
       ],
     ),
@@ -363,6 +447,18 @@ class PromotionSearchService {
           buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท แถม ${m.group(2)} ชิ้น',
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
         ),
+        // Flexible OCR: ครบ [M] ... แถม [N]
+        _PatternSpec(
+          regex: r'ครบ\s*(\d+)[^0-9]*?แถม\s*(\d+)',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท แถม ${m.group(2)} ชิ้น',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        // Flexible OCR: แถม [N] ... ครบ [M]
+        _PatternSpec(
+          regex: r'แถม\s*(\d+)[^0-9]*?ครบ\s*(\d+)',
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} บาท แถม ${m.group(1)} ชิ้น',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}',
+        ),
       ],
     ),
 
@@ -452,6 +548,34 @@ class PromotionSearchService {
           buildLabel: (m) => 'ส่วนลด ${m.group(1)} บาท เมื่อซื้อครบ ${m.group(2)} บาท',
           buildCondition: (m) => '${m.group(2)}|${m.group(1)}|bath',
         ),
+        // Flexible OCR: ส่วนลด/ลด [N] ... ครบ [M] → ลดบิล
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)[^0-9]*?ครบ\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม') || q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} บาท ลดบิล ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|bath',
+        ),
+        // Flexible OCR: ลด [N]% ... ครบ [M] → ลดบิล %
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)\s*%[^0-9]*?ครบ\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} บาท ลดบิล ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|pct',
+        ),
+        // Flexible OCR: ครบ [M] ... ลด [N]% → ลดบิล %
+        _PatternSpec(
+          regex: r'ครบ\s*(\d+)[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)\s*%',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลดบิล ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        // Flexible OCR: ครบ [M] ... ลด [N] → ลดบิล บาท
+        _PatternSpec(
+          regex: r'ครบ\s*(\d+)[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม') || q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} บาท ลดบิล ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
       ],
     ),
 
@@ -470,12 +594,54 @@ class PromotionSearchService {
           buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลดบิล ${m.group(2)} บาท',
           buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
         ),
+        // Flexible OCR: N ชิ้น ... ลด M% → ลดบิล
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)\s*%',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลดบิล ${m.group(2)}%',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|pct',
+        ),
+        // Flexible OCR: ลด M% ... N ชิ้น → ลดบิล
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)\s*%[^0-9]*?(\d+)\s*ชิ้น',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} ชิ้น ลดบิล ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|pct',
+        ),
+        // Flexible OCR: N ชิ้น ... ลด M บาท → ลดบิล
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น[^0-9]*?(?:ส่วนลด|ลด)\s*(\d+)',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม') || q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ลดบิล ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}|bath',
+        ),
+        // Flexible OCR: ลด M ... N ชิ้น → ลดบิล บาท
+        _PatternSpec(
+          regex: r'(?:ส่วนลด|ลด)\s*(\d+)[^0-9]*?(\d+)\s*ชิ้น',
+          excludeIf: (q) => q.contains('ลดเหลือ') || q.contains('แถม') || q.contains('%'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(2)} ชิ้น ลดบิล ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(2)}|${m.group(1)}|bath',
+        ),
       ],
     ),
   ];
 
+  static String normalize(String raw) {
+    var s = raw.replaceAll('\n', ' ');
+    // ลบ comma ในตัวเลข: 2,000 → 2000 (วนซ้ำรองรับ 1,000,000)
+    String prev;
+    do {
+      prev = s;
+      s = s.replaceAllMapped(RegExp(r'(\d),(\d)'), (m) => '${m.group(1)}${m.group(2)}');
+    } while (s != prev);
+    // ลบ .- หลังตัวเลข: 220.- → 220
+    s = s.replaceAllMapped(RegExp(r'(\d+)\s*\.-'), (m) => m.group(1)!);
+    // normalize whitespace
+    return s.replaceAll(RegExp(r'[ \t]+'), ' ').trim();
+  }
+
   static List<ParsedPromoResult> parse(String query) {
-    final q = query.trim();
+    final q = normalize(query);
     if (q.isEmpty) return [];
 
     final results = <ParsedPromoResult>[];

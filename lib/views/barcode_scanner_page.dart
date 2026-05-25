@@ -20,6 +20,7 @@ class BarcodeScannerPage extends StatefulWidget {
 class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
+    formats: [BarcodeFormat.ean13, BarcodeFormat.ean8],
   );
   bool _isTorchOn = false;
   bool _isFrontCamera = false;
