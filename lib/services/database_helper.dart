@@ -1104,18 +1104,6 @@ class DBHelper {
         limit: 1,
       );
 
-      if (currentItems.isEmpty) {
-        if (pendingRows.isNotEmpty) {
-          final hid = pendingRows.first['history_id'] as int;
-          await txn.delete(
-            'History',
-            where: 'history_id = ?',
-            whereArgs: [hid],
-          );
-        }
-        return;
-      }
-
       final now = DateTime.now().toIso8601String();
       late int historyId;
 
