@@ -323,6 +323,18 @@ class PromotionSearchService {
           buildLabel: (m) => 'ซื้อครบ ${m.group(2)} ชิ้น ราคา ${m.group(1)} บาท',
           buildCondition: (m) => '${m.group(2)}|${m.group(1)}',
         ),
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น.*?พิเศษ\s*(\d+)',
+          excludeIf: (q) => q.contains('แถม') || q.contains('ลด'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
+        _PatternSpec(
+          regex: r'(\d+)\s*ชิ้น.*?พิเศษ\s*\d+\D+(\d+)',
+          excludeIf: (q) => q.contains('แถม') || q.contains('ลด'),
+          buildLabel: (m) => 'ซื้อครบ ${m.group(1)} ชิ้น ราคา ${m.group(2)} บาท',
+          buildCondition: (m) => '${m.group(1)}|${m.group(2)}',
+        ),
       ],
     ),
 

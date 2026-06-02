@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:http/http.dart' as http;
 import 'package:listmate/config/app_config.dart';
 import 'package:listmate/models/promotion_condition_draft.dart';
 import 'package:listmate/services/promotion_voice_parser_service.dart';
@@ -17,6 +16,7 @@ import 'package:listmate/views/barcode_scanner_page.dart';
 import 'package:listmate/repositories/item_repository.dart';
 import 'package:listmate/theme/listmate_palette.dart';
 import 'package:listmate/services/promotion_search_service.dart';
+import 'package:listmate/services/promotion_image_parser_service.dart';
 
 class PromotionEditorPage extends StatefulWidget {
   final int listId;
@@ -233,64 +233,33 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     }
     if (file == null || !mounted) return;
 
-    final apiKey = AppConfig.googleApiKey;
+    final apiKey = AppConfig.geminiApiKey;
     if (apiKey.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ยังไม่ได้ตั้งค่า GOOGLE_API_KEY', style: GoogleFonts.kanit())),
+          SnackBar(content: Text('ยังไม่ได้ตั้งค่า GEMINI_API_KEY', style: GoogleFonts.kanit())),
         );
       }
       return;
     }
 
     try {
+      setState(() => _viewModel.isLoading = true);
       final bytes = await file.readAsBytes();
-      final base64Image = base64Encode(bytes);
-
-      final response = await http.post(
-        Uri.parse('https://vision.googleapis.com/v1/images:annotate?key=$apiKey'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'requests': [{
-            'image': {'content': base64Image},
-            'features': [{'type': 'DOCUMENT_TEXT_DETECTION', 'maxResults': 1}],
-            'imageContext': {'languageHints': ['th', 'en']},
-          }],
-        }),
+      final mimeType = file.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      final results = await PromotionImageParserService().scanImage(
+        imageBytes: bytes,
+        mimeType: mimeType,
+        apiKey: apiKey,
       );
-
       if (!mounted) return;
-      debugPrint('Vision API response: ${response.body}');
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final resp0 = data['responses']?[0];
-        String text = resp0?['fullTextAnnotation']?['text'] as String? ?? '';
-        if (text.isEmpty) {
-          final annotations = resp0?['textAnnotations'] as List?;
-          text = (annotations != null && annotations.isNotEmpty)
-              ? (annotations[0]['description'] as String? ?? '')
-              : '';
-        }
-        final normalized = PromotionSearchService.normalize(text);
-        if (normalized.isNotEmpty) {
-          final results = PromotionSearchService.parse(normalized);
-          setState(() {
-            _searchResults = results;
-            _searchModeController.text = '';
-          });
-          if (results.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('ไม่พบโปรโมชันในภาพ', style: GoogleFonts.kanit())),
-            );
-          }
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('ไม่พบข้อความในภาพ', style: GoogleFonts.kanit())),
-          );
-        }
-      } else {
+      setState(() {
+        _searchResults = results;
+        _searchModeController.text = '';
+      });
+      if (results.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Vision API error: ${response.statusCode}\n${response.body}', style: GoogleFonts.kanit())),
+          SnackBar(content: Text('ไม่พบโปรโมชันในภาพ', style: GoogleFonts.kanit())),
         );
       }
     } catch (e) {
@@ -299,6 +268,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
           SnackBar(content: Text('เกิดข้อผิดพลาด: $e', style: GoogleFonts.kanit())),
         );
       }
+    } finally {
+      if (mounted) setState(() => _viewModel.isLoading = false);
     }
   }
 

@@ -31,6 +31,7 @@ android {
 
         // Read Google Maps key from local.properties (or -PMAPS_API_KEY).
         manifestPlaceholders["MAPS_API_KEY"] = (project.findProperty("MAPS_API_KEY") as String?) ?: ""
+        manifestPlaceholders["GEMINI_API_KEY"] = (project.findProperty("GEMINI_API_KEY") as String?) ?: ""
     }
 
     buildTypes {
