@@ -66,7 +66,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   late TextEditingController _stepUpController;
   String? _selectedDiscountUnit = '%';
   String? _selectedConditionUnit = 'ชิ้น';
-  bool _useSearchMode = false;
+  bool _useSearchMode = true;
   late TextEditingController _searchModeController;
   List<ParsedPromoResult> _searchResults = [];
   bool _settingSearchModeText = false;
@@ -2388,9 +2388,9 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     ),
                     const SizedBox(height: 16),
                     ToggleButtons(
-                      isSelected: [!_useSearchMode, _useSearchMode],
+                      isSelected: [_useSearchMode, !_useSearchMode],
                       onPressed: (index) async {
-                        final toSearch = index == 1;
+                        final toSearch = index == 0;
                         if (!toSearch && _viewModel.selectedPromoTypeId != null) {
                           await _viewModel.reloadPromotionsOnly(
                             _viewModel.selectedPromoTypeId!,
@@ -2422,8 +2422,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       color: ListmatePalette.primaryDark,
                       constraints: const BoxConstraints(minHeight: 36, minWidth: 120),
                       children: [
-                        Text('เลือกจากรายการ', style: GoogleFonts.kanit(fontSize: 13)),
                         Text('กรอกเพื่อค้นหา', style: GoogleFonts.kanit(fontSize: 13)),
+                        Text('เลือกจากรายการ', style: GoogleFonts.kanit(fontSize: 13)),
                       ],
                     ),
                     const SizedBox(height: 16),

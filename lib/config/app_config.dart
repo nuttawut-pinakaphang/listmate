@@ -1,5 +1,5 @@
 class AppConfig {
-  // flutter run --dart-define=GOOGLE_API_KEY=your_key --dart-define=GEMINI_API_KEY=your_key
+  // flutter run --dart-define=GOOGLE_API_KEY=key --dart-define=GEMINI_API_KEY=key
   static const String googleApiKey = String.fromEnvironment(
     'GOOGLE_API_KEY',
     defaultValue: '',
