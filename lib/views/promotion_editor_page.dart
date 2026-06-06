@@ -141,6 +141,14 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
         initialTypeName: widget.editPromotionType,
       );
       _hydrateConditionFieldsFromExistingPromotion();
+      if (widget.isEditing && _selectedCatalogPromoId != null && _useSearchMode) {
+        final label = _viewModel.existingDisplayName;
+        if (label.isNotEmpty) {
+          _settingSearchModeText = true;
+          _searchModeController.text = label;
+          _settingSearchModeText = false;
+        }
+      }
       if (mounted) setState(() {});
     });
   }

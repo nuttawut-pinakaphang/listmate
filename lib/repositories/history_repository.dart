@@ -56,6 +56,9 @@ class HistoryRepository {
     required String newTitle,
   }) => _dbHelper.updateHistoryTitle(historyId: historyId, newTitle: newTitle);
 
+  Future<void> duplicateHistory(int historyId) =>
+      _dbHelper.duplicateHistory(historyId);
+
   Future<void> updateHistoryAndDiscounts({
     required int historyId,
     required double totalBefore,

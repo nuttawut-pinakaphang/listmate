@@ -212,7 +212,7 @@ class DBHelper {
       [1005, 'ลดราคาเมื่อซื้อครบเซต', '-', 1],
       [2001, 'ราคาพิเศษ', '-', 2],//
       [2002, 'ชิ้นที่ถัดไปราคาพิเศษ', '-', 2],
-      [2003, 'ราคาพิเศษเมื่อซื้อครบจำนวน', '-', 2],
+      [2003, 'ราคาพิเศษเมื่อซื้อครบจำนวน', '-', 2],//รวมกับ 2004
       [2004, 'ราคาพิเศษเมื่อซื้อครบมูลค่า', '-', 2],
       [2005, 'ราคาพิเศษเมื่อซื้อครบเซต', '-', 2],
       [3001, 'ซื้อ 1 แถม 1', '-', 3],
@@ -1916,18 +1916,67 @@ WHERE i.name = ? AND i.history_id = ?
 
     final existingTitles = results.map((row) => row['title'] as String).toSet();
 
-    if (!existingTitles.contains(baseTitle)) {
-      return baseTitle;
-    }
-
-    int counter = 2;
+    int counter = 1;
     while (true) {
-      String newTitle = '$baseTitle ($counter)';
+      final newTitle = '$baseTitle ($counter)';
       if (!existingTitles.contains(newTitle)) {
         return newTitle;
       }
       counter++;
     }
+  }
+
+  Future<void> duplicateHistory(int historyId) async {
+    final db = await database;
+    final histRows = await db.query(
+      'History',
+      where: 'history_id = ?',
+      whereArgs: [historyId],
+      limit: 1,
+    );
+    if (histRows.isEmpty) return;
+    final orig = histRows.first;
+
+    final origTitle = orig['title'] as String;
+    final titleId = orig['title_id'] as int;
+    final newTitle = await findNextAvailableTitle(origTitle);
+    final items = await getItemsForHistory(historyId);
+    final discounts = await getDiscountsForHistory(historyId);
+
+    await db.transaction((txn) async {
+      final newHistoryId = await txn.insert('History', {
+        'title_id': titleId,
+        'title': newTitle,
+        'total_before_discount': orig['total_before_discount'],
+        'total_discount': orig['total_discount'],
+        'net_total': orig['net_total'],
+        'datetime': DateTime.now().toIso8601String(),
+        'is_pending': 0,
+      });
+
+      for (final item in items) {
+        final ins = _stripItemToBaseColumns(item);
+        ins['title_id'] = titleId;
+        ins['history_id'] = newHistoryId;
+        final newItemId = await txn.insert('Items', ins);
+        final gid = item['promotion_id'] as String?;
+        if (_intFromDb(item['promotion']) == 1 && gid != null && gid.isNotEmpty) {
+          await txn.insert(
+            'Item_Promotion_Mapping',
+            {'item_id': newItemId, 'promotion_id': gid},
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
+
+      for (final discount in discounts) {
+        await txn.insert('applied_discounts', {
+          'history_id': newHistoryId,
+          'description': discount.description,
+          'amount': discount.amount,
+        });
+      }
+    });
   }
 
   Future<bool> itemExistsWithBarcodeInTitle(String barcode, int titleId) async {

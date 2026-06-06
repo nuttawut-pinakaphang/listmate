@@ -94,6 +94,10 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
+  void _duplicateHistory(int historyId) async {
+    await _viewModel.duplicateHistory(historyId);
+  }
+
   void _deleteHistory(int historyId, String title) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -418,43 +422,15 @@ class _HistoryPageState extends State<HistoryPage> {
                                               child: Column(
                                                 crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  Row(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    children: [
-                                                      Expanded(
-                                                        child: Text(
-                                                          item['title'] ?? 'ไม่มีชื่อรายการ',
-                                                          style: GoogleFonts.kanit(
-                                                            fontSize: 16,
-                                                            fontWeight: FontWeight.w600,
-                                                            color: Colors.black87,
-                                                          ),
-                                                          maxLines: 2,
-                                                          overflow: TextOverflow.ellipsis,
-                                                        ),
-                                                      ),
-                                                      if (isPending) ...[
-                                                        const SizedBox(width: 8),
-                                                        Container(
-                                                          padding: const EdgeInsets.symmetric(
-                                                            horizontal: 8,
-                                                            vertical: 2,
-                                                          ),
-                                                          decoration: BoxDecoration(
-                                                            color: ListmatePalette.surfaceHighlight,
-                                                            borderRadius: BorderRadius.circular(8),
-                                                          ),
-                                                          child: Text(
-                                                            'รายการปัจจุบัน',
-                                                            style: GoogleFonts.kanit(
-                                                              fontSize: 11,
-                                                              fontWeight: FontWeight.w600,
-                                                              color: ListmatePalette.accent,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ],
+                                                  Text(
+                                                    item['title'] ?? 'ไม่มีชื่อรายการ',
+                                                    style: GoogleFonts.kanit(
+                                                      fontSize: 16,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Colors.black87,
+                                                    ),
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
                                                   ),
                                                   const SizedBox(height: 4),
                                                   Row(
@@ -485,6 +461,27 @@ class _HistoryPageState extends State<HistoryPage> {
                                                       ),
                                                     ],
                                                   ),
+                                                  if (isPending) ...[
+                                                    const SizedBox(height: 4),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 2,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: ListmatePalette.surfaceHighlight,
+                                                        borderRadius: BorderRadius.circular(8),
+                                                      ),
+                                                      child: Text(
+                                                        'รายการปัจจุบัน',
+                                                        style: GoogleFonts.kanit(
+                                                          fontSize: 11,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: ListmatePalette.accent,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ],
                                               ),
                                             ),
@@ -509,6 +506,8 @@ class _HistoryPageState extends State<HistoryPage> {
                                                     item['history_id'],
                                                     item['title'] ?? '',
                                                   );
+                                                } else if (value == 'duplicate') {
+                                                  _duplicateHistory(item['history_id']);
                                                 } else if (value == 'delete') {
                                                   _deleteHistory(
                                                     item['history_id'],
@@ -524,6 +523,16 @@ class _HistoryPageState extends State<HistoryPage> {
                                                       const Icon(Icons.edit_outlined, size: 18),
                                                       const SizedBox(width: 8),
                                                       Text('แก้ไขชื่อรายการ', style: GoogleFonts.kanit()),
+                                                    ],
+                                                  ),
+                                                ),
+                                                PopupMenuItem(
+                                                  value: 'duplicate',
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(Icons.copy_outlined, size: 18),
+                                                      const SizedBox(width: 8),
+                                                      Text('ทำซ้ำ', style: GoogleFonts.kanit()),
                                                     ],
                                                   ),
                                                 ),

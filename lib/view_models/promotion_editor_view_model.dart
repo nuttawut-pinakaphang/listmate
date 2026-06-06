@@ -45,6 +45,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> promotionTypes = [];
   List<Map<String, dynamic>> availablePromotions = [];
   String existingConditionValue = '';
+  String existingDisplayName = '';
 
   PromotionConditionDraft? decodeExistingConditionDraft({
     required int promoId,
@@ -78,6 +79,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
     availablePromotions = [];
     selectedCatalogPromoId = null;
     existingConditionValue = '';
+    existingDisplayName = '';
 
     if (isEditing && editPromotionId != null) {
       promotionId = editPromotionId;
@@ -113,6 +115,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
           promotionIdIfEditing,
         );
         existingConditionValue = promotion?['condition_value']?.toString() ?? '';
+        existingDisplayName = promotion?['display_name']?.toString() ?? '';
       }
     } else {
       availablePromotions = [];
