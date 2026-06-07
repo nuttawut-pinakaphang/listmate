@@ -52,6 +52,7 @@ class PromotionFieldsSection extends StatelessWidget {
   bool get _isBillPercentDiscount => promoId == 4002; //ลดทั้งบิล (%)
   bool get _isBillFlexibleWhenAmountThreshold => promoId == 4003; //ลดทั้งบิลเมื่อซื้อครบมูลค่า
   bool get _isBillFlexibleWhenQtyThreshold => promoId == 4004; //ลดทั้งบิลเมื่อซื้อครบจำนวน
+  bool get _isSpendThresholdFreeGift => promoId == 3005;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +63,7 @@ class PromotionFieldsSection extends StatelessWidget {
         if (_isNextItemDiscount) _stepUpDiscountFields(),
         if (_isNextItemSpecialPrice) _stepUpPriceFields(),
 
-        if (!_isBuyOneGetOne) ...[
+        if (!_isBuyOneGetOne && !_isSpendThresholdFreeGift && promoId != 3004) ...[
           const SizedBox(height: 12),
           _bottomSection(),
         ],
@@ -83,7 +84,8 @@ class PromotionFieldsSection extends StatelessWidget {
         _isBillFlexibleWhenAmountThreshold ||
         _isBillFlexibleWhenQtyThreshold ||
         _isBuyGetFreeAmount ||
-        _isNextItemSpecialPrice;
+        _isNextItemSpecialPrice ||
+        _isSpendThresholdFreeGift;
   }
 
   Widget _discountFields() {
@@ -344,6 +346,18 @@ class PromotionFieldsSection extends StatelessWidget {
               _suffixBox("ชิ้น"),
             ],
           ),
+        ],
+      );
+    }
+
+    if (_isSpendThresholdFreeGift) {
+      return Row(
+        children: [
+          Expanded(
+            child: _numberField(controller: conditionController, label: "ซื้อครบ"),
+          ),
+          const SizedBox(width: 8),
+          _suffixBox("บาท"),
         ],
       );
     }

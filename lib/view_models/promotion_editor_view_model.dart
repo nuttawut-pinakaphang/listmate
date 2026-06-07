@@ -482,6 +482,10 @@ class PromotionEditorViewModel extends ChangeNotifier {
         !_isValidFreeGiftSetCondition(normalizedCondition)) {
       return incompleteResult;
     }
+    if (selectedCatalogPromoId == 3005 &&
+        !_isValidSpendThresholdFreeGiftCondition(normalizedCondition)) {
+      return incompleteResult;
+    }
     if (selectedCatalogPromoId == 3003 &&
         !_isValidTradeInFreeWhenThresholdWithRequiredUnit(
           normalizedCondition,
@@ -693,6 +697,31 @@ bool _isValidFlexibleTypedDiscountCondition(String? raw) {
 
       if (!parseMap(decoded['buyRequirements'])) return false;
       if (!parseMap(decoded['freeItems'])) return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool _isValidSpendThresholdFreeGiftCondition(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return false;
+      final thresholdRaw = decoded['spendThreshold'];
+      final threshold = thresholdRaw is num
+          ? thresholdRaw.toDouble()
+          : double.tryParse(thresholdRaw?.toString() ?? '');
+      if (threshold == null || threshold <= 0) return false;
+      final freeRaw = decoded['freeItems'];
+      if (freeRaw is! Map || freeRaw.isEmpty) return false;
+      for (final entry in freeRaw.entries) {
+        final key = entry.key.toString().trim();
+        final value = entry.value;
+        final qty = value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+        if (key.isEmpty || qty == null || qty <= 0) return false;
+      }
       return true;
     } catch (_) {
       return false;

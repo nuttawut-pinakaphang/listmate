@@ -32,6 +32,10 @@ promoTypeId 1 — ส่วนลด (Discount)
     label:     "ชิ้นที่ 2 ลด 50%"
     condition: "2|50|pct"  หรือ  "2|50|bath"
 
+  promoId 1005 — ซื้อครบเซต ลด M บาท หรือ M%
+    label:     "ซื้อครบเซต ลด 40 บาท" หรือ "ซื้อครบเซต ลด 20%"
+    condition: "40|bath"  หรือ  "20|pct"
+
 promoTypeId 2 — ราคาพิเศษ (Special Price)
 
   promoId 2001 — ลดเหลือ / ราคาพิเศษ / แลกซื้อ (ไม่มีเงื่อนไขจำนวน)

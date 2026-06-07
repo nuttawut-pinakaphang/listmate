@@ -236,6 +236,29 @@ class PromotionSearchService {
     ),
 
     _PromoSpec(
+      promoId: 1005,
+      promoTypeId: 1,
+      patterns: [
+        _PatternSpec(
+          regex: r'(?:ซื้อครบเซต|ครบเซต)\s*ลด\s*(\d+(?:\.\d+)?)\s*%',
+          buildLabel: (m) => 'ซื้อครบเซต ลด ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(1)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบเซต|ครบเซต)\s*ลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          buildLabel: (m) => 'ซื้อครบเซต ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(1)}|bath',
+        ),
+        _PatternSpec(
+          regex: r'(?:ซื้อครบเซต|ครบเซต)\s*ลด\s*(\d+(?:\.\d+)?)$',
+          excludeIf: (q) => q.contains('%') || q.contains('บาท') || q.contains('฿'),
+          buildLabel: (m) => 'ซื้อครบเซต ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(1)}|bath',
+        ),
+      ],
+    ),
+
+    _PromoSpec(
       promoId: 2001,
       promoTypeId: 2,
       patterns: [

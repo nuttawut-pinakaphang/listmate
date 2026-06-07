@@ -84,6 +84,11 @@ PromotionResult _calculatePromotionByPromoId(
         items,
         conditionValue: conditionValue,
       );
+    case 3005:
+      return _calculateFreeGiftWhenSpendThreshold(
+        items,
+        conditionValue: conditionValue,
+      );
     case 4001:
       return _calculateBillAmountDiscount(
         items,
@@ -632,6 +637,80 @@ PromotionResult _calculateFreeGiftWhenSetBought(
   );
 }
 
+({double spendThreshold, Map<String, int> freeItems})?
+    _parseSpendThresholdFreeGiftCondition(String? conditionValue) {
+  final raw = conditionValue?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) return null;
+
+    final thresholdRaw = decoded['spendThreshold'];
+    final threshold = thresholdRaw is num
+        ? thresholdRaw.toDouble()
+        : double.tryParse(thresholdRaw?.toString() ?? '');
+    if (threshold == null || threshold <= 0) return null;
+
+    Map<String, int> parseMap(dynamic raw) {
+      final result = <String, int>{};
+      if (raw is! Map) return result;
+      raw.forEach((key, value) {
+        final name = key.toString().trim();
+        final qty = value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+        if (name.isNotEmpty && qty != null && qty > 0) result[name] = qty;
+      });
+      return result;
+    }
+
+    final freeItems = parseMap(decoded['freeItems']);
+    if (freeItems.isEmpty) return null;
+    return (spendThreshold: threshold, freeItems: freeItems);
+  } catch (_) {
+    return null;
+  }
+}
+
+PromotionResult _calculateFreeGiftWhenSpendThreshold(
+  List<CartItem> items, {
+  required String? conditionValue,
+}) {
+  final condition = _parseSpendThresholdFreeGiftCondition(conditionValue);
+  if (condition == null) return _noDiscountResultFromCart(items);
+  if (items.isEmpty) return _noDiscountResultFromCart(items);
+
+  double totalBeforeDiscount = 0;
+  double buyTotal = 0;
+  for (final item in items) {
+    final subtotal = item.quantity * item.price;
+    totalBeforeDiscount += subtotal;
+    if (!condition.freeItems.containsKey(item.name)) {
+      buyTotal += subtotal;
+    }
+  }
+
+  final validSetCount = (buyTotal / condition.spendThreshold).floor();
+  if (validSetCount <= 0) return _noDiscountResultFromCart(items);
+
+  double totalDiscount = 0;
+  for (final entry in condition.freeItems.entries) {
+    final item = items.firstWhereOrNull((i) => i.name == entry.key);
+    if (item == null || item.price <= 0) continue;
+    final freeQty = min<int>(entry.value * validSetCount, item.quantity);
+    totalDiscount += item.price * freeQty;
+  }
+  if (totalDiscount <= 0) return _noDiscountResultFromCart(items);
+  totalDiscount = min<double>(totalDiscount, totalBeforeDiscount);
+
+  return PromotionResult(
+    totalBeforeDiscount: totalBeforeDiscount,
+    totalDiscount: totalDiscount,
+    netTotal: totalBeforeDiscount - totalDiscount,
+    discountDetails: [
+      DiscountDetail(name: 'ส่วนลดของแถม', discountAmount: totalDiscount),
+    ],
+  );
+}
+
 PromotionResult _calculateDiscountWhenSetComplete(
   List<CartItem> items, {
   required String? conditionValue,
@@ -726,7 +805,8 @@ PromotionResult _calculateSpecialSetPrice(
     totalDiscount: totalDiscount,
     netTotal: totalBeforeDiscount - totalDiscount,
     discountDetails: [
-      DiscountDetail(name: 'ส่วนลดโปรโมชันเซต', discountAmount: totalDiscount),
+      ...items.map((item) => DiscountDetail(name: item.name, discountAmount: 0)),
+      DiscountDetail(name: 'ราคาพิเศษซื้อครบเซต ×$validSetCount', discountAmount: totalDiscount, noBullet: true),
     ],
   );
 }

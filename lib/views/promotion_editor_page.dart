@@ -90,7 +90,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       _selectedCatalogPromoId == 4004;
   bool get _isSpecialSetPromo => _selectedCatalogPromoId == 2005;
   bool get _isDiscountSetPromo => _selectedCatalogPromoId == 1005;
-  bool get _isFreeGiftSetPromo => _selectedCatalogPromoId == 3004;
+  bool get _isFreeGiftSetPromo =>
+      _selectedCatalogPromoId == 3004 || _selectedCatalogPromoId == 3005;
   bool get _isAnySetPromo => _isSpecialSetPromo || _isDiscountSetPromo || _isFreeGiftSetPromo;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
@@ -508,7 +509,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     if (_didHydrateConditionFromDb) return;
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return;
-    if (promoId == 2005 || promoId == 1005 || promoId == 3004) {
+    if (promoId == 2005 || promoId == 1005 || promoId == 3004 || promoId == 3005) {
       _tryHydrateSetPromoFromExistingCondition();
       _didHydrateConditionFromDb = true;
       return;
@@ -597,6 +598,11 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
         }
       }
     } catch (_) {}
+    final parts = text.split('|');
+    if (parts.isNotEmpty) {
+      final v = double.tryParse(parts[0].trim());
+      if (v != null && v > 0) return v;
+    }
     return null;
   }
 
@@ -611,6 +617,12 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
         if (unit == 'bath') return 'บาท';
       }
     } catch (_) {}
+    final parts = text.split('|');
+    if (parts.length >= 2) {
+      final unit = parts[1].trim();
+      if (unit == 'pct') return '%';
+      if (unit == 'bath') return 'บาท';
+    }
     return null;
   }
 
@@ -667,7 +679,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
   void _tryHydrateSetPromoFromExistingCondition() {
     final promoId = _selectedCatalogPromoId;
-    if (promoId != 2005 && promoId != 1005 && promoId != 3004) return;
+    if (promoId != 2005 && promoId != 1005 && promoId != 3004 && promoId != 3005) return;
     final raw = _viewModel.existingConditionValue.trim();
     if (raw.isEmpty) return;
 
@@ -704,6 +716,32 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
           if (qty != null && qty > 0) _setRequiredQtyByItemId[itemId] = qty;
         }
       }
+      return;
+    }
+
+    if (promoId == 3005) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          final threshold = decoded['spendThreshold'];
+          if (threshold != null && _promoConditionController.text.trim().isEmpty) {
+            _promoConditionController.text = threshold.toString();
+          }
+          final freeRaw = decoded['freeItems'];
+          if (freeRaw is Map) {
+            for (final item in _itemsInPromotion) {
+              final name = (item['name'] ?? '').toString().trim();
+              if (name.isEmpty) continue;
+              final itemId = item['item_id'];
+              if (freeRaw.containsKey(name)) {
+                _setItemRoleByItemId[itemId] = 'free';
+                final qty = freeRaw[name];
+                if (qty is num && qty.toInt() > 0) _setRequiredQtyByItemId[itemId] = qty.toInt();
+              }
+            }
+          }
+        }
+      } catch (_) {}
       return;
     }
 
@@ -1187,40 +1225,42 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
               ),
             ),
           ],
-          const SizedBox(width: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  splashRadius: 18,
-                  icon: const Icon(Icons.remove, size: 18),
-                  onPressed: quantity <= 1
-                      ? null
-                      : () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity - 1),
-                ),
-                SizedBox(
-                  width: 28,
-                  child: Text(
-                    quantity.toString(),
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.kanit(fontWeight: FontWeight.w600),
+          if (_selectedCatalogPromoId != 3005 || role == 'free') ...[
+            const SizedBox(width: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    splashRadius: 18,
+                    icon: const Icon(Icons.remove, size: 18),
+                    onPressed: quantity <= 1
+                        ? null
+                        : () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity - 1),
                   ),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  splashRadius: 18,
-                  icon: const Icon(Icons.add, size: 18),
-                  onPressed: () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity + 1),
-                ),
-              ],
+                  SizedBox(
+                    width: 28,
+                    child: Text(
+                      quantity.toString(),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.kanit(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    splashRadius: 18,
+                    icon: const Icon(Icons.add, size: 18),
+                    onPressed: () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity + 1),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -2147,6 +2187,24 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       if (buyReq.isEmpty || freeItems.isEmpty) return null;
       return jsonEncode({'buyRequirements': buyReq, 'freeItems': freeItems});
     }
+    if (promoId == 3005) {
+      final thresholdRaw = _promoConditionController.text.trim();
+      final threshold = double.tryParse(thresholdRaw);
+      if (threshold == null || threshold <= 0) return null;
+
+      final freeItems = <String, int>{};
+      for (final item in _itemsInPromotion) {
+        final itemName = (item['name'] ?? '').toString().trim();
+        if (itemName.isEmpty) continue;
+        final qty = _safeSetRequiredQtyForItem(item);
+        final role = _setItemRoleByItemId[item['item_id']] ?? 'buy';
+        if (role == 'free') {
+          freeItems[itemName] = qty;
+        }
+      }
+      if (freeItems.isEmpty) return null;
+      return jsonEncode({'spendThreshold': threshold, 'freeItems': freeItems});
+    }
     if (promoId == 1005) {
       final discountRaw = _promoDiscountController.text.trim();
       final discountValue = double.tryParse(discountRaw);
@@ -2637,6 +2695,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                       newValue == 1004 ||
                                       newValue == 1005 ||
                                       newValue == 3004 ||
+                                      newValue == 3005 ||
                                       newValue == 2003 ||
                                       newValue == 3003 ||
                                       newValue == 4001 ||

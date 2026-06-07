@@ -134,7 +134,7 @@ class PromotionSummaryCard extends StatelessWidget {
                                             name,
                                             style: GoogleFonts.kanit(
                                               fontSize: 13,
-                                              color: noBullet ? const Color(0xFF333333) : const Color(0xFF555555),
+                                              color: const Color(0xFF555555),
                                             ),
                                             overflow: TextOverflow.ellipsis,
                                           ),

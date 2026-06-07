@@ -108,6 +108,19 @@ class PromotionDisplayNameService {
           }
         } catch (_) {}
         break;
+      case 3005:
+        try {
+          final o = jsonDecode(raw);
+          if (o is Map<String, dynamic>) {
+            final threshold = o['spendThreshold'];
+            final freeRaw = o['freeItems'];
+            if (threshold != null && freeRaw is Map && freeRaw.isNotEmpty) {
+              final freeNames = freeRaw.keys.take(2).join(', ');
+              return 'ซื้อครบ $threshold บาท รับฟรี $freeNames';
+            }
+          }
+        } catch (_) {}
+        break;
       case 4001:
         if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
           return 'ลดราคา ${decoded.discount} บาท';
