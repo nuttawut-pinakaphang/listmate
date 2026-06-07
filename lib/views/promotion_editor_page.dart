@@ -357,13 +357,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
           _promoConditionController.text = p(0);
           _promoDiscountController.text = p(1);
           _selectedDiscountUnit = p(2) == 'bath' ? 'บาท' : '%';
-          _selectedConditionUnit = 'ชิ้น';
-          break;
-        case 1003:
-          _promoConditionController.text = p(0);
-          _promoDiscountController.text = p(1);
-          _selectedDiscountUnit = p(2) == 'bath' ? 'บาท' : '%';
-          _selectedConditionUnit = 'บาท';
+          _selectedConditionUnit = p(3) == 'bath' ? 'บาท' : 'ชิ้น';
           break;
         case 1004:
           _stepUpController.text = p(0);
@@ -377,12 +371,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
         case 2003:
           _promoConditionController.text = p(0);
           _promoDiscountController.text = p(1);
-          _selectedConditionUnit = 'ชิ้น';
-          break;
-        case 2004:
-          _promoConditionController.text = p(0);
-          _promoDiscountController.text = p(1);
-          _selectedConditionUnit = 'บาท';
+          _selectedConditionUnit = p(2) == 'bath' ? 'บาท' : 'ชิ้น';
           break;
         case 2005:
           _promoDiscountController.text = parts.length >= 2 ? p(1) : result.conditionValue;
@@ -793,10 +782,9 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
     if (promoId == 4002) {
       _selectedDiscountUnit = '%';
-    } else if (promoId == 1002 || promoId == 1003) {
+    } else if (promoId == 1002) {
       _selectedDiscountUnit = 'บาท';
     } else if (promoId == 2003 ||
-        promoId == 2004 ||
         promoId == 4001 ||
         promoId == 4003 ||
         promoId == 4004 ||
@@ -2600,9 +2588,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                     _promoFreeController.clear();
                                   }
                                   if (newValue != 1002 &&
-                                      newValue != 1003 &&
                                       newValue != 2003 &&
-                                      newValue != 2004 &&
                                       newValue != 3003 &&
                                       newValue != 4003 &&
                                       newValue != 4004) {
@@ -2621,19 +2607,16 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                   }
                                   if (newValue == 1001) {
                                     _selectedDiscountUnit ??= 'บาท';
-                                  } else if (newValue == 1002 ||
-                                      newValue == 1003) {
+                                  } else if (newValue == 1002) {
                                     _selectedDiscountUnit ??= 'บาท';
+                                    _selectedConditionUnit ??= 'ชิ้น';
                                   } else if (newValue == 1004) {
                                     _selectedDiscountUnit ??= 'บาท';
                                   } else if (newValue == 1005) {
                                     _selectedDiscountUnit ??= 'บาท';
                                   } else if (newValue == 2003) {
                                     _selectedDiscountUnit = 'บาท';
-                                    _selectedConditionUnit = 'ชิ้น';
-                                  } else if (newValue == 2004) {
-                                    _selectedDiscountUnit = 'บาท';
-                                    _selectedConditionUnit = 'บาท';
+                                    _selectedConditionUnit ??= 'ชิ้น';
                                   } else if (newValue == 3003) {
                                     _selectedConditionUnit = 'บาท';
                                   } else if (newValue == 4002) {
@@ -2651,12 +2634,10 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                       newValue == 2001 ||
                                       newValue == 1001 ||
                                       newValue == 1002 ||
-                                      newValue == 1003 ||
                                       newValue == 1004 ||
                                       newValue == 1005 ||
                                       newValue == 3004 ||
                                       newValue == 2003 ||
-                                      newValue == 2004 ||
                                       newValue == 3003 ||
                                       newValue == 4001 ||
                                       newValue == 4002 ||

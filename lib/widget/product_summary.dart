@@ -110,6 +110,7 @@ class PromotionSummaryCard extends StatelessWidget {
                           ...items.map((detail) {
                             final name = detail['name'] ?? 'N/A';
                             final discount = (detail['discount'] as num?)?.toDouble() ?? 0.0;
+                            final noBullet = detail['no_bullet'] == true;
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 2, left: 16),
                               child: Row(
@@ -118,20 +119,22 @@ class PromotionSummaryCard extends StatelessWidget {
                                   Expanded(
                                     child: Row(
                                       children: [
-                                        Text(
-                                          '-',
-                                          style: GoogleFonts.kanit(
-                                            fontSize: 13,
-                                            color: const Color(0xFF555555),
+                                        if (!noBullet) ...[
+                                          Text(
+                                            '-',
+                                            style: GoogleFonts.kanit(
+                                              fontSize: 13,
+                                              color: const Color(0xFF555555),
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 4),
+                                          const SizedBox(width: 4),
+                                        ],
                                         Expanded(
                                           child: Text(
                                             name,
                                             style: GoogleFonts.kanit(
                                               fontSize: 13,
-                                              color: const Color(0xFF555555),
+                                              color: noBullet ? const Color(0xFF333333) : const Color(0xFF555555),
                                             ),
                                             overflow: TextOverflow.ellipsis,
                                           ),
@@ -139,14 +142,15 @@ class PromotionSummaryCard extends StatelessWidget {
                                       ],
                                     ),
                                   ),
-                                  Text(
-                                    '-${discount.toStringAsFixed(2)}',
-                                    style: GoogleFonts.kanit(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFFE05A7A),
+                                  if (discount > 0)
+                                    Text(
+                                      '-${discount.toStringAsFixed(2)}',
+                                      style: GoogleFonts.kanit(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFE05A7A),
+                                      ),
                                     ),
-                                  ),
                                 ],
                               ),
                             );

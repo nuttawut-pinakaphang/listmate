@@ -76,12 +76,7 @@ class PromotionVoiceParserService {
       case 1002:
         return _extractConditionFirstThresholdDiscountFromSpeech(
           normalizedText,
-          thresholdUnit: 'ชิ้น',
-        );
-      case 1003:
-        return _extractConditionFirstThresholdDiscountFromSpeech(
-          normalizedText,
-          thresholdUnit: 'บาท',
+          thresholdUnit: normalizedText.contains('ชิ้น') ? 'ชิ้น' : 'บาท',
         );
       case 4004:
         return _extractConditionFirstThresholdDiscountFromSpeech(
@@ -96,10 +91,11 @@ class PromotionVoiceParserService {
           requireMaxCapWhenPercent: true,
         );
       case 2003:
+        final thresholdUnit = normalizedText.contains('ชิ้น') ? 'ชิ้น' : 'บาท';
         final parsedConditionFirstSpecialPrice =
             _extractConditionFirstSpecialPriceFromSpeech(
               normalizedText,
-              thresholdUnit: 'ชิ้น',
+              thresholdUnit: thresholdUnit,
             );
         if (parsedConditionFirstSpecialPrice != null) {
           return parsedConditionFirstSpecialPrice;
@@ -109,23 +105,7 @@ class PromotionVoiceParserService {
           'condition': first(),
           'discount': second(),
           'discountUnit': 'บาท',
-          'conditionUnit': 'ชิ้น',
-        };
-      case 2004:
-        final parsedConditionFirstSpecialPrice =
-            _extractConditionFirstSpecialPriceFromSpeech(
-              normalizedText,
-              thresholdUnit: 'บาท',
-            );
-        if (parsedConditionFirstSpecialPrice != null) {
-          return parsedConditionFirstSpecialPrice;
-        }
-        if (numbers.length < 2) return null;
-        return {
-          'condition': first(),
-          'discount': second(),
-          'discountUnit': 'บาท',
-          'conditionUnit': 'บาท',
+          'conditionUnit': thresholdUnit,
         };
       case 3002:
         if (numbers.length < 2) return null;
@@ -180,13 +160,13 @@ class PromotionVoiceParserService {
 
     final wantsDiscount =
         normalizedText.contains('ลด ') ||
-        ((promoId == 2003 || promoId == 2004) &&
+        (promoId == 2003 &&
             normalizedText.contains('ราคา'));
     final hasThresholdKeyword =
         normalizedText.contains('เมื่อซื้อครบ') ||
         normalizedText.contains('ซื้อครบ');
     final isConditionFirstSpecialPricePromo =
-        promoId == 2003 || promoId == 2004;
+        promoId == 2003;
     final wantsCondition = hasThresholdKeyword;
     final wantsBuy =
         promoId == 3002 &&
@@ -279,7 +259,7 @@ class PromotionVoiceParserService {
 
     if (wantsDiscount) {
       result['discount'] = pickValue();
-      if (promoId == 2003 || promoId == 2004) {
+      if (promoId == 2003) {
         result['discountUnit'] = 'บาท';
       } else if (normalizedText.contains('เปอร์เซ็นต์') ||
           normalizedText.contains('%')) {
@@ -309,9 +289,7 @@ class PromotionVoiceParserService {
         result['condition'] = conditionValue;
       }
       if (promoId == 2003) {
-        result['conditionUnit'] = 'ชิ้น';
-      } else if (promoId == 2004) {
-        result['conditionUnit'] = 'บาท';
+        result['conditionUnit'] = normalizedText.contains('ชิ้น') ? 'ชิ้น' : 'บาท';
       } else if (promoId == 3003) {
         result['conditionUnit'] = 'บาท';
       } else if (normalizedText.contains('ชิ้น')) {

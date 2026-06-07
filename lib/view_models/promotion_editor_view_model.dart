@@ -463,17 +463,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 1002 &&
-        !_isValidThresholdDiscountConditionWithRequiredUnit(
-          normalizedCondition,
-          requiredThresholdUnit: 'unit',
-        )) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 1003 &&
-        !_isValidThresholdDiscountConditionWithRequiredUnit(
-          normalizedCondition,
-          requiredThresholdUnit: 'bath',
-        )) {
+        !_isValidThresholdDiscountCondition(normalizedCondition)) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 2005 &&
@@ -485,17 +475,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 2003 &&
-        !_isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
-          normalizedCondition,
-          requiredThresholdUnit: 'unit',
-        )) {
-      return incompleteResult;
-    }
-    if (selectedCatalogPromoId == 2004 &&
-        !_isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
-          normalizedCondition,
-          requiredThresholdUnit: 'bath',
-        )) {
+        !_isValidPriceWhenThresholdMetCondition(normalizedCondition)) {
       return incompleteResult;
     }
     if (selectedCatalogPromoId == 3004 &&
@@ -620,20 +600,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
     return true;
   }
 
-  bool _isValidThresholdDiscountConditionWithRequiredUnit(
-    String? raw, {
-    required String requiredThresholdUnit,
-  }) {
-    final text = (raw ?? '').trim();
-    if (text.isEmpty) return false;
-    final parts = text.split(':');
-    if (parts.length != 4) return false;
-    if (!_isValidThresholdDiscountCondition(text)) return false;
-    final thresholdUnit = parts[3].trim().toLowerCase();
-    return thresholdUnit == requiredThresholdUnit;
-  }
-
-  bool _isValidFlexibleTypedDiscountCondition(String? raw) {
+bool _isValidFlexibleTypedDiscountCondition(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
     final parts = text.split(':');
@@ -646,10 +613,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
     return true;
   }
 
-  bool _isValidPriceWhenThresholdMetConditionWithRequiredThresholdUnit(
-    String? raw, {
-    required String requiredThresholdUnit,
-  }) {
+  bool _isValidPriceWhenThresholdMetCondition(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
     final parts = text.split(':');
@@ -662,7 +626,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
     if (targetPrice == null || targetPrice <= 0) return false;
     if (thresholdValue == null || thresholdValue <= 0) return false;
     if (priceUnit != 'bath') return false;
-    if (thresholdUnit != requiredThresholdUnit) return false;
+    if (thresholdUnit != 'unit' && thresholdUnit != 'bath') return false;
     return true;
   }
 

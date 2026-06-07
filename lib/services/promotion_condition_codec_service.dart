@@ -39,10 +39,7 @@ class PromotionConditionCodecService {
       return PromotionConditionDraft(discount: numericPart, discountUnit: unit);
     }
 
-    if (promoId == 2003 ||
-        promoId == 2004 ||
-        promoId == 1002 ||
-        promoId == 1003) {
+    if (promoId == 2003 || promoId == 1002) {
       final parts = text.split(':');
       if (parts.length != 4) return null;
       final discountValue = double.tryParse(parts[0].trim());
@@ -59,11 +56,7 @@ class PromotionConditionCodecService {
         discount: parts[0].trim(),
         condition: parts[2].trim(),
         discountUnit: discountUnitToken == 'bath' ? 'บาท' : '%',
-        conditionUnit: (promoId == 2003 || promoId == 1002)
-            ? 'ชิ้น'
-            : ((promoId == 2004 || promoId == 1003)
-                  ? 'บาท'
-                  : (thresholdUnitToken == 'bath' ? 'บาท' : 'ชิ้น')),
+        conditionUnit: thresholdUnitToken == 'bath' ? 'บาท' : 'ชิ้น',
       );
     }
 
@@ -202,17 +195,8 @@ class PromotionConditionCodecService {
       if (discountValue == null || discountValue <= 0) return null;
       if (thresholdValue == null || thresholdValue <= 0) return null;
       final discountUnitToken = draft.discountUnit == 'บาท' ? 'bath' : 'pct';
-      return '$discountRaw:$discountUnitToken:$thresholdRaw:unit';
-    }
-    if (promoId == 1003) {
-      final discountRaw = (draft.discount ?? '').trim();
-      final thresholdRaw = (draft.condition ?? '').trim();
-      final discountValue = double.tryParse(discountRaw);
-      final thresholdValue = double.tryParse(thresholdRaw);
-      if (discountValue == null || discountValue <= 0) return null;
-      if (thresholdValue == null || thresholdValue <= 0) return null;
-      final discountUnitToken = draft.discountUnit == 'บาท' ? 'bath' : 'pct';
-      return '$discountRaw:$discountUnitToken:$thresholdRaw:bath';
+      final conditionUnitToken = draft.conditionUnit == 'บาท' ? 'bath' : 'unit';
+      return '$discountRaw:$discountUnitToken:$thresholdRaw:$conditionUnitToken';
     }
     if (promoId == 2003) {
       final targetPriceRaw = (draft.discount ?? '').trim();
@@ -221,16 +205,8 @@ class PromotionConditionCodecService {
       final thresholdValue = double.tryParse(thresholdRaw);
       if (targetPrice == null || targetPrice <= 0) return null;
       if (thresholdValue == null || thresholdValue <= 0) return null;
-      return '$targetPriceRaw:bath:$thresholdRaw:unit';
-    }
-    if (promoId == 2004) {
-      final targetPriceRaw = (draft.discount ?? '').trim();
-      final thresholdRaw = (draft.condition ?? '').trim();
-      final targetPrice = double.tryParse(targetPriceRaw);
-      final thresholdValue = double.tryParse(thresholdRaw);
-      if (targetPrice == null || targetPrice <= 0) return null;
-      if (thresholdValue == null || thresholdValue <= 0) return null;
-      return '$targetPriceRaw:bath:$thresholdRaw:bath';
+      final conditionUnitToken = draft.conditionUnit == 'บาท' ? 'bath' : 'unit';
+      return '$targetPriceRaw:bath:$thresholdRaw:$conditionUnitToken';
     }
     if (promoId == 1004) {
       final nthRaw = (draft.stepUp ?? '').trim();

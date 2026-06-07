@@ -45,21 +45,19 @@ class PromotionDisplayNameService {
         } catch (_) {}
         break;
       case 2003:
-      case 2004:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
-          final condU = promoId == 2003 ? 'ชิ้น' : 'บาท';
+          final condU = decoded.conditionUnit ?? 'ชิ้น';
           return 'ซื้อครบ ${decoded.condition} $condU ลดเหลือ ${decoded.discount} บาท';
         }
         break;
       case 1002:
-      case 1003:
         if (decoded != null &&
             (decoded.discount ?? '').isNotEmpty &&
             (decoded.condition ?? '').isNotEmpty) {
           final u = decoded.discountUnit == 'บาท' ? 'บาท' : '%';
-          final condU = promoId == 1002 ? 'ชิ้น' : 'บาท';
+          final condU = decoded.conditionUnit ?? 'ชิ้น';
           return 'ซื้อครบ ${decoded.condition} $condU ลด ${decoded.discount}$u';
         }
         break;

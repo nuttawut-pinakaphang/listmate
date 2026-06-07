@@ -14,7 +14,8 @@ class DiscountDetail {
   //รายละเอียดส่วนลด
   final String name;
   final double discountAmount;
-  DiscountDetail({required this.name, required this.discountAmount});
+  final bool noBullet;
+  DiscountDetail({required this.name, required this.discountAmount, this.noBullet = false});
 }
 
 class PromotionResult {
@@ -42,24 +43,12 @@ PromotionResult _calculatePromotionByPromoId(
     case 1001:
       return _calculateFlexibleDiscount(items, conditionValue: conditionValue);
     case 1002:
-      return _calculateConditionalThresholdDiscountWithRequiredUnit(
+      return _calculateConditionalThresholdDiscount(
         items,
         conditionValue: conditionValue,
-        requiredThresholdUnit: 'unit',
-      );
-    case 1003:
-      return _calculateConditionalThresholdDiscountWithRequiredUnit(
-        items,
-        conditionValue: conditionValue,
-        requiredThresholdUnit: 'bath',
       );
     case 2003:
       return _calculatePriceWhenThresholdMet(
-        items,
-        conditionValue: conditionValue,
-      );
-    case 2004:
-      return _calculateSpecialPriceWhenAmountThreshold(
         items,
         conditionValue: conditionValue,
       );
@@ -438,7 +427,6 @@ PromotionResult _calculateFlexibleDiscount(
   );
 }
 
-// 1002/1003 — ลดราคาเมื่อซื้อครบ (จำนวนชิ้น หรือมูลค่า)
 PromotionResult _calculateConditionalThresholdDiscount(
   List<CartItem> items, {
   required String? conditionValue,
@@ -469,32 +457,27 @@ PromotionResult _calculateConditionalThresholdDiscount(
     totalDiscount: totalDiscount,
     netTotal: totalBeforeDiscount - totalDiscount,
     discountDetails: totalDiscount > 0
-        ? [
-            DiscountDetail(
-              name: 'ส่วนลดโปรโมชัน',
-              discountAmount: totalDiscount,
-            ),
-          ]
+        ? () {
+            double allocated = 0;
+            final details = <DiscountDetail>[];
+            for (int i = 0; i < items.length; i++) {
+              final isLast = i == items.length - 1;
+              final itemTotal = items[i].quantity * items[i].price;
+              final share = isLast
+                  ? totalDiscount - allocated
+                  : double.parse(
+                      (totalDiscount * (itemTotal / totalBeforeDiscount))
+                          .toStringAsFixed(2),
+                    );
+              allocated += share;
+              details.add(DiscountDetail(name: items[i].name, discountAmount: share));
+            }
+            return details;
+          }()
         : [],
   );
 }
 
-//1002/1003  
-PromotionResult _calculateConditionalThresholdDiscountWithRequiredUnit(
-  List<CartItem> items, {
-  required String? conditionValue,
-  required String requiredThresholdUnit,
-}) {
-  final condition = _parseThresholdDiscountCondition(conditionValue);
-  if (condition == null) return _noDiscountResultFromCart(items);
-  if (condition.thresholdUnit != requiredThresholdUnit) {
-    return _noDiscountResultFromCart(items);
-  }
-  return _calculateConditionalThresholdDiscount(
-    items,
-    conditionValue: conditionValue,
-  );
-}
 
 //2003 ซื้อครบจำนวนชิ้น ลดเหลือ
 PromotionResult _calculatePriceWhenThresholdMet(
@@ -504,55 +487,34 @@ PromotionResult _calculatePriceWhenThresholdMet(
   final condition = _parseThresholdDiscountCondition(conditionValue);
   if (condition == null) return _noDiscountResultFromCart(items);
   if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
-  if (condition.thresholdUnit != 'unit') {
-    return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit == 'unit') {
+    return _calculatePackPriceDiscount(items, condition: condition);
   }
-
-  return _calculatePackPriceDiscount(items, condition: condition);
-}
-
-//2004 ซื้อครบมูลค่า ลดเหลือ
-PromotionResult _calculateSpecialPriceWhenAmountThreshold(
-  List<CartItem> items, {
-  required String? conditionValue,
-}) {
-  final condition = _parseThresholdDiscountCondition(conditionValue);
-  if (condition == null) return _noDiscountResultFromCart(items);
-  if (condition.discountUnit != 'bath') return _noDiscountResultFromCart(items);
-  if (condition.thresholdUnit != 'bath') {
-    return _noDiscountResultFromCart(items);
+  if (condition.thresholdUnit == 'bath') {
+    if (condition.thresholdValue <= 0) return _noDiscountResultFromCart(items);
+    double totalBeforeDiscount = 0;
+    for (final item in items) {
+      totalBeforeDiscount += item.quantity * item.price;
+    }
+    final hitCount = (totalBeforeDiscount / condition.thresholdValue).floor();
+    if (hitCount <= 0) return _noDiscountResultFromCart(items);
+    final normalQualifiedTotal = condition.thresholdValue * hitCount;
+    final promoQualifiedTotal = condition.discountValue * hitCount;
+    final rawDiscount = normalQualifiedTotal - promoQualifiedTotal;
+    final totalDiscount = min<double>(
+      max<double>(0.0, rawDiscount),
+      totalBeforeDiscount,
+    );
+    return PromotionResult(
+      totalBeforeDiscount: totalBeforeDiscount,
+      totalDiscount: totalDiscount,
+      netTotal: totalBeforeDiscount - totalDiscount,
+      discountDetails: totalDiscount > 0
+          ? [DiscountDetail(name: 'ส่วนลดโปรโมชัน', discountAmount: totalDiscount)]
+          : [],
+    );
   }
-  if (condition.thresholdValue <= 0) return _noDiscountResultFromCart(items);
-
-  double totalBeforeDiscount = 0;
-  for (final item in items) {
-    totalBeforeDiscount += item.quantity * item.price;
-  }
-
-  final hitCount = (totalBeforeDiscount / condition.thresholdValue).floor();
-  if (hitCount <= 0) return _noDiscountResultFromCart(items);
-
-  final normalQualifiedTotal = condition.thresholdValue * hitCount;
-  final promoQualifiedTotal = condition.discountValue * hitCount;
-  final rawDiscount = normalQualifiedTotal - promoQualifiedTotal;
-  final totalDiscount = min<double>(
-    max<double>(0.0, rawDiscount),
-    totalBeforeDiscount,
-  );
-
-  return PromotionResult(
-    totalBeforeDiscount: totalBeforeDiscount,
-    totalDiscount: totalDiscount,
-    netTotal: totalBeforeDiscount - totalDiscount,
-    discountDetails: totalDiscount > 0
-        ? [
-            DiscountDetail(
-              name: 'ส่วนลดโปรโมชัน',
-              discountAmount: totalDiscount,
-            ),
-          ]
-        : [],
-  );
+  return _noDiscountResultFromCart(items);
 }
 
 //2005 ราคาพิเศษเมื่อเป็นเซต
@@ -713,7 +675,8 @@ PromotionResult _calculateDiscountWhenSetComplete(
     totalDiscount: totalDiscount,
     netTotal: totalBeforeDiscount - totalDiscount,
     discountDetails: [
-      DiscountDetail(name: 'ส่วนลดโปรโมชันเซต', discountAmount: totalDiscount),
+      ...items.map((item) => DiscountDetail(name: item.name, discountAmount: 0)),
+      DiscountDetail(name: 'ส่วนลดซื้อครบเซต ×$validSetCount', discountAmount: totalDiscount, noBullet: true),
     ],
   );
 }
@@ -894,37 +857,36 @@ PromotionResult _calculateNextItemDiscount(
   if (condition == null) return _noDiscountResultFromCart(items);
 
   double totalBeforeDiscount = 0;
-  int totalQuantity = 0;
   for (final item in items) {
     totalBeforeDiscount += item.quantity * item.price;
-    totalQuantity += item.quantity;
   }
 
-  final eligibleCount = totalQuantity ~/ condition.nthItem;
-  if (eligibleCount <= 0) return _noDiscountResultFromCart(items);
-
-  var sortedItems = List<CartItem>.from(items)
-    ..sort((a, b) => a.price.compareTo(b.price));
-
-  int remainingEligible = eligibleCount;
-  double totalDiscount = 0;
-  final List<DiscountDetail> discountDetails = [];
-
-  for (final item in sortedItems) {
-    if (remainingEligible <= 0) break;
-    final applyCount = min(remainingEligible, item.quantity);
-    final discountPerUnit = condition.discountUnit == 'pct'
-        ? item.price * (condition.discountValue / 100)
-        : min(condition.discountValue, item.price);
-    final discountAmount = discountPerUnit * applyCount;
-    if (discountAmount > 0) {
-      totalDiscount += discountAmount;
-      discountDetails.add(
-        DiscountDetail(name: item.name, discountAmount: discountAmount),
-      );
+  // ขยาย items เป็นหน่วย แล้ว sort ราคาสูงสุดก่อน
+  final allUnits = <({String name, double price})>[];
+  for (final item in items) {
+    for (int i = 0; i < item.quantity; i++) {
+      allUnits.add((name: item.name, price: item.price));
     }
-    remainingEligible -= applyCount;
   }
+  allUnits.sort((a, b) => b.price.compareTo(a.price));
+
+  // ชิ้นที่ n, 2n, 3n... (0-indexed: n-1, 2n-1, ...) ได้ลด
+  final discountByItem = <String, double>{};
+  for (int i = condition.nthItem - 1; i < allUnits.length; i += condition.nthItem) {
+    final unit = allUnits[i];
+    final discountPerUnit = condition.discountUnit == 'pct'
+        ? unit.price * (condition.discountValue / 100)
+        : min(condition.discountValue, unit.price);
+    discountByItem[unit.name] = (discountByItem[unit.name] ?? 0) + discountPerUnit;
+  }
+
+  if (discountByItem.isEmpty) return _noDiscountResultFromCart(items);
+
+  final discountDetails = discountByItem.entries
+      .where((e) => e.value > 0)
+      .map((e) => DiscountDetail(name: e.key, discountAmount: e.value))
+      .toList();
+  final totalDiscount = discountDetails.fold(0.0, (sum, d) => sum + d.discountAmount);
 
   return PromotionResult(
     totalBeforeDiscount: totalBeforeDiscount,
@@ -1424,6 +1386,7 @@ Map<String, dynamic> calculateTotals(
           'display_name': promoDetailsMap[promotionId]?['display_name'] ?? '',
           'promotion_name': promoDetailsMap[promotionId]?['name'] ?? '',
           'discount': detail.discountAmount,
+          'no_bullet': detail.noBullet,
         });
       }
 

@@ -24,13 +24,9 @@ promoTypeId 1 — ส่วนลด (Discount)
     label:     "ลด 20%" หรือ "ลด 50 บาท"
     condition: "20:pct"  หรือ  "50:bath"
 
-  promoId 1002 — ซื้อครบ N ชิ้น ลด M
-    label:     "ซื้อครบ 3 ชิ้น ลด 20%"
-    condition: "3|20|pct"  หรือ  "3|50|bath"
-
-  promoId 1003 — ซื้อครบ N บาท ลด M
-    label:     "ซื้อครบ 500 บาท ลด 20%"
-    condition: "500|20|pct"  หรือ  "500|50|bath"
+  promoId 1002 — ซื้อครบ N ชิ้น หรือ N บาท ลด M
+    label:     "ซื้อครบ 3 ชิ้น ลด 20%"  หรือ  "ซื้อครบ 500 บาท ลด 20%"
+    condition: "3|20|pct|unit"  หรือ  "500|20|pct|bath"  หรือ  "3|50|bath|unit"
 
   promoId 1004 — ชิ้นที่ N ลด M
     label:     "ชิ้นที่ 2 ลด 50%"
@@ -46,13 +42,9 @@ promoTypeId 2 — ราคาพิเศษ (Special Price)
     label:     "ชิ้นที่ 2 ราคา 99 บาท"
     condition: "2|99"
 
-  promoId 2003 — ซื้อครบ N ชิ้น ราคา M บาท
+  promoId 2003 — ซื้อครบ N ชิ้น หรือ N บาท ราคา M บาท
     label:     "ซื้อครบ 2 ชิ้น ราคา 29 บาท"
-    condition: "2|29"
-
-  promoId 2004 — ซื้อครบ N บาท ราคา M บาท
-    label:     "ซื้อครบ 500 บาท ราคา 450 บาท"
-    condition: "500|450"
+    condition: "2|29|unit"  หรือ  "500|450|bath"
 
   promoId 2005 — N ชิ้น M บาท / เซต / จับคู่
     label:     "2 ชิ้น 59 บาท" หรือ "เซต 99 บาท" หรือ "จับคู่ 49 บาท"
