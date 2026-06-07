@@ -7,10 +7,8 @@ import 'package:listmate/services/promotion_voice_parser_service.dart';
 import 'package:listmate/widget/voice.dart';
 import 'package:listmate/widget/promotion__fields_section.dart';
 import 'package:listmate/view_models/promotion_editor_view_model.dart';
-import 'package:listmate/views/select_items_page.dart';
 import 'dart:convert';
 import 'dart:developer';
-import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'dart:math' hide log;
 import 'package:listmate/views/barcode_scanner_page.dart';
 import 'package:listmate/repositories/item_repository.dart';
@@ -55,6 +53,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   final SpeechWrapper _promoSpeech = SpeechWrapper();
   final SpeechWrapper _promotionNameSpeech = SpeechWrapper();
   bool _isListeningPromoFields = false;
+  bool _isPromoDetailCollapsed = false;
   bool _isListeningPromotionName = false;
 
   late TextEditingController _promotionNameController;
@@ -425,33 +424,13 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   void _showRequiredDetailsValidation() {
     setState(() {
       _didAttemptSave = true;
+      _isPromoDetailCollapsed = false;
     });
     _formKey.currentState?.validate();
   }
 
-  void _handleScanActionTap() {
-    if (!_isInputUnlocked) {
-      _showRequiredDetailsValidation();
-      return;
-    }
-    _scanAndShowDialog();
-  }
 
-  void _handlePickExistingItemsTap() {
-    if (!_isInputUnlocked) {
-      _showRequiredDetailsValidation();
-      return;
-    }
-    _openSelectExistingItemsPage();
-  }
 
-  void _handleScanExistingItemForPromoTap() {
-    if (!_isInputUnlocked) {
-      _showRequiredDetailsValidation();
-      return;
-    }
-    _scanExistingItemAndAddToPromotion();
-  }
 
   int _promotionFlag(dynamic raw) {
     if (raw is int) return raw;
@@ -1321,37 +1300,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     await _showAddItemDialog();
   }
 
-  Future<void> _openSelectExistingItemsPage() async {
-    final selectableItems = await _viewModel.loadSelectableItemsForPromotion(
-      listId: widget.listId,
-      historyId: widget.historyId,
-    );
-    if (!mounted) return;
-
-    final selectedIds = <dynamic>{
-      for (final item in _itemsInPromotion) item['item_id'],
-    };
-    final result = await showModalBottomSheet<List<Map<String, dynamic>>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => SelectExistingItemsPage(
-        selectableItems: selectableItems,
-        initiallySelectedIds: selectedIds,
-      ),
-    );
-
-    if (result == null) return;
-    setState(() {
-      _viewModel.replaceItemsInPromotion(
-        selectedItems: result,
-        listId: widget.listId,
-        historyId: widget.historyId,
-        promotionName: _promotionNameController.text.trim(),
-      );
-      _syncSetRequiredQtyWithItems();
-    });
-  }
 
   Future<void> _showAddItemDialog({
     Map<String, dynamic>? itemToEdit,
@@ -2118,6 +2066,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   Future<bool> _saveChanges() async {
     setState(() {
       _didAttemptSave = true;
+      _isPromoDetailCollapsed = false;
     });
     if (!_formKey.currentState!.validate()) {
       _showErrorDialog(context, 'ข้อมูลไม่ครบ', 'กรุณากรอกข้อมูลให้ครบถ้วน');
@@ -2528,6 +2477,34 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                         ),
                       ],
                     ] else ...[
+                    if (_selectedCatalogPromoId != null) ...[
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _isPromoDetailCollapsed = !_isPromoDetailCollapsed),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _isPromoDetailCollapsed ? 'ดูเพิ่มเติม' : 'ดูน้อยลง',
+                                style: GoogleFonts.kanit(
+                                  color: ListmatePalette.primary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Icon(
+                                _isPromoDetailCollapsed ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up,
+                                color: ListmatePalette.primary,
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (!_isPromoDetailCollapsed || _selectedCatalogPromoId == null) ...[
                     DropdownButtonFormField<int>(
                       initialValue: _selectedPromoTypeId,
                       style: const TextStyle(color: ListmatePalette.primaryDark),
@@ -2728,6 +2705,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       ],
                     ],
                     ],
+                    ],
                   ],
                 ),
               ),
@@ -2738,15 +2716,69 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     horizontal: 16.0,
                     vertical: 8.0,
                   ),
-                  child: Center(
-                    child: Text(
-                      'สินค้าในโปรโมชัน (${_itemsInPromotion.length} รายการ)',
-                      style: GoogleFonts.kanit(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'สินค้าในโปรโมชัน (${_itemsInPromotion.length} รายการ)',
+                          style: GoogleFonts.kanit(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
                       ),
-                    ),
+                      PopupMenuButton<String>(
+                        onSelected: (value) {
+                          if (!_isInputUnlocked) {
+                            _showRequiredDetailsValidation();
+                            return;
+                          }
+                          if (value == 'new') _scanAndShowDialog();
+                          if (value == 'scan') _scanExistingItemAndAddToPromotion();
+                        },
+                        itemBuilder: (ctx) => [
+                          PopupMenuItem(
+                            value: 'new',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.add, color: ListmatePalette.primary, size: 20),
+                                const SizedBox(width: 8),
+                                Text('เพิ่มสินค้าใหม่', style: GoogleFonts.kanit()),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'scan',
+                            child: Row(
+                              children: [
+                                Image.asset('assets/images/barcode.png', width: 20, height: 20, color: ListmatePalette.primary),
+                                const SizedBox(width: 8),
+                                Text('สแกนสินค้าที่มีอยู่', style: GoogleFonts.kanit()),
+                              ],
+                            ),
+                          ),
+                        ],
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: ListmatePalette.primary, width: 1.5),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.add, size: 16, color: ListmatePalette.primary),
+                              const SizedBox(width: 4),
+                              Text(
+                                'เพิ่มสินค้า',
+                                style: GoogleFonts.kanit(fontSize: 13, fontWeight: FontWeight.bold, color: ListmatePalette.primary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const Divider(height: 1, indent: 16, endIndent: 16),
@@ -2893,64 +2925,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
             ],
           ),
         ),
-        floatingActionButton: _isBillLevelPromo
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(bottom: 60.0),
-                child: SpeedDial(
-                  icon: Icons.add,
-                  activeIcon: Icons.close,
-                  backgroundColor: ListmatePalette.primary,
-                  activeBackgroundColor: Colors.grey,
-                  foregroundColor: Colors.white,
-                  buttonSize: const Size(56.0, 56.0),
-                  overlayColor: Colors.black,
-                  overlayOpacity: 0.4,
-                  spacing: 8,
-                  children: [
-                    SpeedDialChild(
-                      child: const Icon(Icons.add),
-                      backgroundColor: ListmatePalette.primary,
-                      foregroundColor: Colors.white,
-                      label: 'เพิ่มสินค้าใหม่',
-                      labelStyle: GoogleFonts.kanit(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: ListmatePalette.primary,
-                      ),
-                      onTap: _handleScanActionTap,
-                    ),
-                    // SpeedDialChild(
-                    //   child: const Icon(Icons.shopping_cart),
-                    //   backgroundColor: ListmatePalette.primary,
-                    //   foregroundColor: Colors.white,
-                    //   label: 'เลือกสินค้าที่มีอยู่',
-                    //   labelStyle: GoogleFonts.kanit(
-                    //     fontSize: 14,
-                    //     fontWeight: FontWeight.bold,
-                    //     color: ListmatePalette.primary,
-                    //   ),
-                    //   onTap: _handlePickExistingItemsTap,
-                    // ),
-                    SpeedDialChild(
-                      child: Image.asset(
-                          'assets/images/barcode.png',
-                          width: 24,
-                          height: 24,
-                        ),
-                      backgroundColor: ListmatePalette.primary,
-                      foregroundColor: Colors.white,
-                      label: 'สแกนสินค้าที่มีอยู่',
-                      labelStyle: GoogleFonts.kanit(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: ListmatePalette.primary,
-                      ),
-                      onTap: _handleScanExistingItemForPromoTap,
-                    ),
-                  ],
-                ),
-              ),
       ),
     );
   }
