@@ -1071,6 +1071,126 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     );
   }
 
+  void _showPromoTypeInfo(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      backgroundColor: ListmatePalette.surfaceSoft,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ประเภทโปรโมชัน',
+              style: GoogleFonts.kanit(fontSize: 18, fontWeight: FontWeight.bold, color: ListmatePalette.primaryDark),
+            ),
+            const SizedBox(height: 12),
+            ..._promotionTypes.map((row) {
+              final name = row['promo_type_name'] as String;
+              final desc = row['description'] as String? ?? '';
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      margin: const EdgeInsets.only(top: 7, right: 10),
+                      decoration: const BoxDecoration(
+                        color: ListmatePalette.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: GoogleFonts.kanit(fontWeight: FontWeight.w600, color: ListmatePalette.primaryDark)),
+                          Text(desc, style: GoogleFonts.kanit(fontSize: 13, color: Colors.grey[600])),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showPromoInfo(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      backgroundColor: ListmatePalette.surfaceSoft,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.5,
+        minChildSize: 0.3,
+        maxChildSize: 0.85,
+        builder: (_, scrollCtrl) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'โปรโมชัน',
+                style: GoogleFonts.kanit(fontSize: 18, fontWeight: FontWeight.bold, color: ListmatePalette.primaryDark),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView(
+                  controller: scrollCtrl,
+                  children: _availablePromotions.map((row) {
+                    final name = row['promo_name'] as String? ?? '';
+                    final desc = row['description'] as String? ?? '';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.only(top: 7, right: 10),
+                            decoration: const BoxDecoration(
+                              color: ListmatePalette.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name, style: GoogleFonts.kanit(fontWeight: FontWeight.w600, color: ListmatePalette.primaryDark)),
+                                if (desc.isNotEmpty && desc != '-')
+                                  Text(desc, style: GoogleFonts.kanit(fontSize: 13, color: Colors.grey[600])),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _removeItemFromPromotion(dynamic itemId, String itemName) async {
     final bool? didConfirm = await showDialog<bool>(
       context: context,
@@ -2551,170 +2671,194 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                       const SizedBox(height: 8),
                     ],
                     if (!_isPromoDetailCollapsed || _selectedCatalogPromoId == null) ...[
-                    DropdownButtonFormField<int>(
-                      initialValue: _selectedPromoTypeId,
-                      style: const TextStyle(color: ListmatePalette.primaryDark),
-                      dropdownColor: ListmatePalette.surfaceSoft,
-                      iconEnabledColor: ListmatePalette.primaryDark,
-                      iconDisabledColor: Colors.grey,
-                      hint: Text(
-                        'เลือกประเภทโปรโมชัน',
-                        style: GoogleFonts.kanit(color: Colors.grey[600]),
-                      ),
-                      items: _promotionTypes.map((Map<String, dynamic> row) {
-                        final id = row['promo_type_id'] as int;
-                        final name = row['promo_type_name'] as String;
-                        return DropdownMenuItem<int>(
-                          value: id,
-                          child: Text(
-                            name,
-                            style: GoogleFonts.kanit(color: ListmatePalette.primaryDark),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (int? newValue) async {
-                        if (newValue != null) {
-                          if (newValue == 4 && _itemsInPromotion.isNotEmpty) {
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: Text('เปลี่ยนประเภทโปรโมชัน', style: GoogleFonts.kanit()),
-                                content: Text(
-                                  'การเปลี่ยนเป็น "ลดทั้งบิล" จะลบสินค้าทั้งหมดออกจากโปรโมชันนี้\nต้องการดำเนินการต่อหรือไม่?',
-                                  style: GoogleFonts.kanit(),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            initialValue: _selectedPromoTypeId,
+                            style: const TextStyle(color: ListmatePalette.primaryDark),
+                            dropdownColor: ListmatePalette.surfaceSoft,
+                            iconEnabledColor: ListmatePalette.primaryDark,
+                            iconDisabledColor: Colors.grey,
+                            hint: Text(
+                              'เลือกประเภทโปรโมชัน',
+                              style: GoogleFonts.kanit(color: Colors.grey[600]),
+                            ),
+                            items: _promotionTypes.map((Map<String, dynamic> row) {
+                              final id = row['promo_type_id'] as int;
+                              final name = row['promo_type_name'] as String;
+                              return DropdownMenuItem<int>(
+                                value: id,
+                                child: Text(
+                                  name,
+                                  style: GoogleFonts.kanit(color: ListmatePalette.primaryDark),
                                 ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx, false),
-                                    child: Text('ยกเลิก', style: GoogleFonts.kanit()),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx, true),
-                                    child: Text('ยืนยัน', style: GoogleFonts.kanit(color: Colors.red)),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (confirm != true) return;
-                          }
-                          await _viewModel.setPromoTypeAndLoadPromotions(newValue);
-                          if (mounted) setState(() {});
-                        }
-                      },
-                      validator: (value) {
-                        if (value == null) {
-                          return 'กรุณาเลือกประเภทโปรโมชัน';
-                        }
-                        return null;
-                      },
-                      decoration: _fieldDecoration(labelText: 'ประเภทโปรโมชัน'),
+                              );
+                            }).toList(),
+                            onChanged: (int? newValue) async {
+                              if (newValue != null) {
+                                if (newValue == 4 && _itemsInPromotion.isNotEmpty) {
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: Text('เปลี่ยนประเภทโปรโมชัน', style: GoogleFonts.kanit()),
+                                      content: Text(
+                                        'การเปลี่ยนเป็น "ลดทั้งบิล" จะลบสินค้าทั้งหมดออกจากโปรโมชันนี้\nต้องการดำเนินการต่อหรือไม่?',
+                                        style: GoogleFonts.kanit(),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(ctx, false),
+                                          child: Text('ยกเลิก', style: GoogleFonts.kanit()),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(ctx, true),
+                                          child: Text('ยืนยัน', style: GoogleFonts.kanit(color: Colors.red)),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirm != true) return;
+                                }
+                                await _viewModel.setPromoTypeAndLoadPromotions(newValue);
+                                if (mounted) setState(() {});
+                              }
+                            },
+                            validator: (value) {
+                              if (value == null) {
+                                return 'กรุณาเลือกประเภทโปรโมชัน';
+                              }
+                              return null;
+                            },
+                            decoration: _fieldDecoration(labelText: 'ประเภทโปรโมชัน'),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.help_outline),
+                          color: Colors.grey[600],
+                          onPressed: () => _showPromoTypeInfo(context),
+                        ),
+                      ],
                     ),
                     if (_selectedPromoTypeId != null) ...[
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<int>(
-                        key: ValueKey('catalog_$_selectedCatalogPromoId'),
-                        initialValue: _selectedCatalogPromoId,
-                        style: const TextStyle(color: ListmatePalette.primaryDark),
-                        dropdownColor: ListmatePalette.surfaceSoft,
-                        iconEnabledColor: ListmatePalette.primaryDark,
-                        iconDisabledColor: Colors.grey,
-                        hint: Text(
-                          'เลือกโปรโมชัน',
-                          style: GoogleFonts.kanit(color: Colors.grey[600]),
-                        ),
-                        items: _availablePromotions.map((
-                          Map<String, dynamic> row,
-                        ) {
-                          final id = row['promo_id'] as int;
-                          final label = row['promo_name'] as String? ?? '';
-                          return DropdownMenuItem<int>(
-                            value: id,
-                            child: Text(
-                              label,
-                              style: GoogleFonts.kanit(color: ListmatePalette.primaryDark),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: _availablePromotions.isEmpty
-                            ? null
-                            : (int? newValue) {
-                                setState(() {
-                                  _didHydrateConditionFromDb = false;
-                                  _viewModel.setCatalogPromoId(newValue);
-                                  if (newValue != 3002) {
-                                    _promoBuyController.clear();
-                                    _promoFreeController.clear();
-                                  }
-                                  if (newValue != 1002 &&
-                                      newValue != 2003 &&
-                                      newValue != 3003 &&
-                                      newValue != 4003 &&
-                                      newValue != 4004) {
-                                    _promoConditionController.clear();
-                                  }
-                                  if (newValue != 4002 &&
-                                      newValue != 4003 &&
-                                      newValue != 4004) {
-                                    _promoMaxCapController.clear();
-                                  }
-                                  if (newValue != 2002 && newValue != 1004) {
-                                    _stepUpController.clear();
-                                  }
-                                  if (newValue != 2001 && newValue != 1001) {
-                                    _promoDiscountController.clear();
-                                  }
-                                  if (newValue == 1001) {
-                                    _selectedDiscountUnit ??= 'บาท';
-                                  } else if (newValue == 1002) {
-                                    _selectedDiscountUnit ??= 'บาท';
-                                    _selectedConditionUnit ??= 'ชิ้น';
-                                  } else if (newValue == 1004) {
-                                    _selectedDiscountUnit ??= 'บาท';
-                                  } else if (newValue == 1005) {
-                                    _selectedDiscountUnit ??= 'บาท';
-                                  } else if (newValue == 2003) {
-                                    _selectedDiscountUnit = 'บาท';
-                                    _selectedConditionUnit ??= 'ชิ้น';
-                                  } else if (newValue == 3003) {
-                                    _selectedConditionUnit = 'บาท';
-                                  } else if (newValue == 4002) {
-                                    _selectedDiscountUnit = '%';
-                                  } else if (newValue == 4001 ||
-                                      newValue == 4003 ||
-                                      newValue == 4004) {
-                                    _selectedDiscountUnit = 'บาท';
-                                  } else if (newValue == 4003) {
-                                    _selectedConditionUnit = 'บาท';
-                                  } else if (newValue == 4004) {
-                                    _selectedConditionUnit = 'ชิ้น';
-                                  }
-                                  if (newValue == 3002 ||
-                                      newValue == 2001 ||
-                                      newValue == 1001 ||
-                                      newValue == 1002 ||
-                                      newValue == 1004 ||
-                                      newValue == 1005 ||
-                                      newValue == 3004 ||
-                                      newValue == 3005 ||
-                                      newValue == 2003 ||
-                                      newValue == 3003 ||
-                                      newValue == 4001 ||
-                                      newValue == 4002 ||
-                                      newValue == 4003 ||
-                                      newValue == 4004 ||
-                                      newValue == 2002) {
-                                    _hydrateConditionFieldsFromExistingPromotion();
-                                  }
-                                });
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<int>(
+                              key: ValueKey('catalog_$_selectedCatalogPromoId'),
+                              initialValue: _selectedCatalogPromoId,
+                              style: const TextStyle(color: ListmatePalette.primaryDark),
+                              dropdownColor: ListmatePalette.surfaceSoft,
+                              iconEnabledColor: ListmatePalette.primaryDark,
+                              iconDisabledColor: Colors.grey,
+                              hint: Text(
+                                'เลือกโปรโมชัน',
+                                style: GoogleFonts.kanit(color: Colors.grey[600]),
+                              ),
+                              items: _availablePromotions.map((
+                                Map<String, dynamic> row,
+                              ) {
+                                final id = row['promo_id'] as int;
+                                final label = row['promo_name'] as String? ?? '';
+                                return DropdownMenuItem<int>(
+                                  value: id,
+                                  child: Text(
+                                    label,
+                                    style: GoogleFonts.kanit(color: ListmatePalette.primaryDark),
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: _availablePromotions.isEmpty
+                                  ? null
+                                  : (int? newValue) {
+                                      setState(() {
+                                        _didHydrateConditionFromDb = false;
+                                        _viewModel.setCatalogPromoId(newValue);
+                                        if (newValue != 3002) {
+                                          _promoBuyController.clear();
+                                          _promoFreeController.clear();
+                                        }
+                                        if (newValue != 1002 &&
+                                            newValue != 2003 &&
+                                            newValue != 3003 &&
+                                            newValue != 4003 &&
+                                            newValue != 4004) {
+                                          _promoConditionController.clear();
+                                        }
+                                        if (newValue != 4002 &&
+                                            newValue != 4003 &&
+                                            newValue != 4004) {
+                                          _promoMaxCapController.clear();
+                                        }
+                                        if (newValue != 2002 && newValue != 1004) {
+                                          _stepUpController.clear();
+                                        }
+                                        if (newValue != 2001 && newValue != 1001) {
+                                          _promoDiscountController.clear();
+                                        }
+                                        if (newValue == 1001) {
+                                          _selectedDiscountUnit ??= 'บาท';
+                                        } else if (newValue == 1002) {
+                                          _selectedDiscountUnit ??= 'บาท';
+                                          _selectedConditionUnit ??= 'ชิ้น';
+                                        } else if (newValue == 1004) {
+                                          _selectedDiscountUnit ??= 'บาท';
+                                        } else if (newValue == 1005) {
+                                          _selectedDiscountUnit ??= 'บาท';
+                                        } else if (newValue == 2003) {
+                                          _selectedDiscountUnit = 'บาท';
+                                          _selectedConditionUnit ??= 'ชิ้น';
+                                        } else if (newValue == 3003) {
+                                          _selectedConditionUnit = 'บาท';
+                                        } else if (newValue == 4002) {
+                                          _selectedDiscountUnit = '%';
+                                        } else if (newValue == 4001 ||
+                                            newValue == 4003 ||
+                                            newValue == 4004) {
+                                          _selectedDiscountUnit = 'บาท';
+                                        } else if (newValue == 4003) {
+                                          _selectedConditionUnit = 'บาท';
+                                        } else if (newValue == 4004) {
+                                          _selectedConditionUnit = 'ชิ้น';
+                                        }
+                                        if (newValue == 3002 ||
+                                            newValue == 2001 ||
+                                            newValue == 1001 ||
+                                            newValue == 1002 ||
+                                            newValue == 1004 ||
+                                            newValue == 1005 ||
+                                            newValue == 3004 ||
+                                            newValue == 3005 ||
+                                            newValue == 2003 ||
+                                            newValue == 3003 ||
+                                            newValue == 4001 ||
+                                            newValue == 4002 ||
+                                            newValue == 4003 ||
+                                            newValue == 4004 ||
+                                            newValue == 2002) {
+                                          _hydrateConditionFieldsFromExistingPromotion();
+                                        }
+                                      });
+                                    },
+                              validator: (value) {
+                                if (_availablePromotions.isEmpty) return null;
+                                if (value == null) {
+                                  return 'กรุณาเลือกโปรโมชัน';
+                                }
+                                return null;
                               },
-                        validator: (value) {
-                          if (_availablePromotions.isEmpty) return null;
-                          if (value == null) {
-                            return 'กรุณาเลือกโปรโมชัน';
-                          }
-                          return null;
-                        },
-                        decoration: _fieldDecoration(labelText: 'โปรโมชัน'),
+                              decoration: _fieldDecoration(labelText: 'โปรโมชัน'),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.help_outline),
+                            color: Colors.grey[600],
+                            onPressed: _availablePromotions.isEmpty ? null : () => _showPromoInfo(context),
+                          ),
+                        ],
                       ),
                       if (_selectedCatalogPromoId != null) ...[
                         const SizedBox(height: 12),
