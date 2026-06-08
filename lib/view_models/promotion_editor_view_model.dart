@@ -21,6 +21,14 @@ class SavePromotionResult {
     : success = false;
 }
 
+class SetHydrationResult {
+  final String? discount;
+  final String? discountUnit;
+  final String? condition;
+
+  const SetHydrationResult({this.discount, this.discountUnit, this.condition});
+}
+
 class PromotionEditorViewModel extends ChangeNotifier {
   PromotionEditorViewModel({
     ItemRepository? itemRepository,
@@ -46,6 +54,9 @@ class PromotionEditorViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> availablePromotions = [];
   String existingConditionValue = '';
   String existingDisplayName = '';
+
+  Map<dynamic, int> setRequiredQtyByItemId = {};
+  Map<dynamic, String> setItemRoleByItemId = {};
 
   PromotionConditionDraft? decodeExistingConditionDraft({
     required int promoId,
@@ -80,10 +91,11 @@ class PromotionEditorViewModel extends ChangeNotifier {
     selectedCatalogPromoId = null;
     existingConditionValue = '';
     existingDisplayName = '';
+    setRequiredQtyByItemId = {};
+    setItemRoleByItemId = {};
 
     if (isEditing && editPromotionId != null) {
       promotionId = editPromotionId;
-      // ประเภทตั้งจาก loadPromotionCatalog(initialTypeName: …) หลังโหลดตาราง
       selectedPromoTypeId = null;
     } else {
       promotionId = DateTime.now().millisecondsSinceEpoch.toString();
@@ -253,6 +265,8 @@ class PromotionEditorViewModel extends ChangeNotifier {
 
   void removeItemById(dynamic itemId) {
     itemsInPromotion.removeWhere((item) => item['item_id'] == itemId);
+    setRequiredQtyByItemId.remove(itemId);
+    setItemRoleByItemId.remove(itemId);
     hasChanges = true;
     notifyListeners();
   }
@@ -276,6 +290,238 @@ class PromotionEditorViewModel extends ChangeNotifier {
     return 0;
   }
 
+  bool isExistingItemEligibleForPromotion(Map<String, dynamic> item) {
+    final promo = _promotionFlag(item['promotion']);
+    final mappedPromotionId = (item['promotion_id'] ?? '').toString();
+    return promo == 0 ||
+        mappedPromotionId.isEmpty ||
+        mappedPromotionId == promotionId;
+  }
+
+  void syncSetRequiredQtyWithItems() {
+    final activeIds = <dynamic>{};
+    for (final item in itemsInPromotion) {
+      final itemId = item['item_id'];
+      activeIds.add(itemId);
+      setRequiredQtyByItemId.putIfAbsent(itemId, () => 1);
+      setItemRoleByItemId.putIfAbsent(itemId, () => 'buy');
+    }
+    setRequiredQtyByItemId.removeWhere((key, _) => !activeIds.contains(key));
+    setItemRoleByItemId.removeWhere((key, _) => !activeIds.contains(key));
+  }
+
+  void toggleItemRole(dynamic itemId) {
+    final current = setItemRoleByItemId[itemId] ?? 'buy';
+    setItemRoleByItemId[itemId] = current == 'buy' ? 'free' : 'buy';
+    hasChanges = true;
+  }
+
+  int safeSetRequiredQtyForItem(Map<String, dynamic> item) {
+    final value = setRequiredQtyByItemId[item['item_id']];
+    if (value == null || value <= 0) return 1;
+    return value;
+  }
+
+  void updateSetItemQty({required dynamic itemId, required int nextQuantity}) {
+    if (nextQuantity <= 0) return;
+    setRequiredQtyByItemId[itemId] = nextQuantity;
+    hasChanges = true;
+  }
+
+  Map<String, int> parseFreeGiftMapFromConditionRaw(String raw, String key) {
+    final text = raw.trim();
+    if (text.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return const {};
+      final mapRaw = decoded[key];
+      if (mapRaw is! Map) return const {};
+      final result = <String, int>{};
+      mapRaw.forEach((k, v) {
+        final name = k.toString().trim();
+        final qty = v is num ? v.toInt() : int.tryParse(v?.toString() ?? '');
+        if (name.isNotEmpty && qty != null && qty > 0) result[name] = qty;
+      });
+      return result;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  double? parseDiscountValueFromSetDiscountConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final dynamic dvRaw = decoded['discountValue'];
+        if (dvRaw is num && dvRaw > 0) return dvRaw.toDouble();
+        if (dvRaw is String) {
+          final parsed = double.tryParse(dvRaw.trim());
+          if (parsed != null && parsed > 0) return parsed;
+        }
+      }
+    } catch (_) {}
+    final parts = text.split('|');
+    if (parts.isNotEmpty) {
+      final v = double.tryParse(parts[0].trim());
+      if (v != null && v > 0) return v;
+    }
+    return null;
+  }
+
+  String? parseDiscountUnitFromSetDiscountConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final unit = (decoded['discountUnit'] as String?)?.trim();
+        if (unit == 'pct') return '%';
+        if (unit == 'bath') return 'บาท';
+      }
+    } catch (_) {}
+    final parts = text.split('|');
+    if (parts.length >= 2) {
+      final unit = parts[1].trim();
+      if (unit == 'pct') return '%';
+      if (unit == 'bath') return 'บาท';
+    }
+    return null;
+  }
+
+  double? parseSetPriceFromConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final dynamic setPriceRaw = decoded['setPrice'];
+        if (setPriceRaw is num && setPriceRaw > 0) {
+          return setPriceRaw.toDouble();
+        }
+        if (setPriceRaw is String) {
+          final parsed = double.tryParse(setPriceRaw.trim());
+          if (parsed != null && parsed > 0) return parsed;
+        }
+      }
+    } catch (_) {}
+    final legacyValueRaw = text.split(':').first.trim();
+    final legacyValue = double.tryParse(legacyValueRaw);
+    if (legacyValue != null && legacyValue > 0) return legacyValue;
+    return null;
+  }
+
+  Map<String, int> parseSetRequirementsByNameFromConditionRaw(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return const <String, int>{};
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map<String, dynamic>) return const <String, int>{};
+      final reqRaw = decoded['requirements'];
+      if (reqRaw is! Map) return const <String, int>{};
+
+      final result = <String, int>{};
+      reqRaw.forEach((key, value) {
+        final name = key.toString().trim();
+        if (name.isEmpty) return;
+        final qty = value is num
+            ? value.toInt()
+            : int.tryParse(value.toString().trim());
+        if (qty != null && qty > 0) {
+          result[name] = qty;
+        }
+      });
+      return result;
+    } catch (_) {
+      return const <String, int>{};
+    }
+  }
+
+  SetHydrationResult? hydrateSetItemState(int promoId) {
+    final raw = existingConditionValue.trim();
+    if (raw.isEmpty) return null;
+
+    String? discount;
+    String? discountUnit;
+    String? condition;
+
+    if (promoId == 2005) {
+      final parsedPrice = parseSetPriceFromConditionRaw(raw);
+      if (parsedPrice != null) discount = parsedPrice.toString();
+    } else {
+      final parsedDiscount = parseDiscountValueFromSetDiscountConditionRaw(raw);
+      if (parsedDiscount != null) discount = parsedDiscount.toString();
+      discountUnit = parseDiscountUnitFromSetDiscountConditionRaw(raw);
+    }
+
+    if (promoId == 3004) {
+      final buyReq = parseFreeGiftMapFromConditionRaw(raw, 'buyRequirements');
+      final freeItems = parseFreeGiftMapFromConditionRaw(raw, 'freeItems');
+      for (final item in itemsInPromotion) {
+        final name = (item['name'] ?? '').toString().trim();
+        if (name.isEmpty) continue;
+        final itemId = item['item_id'];
+        if (freeItems.containsKey(name)) {
+          setItemRoleByItemId[itemId] = 'free';
+          final qty = freeItems[name];
+          if (qty != null && qty > 0) setRequiredQtyByItemId[itemId] = qty;
+        } else if (buyReq.containsKey(name)) {
+          setItemRoleByItemId[itemId] = 'buy';
+          final qty = buyReq[name];
+          if (qty != null && qty > 0) setRequiredQtyByItemId[itemId] = qty;
+        }
+      }
+      return SetHydrationResult(discount: discount, discountUnit: discountUnit);
+    }
+
+    if (promoId == 3005) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          final threshold = decoded['spendThreshold'];
+          if (threshold != null) condition = threshold.toString();
+          final freeRaw = decoded['freeItems'];
+          if (freeRaw is Map) {
+            for (final item in itemsInPromotion) {
+              final name = (item['name'] ?? '').toString().trim();
+              if (name.isEmpty) continue;
+              final itemId = item['item_id'];
+              if (freeRaw.containsKey(name)) {
+                setItemRoleByItemId[itemId] = 'free';
+                final qty = freeRaw[name];
+                if (qty is num && qty.toInt() > 0) {
+                  setRequiredQtyByItemId[itemId] = qty.toInt();
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
+      return SetHydrationResult(
+        discount: discount,
+        discountUnit: discountUnit,
+        condition: condition,
+      );
+    }
+
+    final requirementsByName = parseSetRequirementsByNameFromConditionRaw(raw);
+    for (final item in itemsInPromotion) {
+      final name = (item['name'] ?? '').toString().trim();
+      if (name.isEmpty) continue;
+      final req = requirementsByName[name];
+      if (req != null && req > 0) {
+        setRequiredQtyByItemId[item['item_id']] = req;
+      }
+    }
+
+    return SetHydrationResult(
+      discount: discount,
+      discountUnit: discountUnit,
+      condition: condition,
+    );
+  }
+
   Future<List<Map<String, dynamic>>> loadSelectableItemsForPromotion({
     required int listId,
     required int? historyId,
@@ -289,7 +535,6 @@ class PromotionEditorViewModel extends ChangeNotifier {
       final item = Map<String, dynamic>.from(row);
       final promo = _promotionFlag(item['promotion']);
       final mappedPromotionId = (item['promotion_id'] ?? '').toString();
-      // Allow selecting items that are non-promo, or already in this group.
       if (promo == 0 ||
           mappedPromotionId.isEmpty ||
           mappedPromotionId == promotionId) {
@@ -604,7 +849,7 @@ class PromotionEditorViewModel extends ChangeNotifier {
     return true;
   }
 
-bool _isValidFlexibleTypedDiscountCondition(String? raw) {
+  bool _isValidFlexibleTypedDiscountCondition(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return false;
     final parts = text.split(':');
@@ -670,7 +915,6 @@ bool _isValidFlexibleTypedDiscountCondition(String? raw) {
       }
       return true;
     } catch (_) {
-      // backward compatibility for old "299" or "299:bath"
       final setPriceRaw = text.split(':').first.trim();
       final setPrice = double.tryParse(setPriceRaw);
       return setPrice != null && setPrice > 0;

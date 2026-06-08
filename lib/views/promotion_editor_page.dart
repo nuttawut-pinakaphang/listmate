@@ -76,7 +76,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   bool get _hasChanges => _viewModel.hasChanges;
   set _hasChanges(bool value) => _viewModel.hasChanges = value;
   bool get _isInputUnlocked => _viewModel.isInputUnlocked;
-  String get _promotionId => _viewModel.promotionId;
   int? get _selectedPromoTypeId => _viewModel.selectedPromoTypeId;
   int? get _selectedCatalogPromoId => _viewModel.selectedCatalogPromoId;
   List<Map<String, dynamic>> get _promotionTypes => _viewModel.promotionTypes;
@@ -95,8 +94,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
   bool get _isAnySetPromo => _isSpecialSetPromo || _isDiscountSetPromo || _isFreeGiftSetPromo;
   bool _didHydrateConditionFromDb = false;
   bool _didAttemptSave = false;
-  final Map<dynamic, int> _setRequiredQtyByItemId = {};
-  final Map<dynamic, String> _setItemRoleByItemId = {};
 
   @override
   void initState() {
@@ -184,7 +181,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     }
 
     if (mounted) {
-      _syncSetRequiredQtyWithItems();
+      _viewModel.syncSetRequiredQtyWithItems();
       _tryHydrateSetPromoFromExistingCondition();
       setState(() {});
 
@@ -422,22 +419,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
 
 
-  int _promotionFlag(dynamic raw) {
-    if (raw is int) return raw;
-    if (raw is num) return raw.toInt();
-    if (raw is String) return int.tryParse(raw) ?? 0;
-    if (raw is bool) return raw ? 1 : 0;
-    return 0;
-  }
-
-  bool _isExistingItemEligibleForPromotion(Map<String, dynamic> item) {
-    final promo = _promotionFlag(item['promotion']);
-    final mappedPromotionId = (item['promotion_id'] ?? '').toString();
-    return promo == 0 ||
-        mappedPromotionId.isEmpty ||
-        mappedPromotionId == _promotionId;
-  }
-
   Future<void> _scanExistingItemAndAddToPromotion() async {
     final String? barcode = await BarcodeScannerPage.scan(context);
     if (barcode == null || barcode.isEmpty || barcode == '-1') return;
@@ -483,7 +464,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       return;
     }
 
-    if (!_isExistingItemEligibleForPromotion(item)) {
+    if (!_viewModel.isExistingItemEligibleForPromotion(item)) {
       _showErrorDialog(
         context,
         'เพิ่มไม่ได้',
@@ -500,7 +481,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
         historyId: widget.historyId,
         promotionName: _promotionNameController.text.trim(),
       );
-      _syncSetRequiredQtyWithItems();
+      _viewModel.syncSetRequiredQtyWithItems();
     });
   }
 
@@ -539,237 +520,19 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     _didHydrateConditionFromDb = true;
   }
 
-  void _syncSetRequiredQtyWithItems() {
-    final activeIds = <dynamic>{};
-    for (final item in _itemsInPromotion) {
-      final itemId = item['item_id'];
-      activeIds.add(itemId);
-      _setRequiredQtyByItemId.putIfAbsent(itemId, () => 1);
-      _setItemRoleByItemId.putIfAbsent(itemId, () => 'buy');
-    }
-    _setRequiredQtyByItemId.removeWhere((key, _) => !activeIds.contains(key));
-    _setItemRoleByItemId.removeWhere((key, _) => !activeIds.contains(key));
-  }
-
-  void _toggleItemRole(dynamic itemId) {
-    setState(() {
-      final current = _setItemRoleByItemId[itemId] ?? 'buy';
-      _setItemRoleByItemId[itemId] = current == 'buy' ? 'free' : 'buy';
-    });
-  }
-
-  int _safeSetRequiredQtyForItem(Map<String, dynamic> item) {
-    final value = _setRequiredQtyByItemId[item['item_id']];
-    if (value == null || value <= 0) return 1;
-    return value;
-  }
-
-  Map<String, int> _parseFreeGiftMapFromConditionRaw(String raw, String key) {
-    final text = raw.trim();
-    if (text.isEmpty) return const {};
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is! Map<String, dynamic>) return const {};
-      final mapRaw = decoded[key];
-      if (mapRaw is! Map) return const {};
-      final result = <String, int>{};
-      mapRaw.forEach((k, v) {
-        final name = k.toString().trim();
-        final qty = v is num ? v.toInt() : int.tryParse(v?.toString() ?? '');
-        if (name.isNotEmpty && qty != null && qty > 0) result[name] = qty;
-      });
-      return result;
-    } catch (_) {
-      return const {};
-    }
-  }
-
-  double? _parseDiscountValueFromSetDiscountConditionRaw(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is Map<String, dynamic>) {
-        final dynamic dvRaw = decoded['discountValue'];
-        if (dvRaw is num && dvRaw > 0) return dvRaw.toDouble();
-        if (dvRaw is String) {
-          final parsed = double.tryParse(dvRaw.trim());
-          if (parsed != null && parsed > 0) return parsed;
-        }
-      }
-    } catch (_) {}
-    final parts = text.split('|');
-    if (parts.isNotEmpty) {
-      final v = double.tryParse(parts[0].trim());
-      if (v != null && v > 0) return v;
-    }
-    return null;
-  }
-
-  String? _parseDiscountUnitFromSetDiscountConditionRaw(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is Map<String, dynamic>) {
-        final unit = (decoded['discountUnit'] as String?)?.trim();
-        if (unit == 'pct') return '%';
-        if (unit == 'bath') return 'บาท';
-      }
-    } catch (_) {}
-    final parts = text.split('|');
-    if (parts.length >= 2) {
-      final unit = parts[1].trim();
-      if (unit == 'pct') return '%';
-      if (unit == 'bath') return 'บาท';
-    }
-    return null;
-  }
-
-  double? _parseSetPriceFromConditionRaw(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is Map<String, dynamic>) {
-        final dynamic setPriceRaw = decoded['setPrice'];
-        if (setPriceRaw is num && setPriceRaw > 0) {
-          return setPriceRaw.toDouble();
-        }
-        if (setPriceRaw is String) {
-          final parsed = double.tryParse(setPriceRaw.trim());
-          if (parsed != null && parsed > 0) return parsed;
-        }
-      }
-    } catch (_) {
-      // รองรับฟอร์แมตเก่าที่ไม่ใช่ JSON
-    }
-
-    final legacyValueRaw = text.split(':').first.trim();
-    final legacyValue = double.tryParse(legacyValueRaw);
-    if (legacyValue != null && legacyValue > 0) return legacyValue;
-    return null;
-  }
-
-  Map<String, int> _parseSetRequirementsByNameFromConditionRaw(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) return const <String, int>{};
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is! Map<String, dynamic>) return const <String, int>{};
-      final reqRaw = decoded['requirements'];
-      if (reqRaw is! Map) return const <String, int>{};
-
-      final result = <String, int>{};
-      reqRaw.forEach((key, value) {
-        final name = key.toString().trim();
-        if (name.isEmpty) return;
-        final qty = value is num
-            ? value.toInt()
-            : int.tryParse(value.toString().trim());
-        if (qty != null && qty > 0) {
-          result[name] = qty;
-        }
-      });
-      return result;
-    } catch (_) {
-      return const <String, int>{};
-    }
-  }
-
   void _tryHydrateSetPromoFromExistingCondition() {
     final promoId = _selectedCatalogPromoId;
-    if (promoId != 2005 && promoId != 1005 && promoId != 3004 && promoId != 3005) return;
-    final raw = _viewModel.existingConditionValue.trim();
-    if (raw.isEmpty) return;
+    if (promoId == null) return;
+    final result = _viewModel.hydrateSetItemState(promoId);
+    if (result == null) return;
 
-    if (promoId == 2005) {
-      final parsedPrice = _parseSetPriceFromConditionRaw(raw);
-      if (parsedPrice != null && _promoDiscountController.text.trim().isEmpty) {
-        _promoDiscountController.text = parsedPrice.toString();
-      }
-    } else {
-      final parsedDiscount = _parseDiscountValueFromSetDiscountConditionRaw(raw);
-      if (parsedDiscount != null && _promoDiscountController.text.trim().isEmpty) {
-        _promoDiscountController.text = parsedDiscount.toString();
-      }
-      final parsedUnit = _parseDiscountUnitFromSetDiscountConditionRaw(raw);
-      if (parsedUnit != null) {
-        _selectedDiscountUnit = parsedUnit;
-      }
+    if (result.discount != null && _promoDiscountController.text.trim().isEmpty) {
+      _promoDiscountController.text = result.discount!;
     }
-
-    if (promoId == 3004) {
-      final buyReq = _parseFreeGiftMapFromConditionRaw(raw, 'buyRequirements');
-      final freeItems = _parseFreeGiftMapFromConditionRaw(raw, 'freeItems');
-      for (final item in _itemsInPromotion) {
-        final name = (item['name'] ?? '').toString().trim();
-        if (name.isEmpty) continue;
-        final itemId = item['item_id'];
-        if (freeItems.containsKey(name)) {
-          _setItemRoleByItemId[itemId] = 'free';
-          final qty = freeItems[name];
-          if (qty != null && qty > 0) _setRequiredQtyByItemId[itemId] = qty;
-        } else if (buyReq.containsKey(name)) {
-          _setItemRoleByItemId[itemId] = 'buy';
-          final qty = buyReq[name];
-          if (qty != null && qty > 0) _setRequiredQtyByItemId[itemId] = qty;
-        }
-      }
-      return;
+    if (result.discountUnit != null) _selectedDiscountUnit = result.discountUnit;
+    if (result.condition != null && _promoConditionController.text.trim().isEmpty) {
+      _promoConditionController.text = result.condition!;
     }
-
-    if (promoId == 3005) {
-      try {
-        final decoded = jsonDecode(raw);
-        if (decoded is Map<String, dynamic>) {
-          final threshold = decoded['spendThreshold'];
-          if (threshold != null && _promoConditionController.text.trim().isEmpty) {
-            _promoConditionController.text = threshold.toString();
-          }
-          final freeRaw = decoded['freeItems'];
-          if (freeRaw is Map) {
-            for (final item in _itemsInPromotion) {
-              final name = (item['name'] ?? '').toString().trim();
-              if (name.isEmpty) continue;
-              final itemId = item['item_id'];
-              if (freeRaw.containsKey(name)) {
-                _setItemRoleByItemId[itemId] = 'free';
-                final qty = freeRaw[name];
-                if (qty is num && qty.toInt() > 0) _setRequiredQtyByItemId[itemId] = qty.toInt();
-              }
-            }
-          }
-        }
-      } catch (_) {}
-      return;
-    }
-
-    final requirementsByName = _parseSetRequirementsByNameFromConditionRaw(raw);
-    if (requirementsByName.isEmpty) return;
-
-    for (final item in _itemsInPromotion) {
-      final name = (item['name'] ?? '').toString().trim();
-      if (name.isEmpty) continue;
-      final req = requirementsByName[name];
-      if (req != null && req > 0) {
-        _setRequiredQtyByItemId[item['item_id']] = req;
-      }
-    }
-  }
-
-  String _normalizePromoVoiceText(String text) {
-    return PromotionVoiceParserService.normalizePromoVoiceText(text);
-  }
-
-  Map<String, String>? _extractVoiceInputByPromo(
-    int promoId,
-    String normalizedText,
-  ) {
-    return PromotionVoiceParserService.extractVoiceInputByPromo(
-      promoId: promoId,
-      normalizedText: normalizedText,
-    );
   }
 
   bool _applySingleFieldVoiceEdit(int promoId, String normalizedText) {
@@ -840,8 +603,11 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     final promoId = _selectedCatalogPromoId;
     if (promoId == null) return;
 
-    final normalizedText = _normalizePromoVoiceText(speechText);
-    final parsed = _extractVoiceInputByPromo(promoId, normalizedText);
+    final normalizedText = PromotionVoiceParserService.normalizePromoVoiceText(speechText);
+    final parsed = PromotionVoiceParserService.extractVoiceInputByPromo(
+      promoId: promoId,
+      normalizedText: normalizedText,
+    );
     if (parsed == null) {
       // For free-when-threshold promos, avoid fallback partial parsing
       // otherwise both fields can accidentally get the same number.
@@ -1227,7 +993,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
     if (didConfirm == true && mounted) {
       setState(() {
         _viewModel.removeItemById(itemId);
-        _syncSetRequiredQtyWithItems();
+        _viewModel.syncSetRequiredQtyWithItems();
         _hasChanges = true;
       });
     }
@@ -1285,26 +1051,16 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
 
     setState(() {
       _viewModel.removeItemById(itemId);
-      _syncSetRequiredQtyWithItems();
+      _viewModel.syncSetRequiredQtyWithItems();
       _hasChanges = true;
-    });
-  }
-
-  void _updateSetItemQuantity({
-    required dynamic itemId,
-    required int nextQuantity,
-  }) {
-    if (nextQuantity <= 0) return;
-    setState(() {
-      _setRequiredQtyByItemId[itemId] = nextQuantity;
     });
   }
 
   Widget _buildSetItemRow(Map<String, dynamic> item, {bool showRoleToggle = false}) {
     final name = (item['name'] ?? 'ไม่มีชื่อ').toString();
     final itemId = item['item_id'];
-    final quantity = _safeSetRequiredQtyForItem(item);
-    final role = _setItemRoleByItemId[itemId] ?? 'buy';
+    final quantity = _viewModel.safeSetRequiredQtyForItem(item);
+    final role = _viewModel.setItemRoleByItemId[itemId] ?? 'buy';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1324,7 +1080,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
           if (showRoleToggle) ...[
             const SizedBox(width: 6),
             GestureDetector(
-              onTap: () => _toggleItemRole(itemId),
+              onTap: () => setState(() => _viewModel.toggleItemRole(itemId)),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -1361,7 +1117,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     icon: const Icon(Icons.remove, size: 18),
                     onPressed: quantity <= 1
                         ? null
-                        : () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity - 1),
+                        : () => setState(() => _viewModel.updateSetItemQty(itemId: itemId, nextQuantity: quantity - 1)),
                   ),
                   SizedBox(
                     width: 28,
@@ -1375,7 +1131,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                     visualDensity: VisualDensity.compact,
                     splashRadius: 18,
                     icon: const Icon(Icons.add, size: 18),
-                    onPressed: () => _updateSetItemQuantity(itemId: itemId, nextQuantity: quantity + 1),
+                    onPressed: () => setState(() => _viewModel.updateSetItemQty(itemId: itemId, nextQuantity: quantity + 1)),
                   ),
                 ],
               ),
@@ -1885,7 +1641,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
           historyId: widget.historyId,
           promotionName: _promotionNameController.text.trim(),
         );
-        _syncSetRequiredQtyWithItems();
+        _viewModel.syncSetRequiredQtyWithItems();
       });
     }
   }
@@ -2206,7 +1962,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
           historyId: widget.historyId,
           promotionName: _promotionNameController.text.trim(),
         );
-        _syncSetRequiredQtyWithItems();
+        _viewModel.syncSetRequiredQtyWithItems();
       });
     }
   }
@@ -2279,7 +2035,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       for (final item in _itemsInPromotion) {
         final itemName = (item['name'] ?? '').toString().trim();
         if (itemName.isEmpty) continue;
-        final requiredQty = _safeSetRequiredQtyForItem(item);
+        final requiredQty = _viewModel.safeSetRequiredQtyForItem(item);
         requirements[itemName] = requiredQty;
       }
       if (requirements.isEmpty) return null;
@@ -2296,8 +2052,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       for (final item in _itemsInPromotion) {
         final itemName = (item['name'] ?? '').toString().trim();
         if (itemName.isEmpty) continue;
-        final qty = _safeSetRequiredQtyForItem(item);
-        final role = _setItemRoleByItemId[item['item_id']] ?? 'buy';
+        final qty = _viewModel.safeSetRequiredQtyForItem(item);
+        final role = _viewModel.setItemRoleByItemId[item['item_id']] ?? 'buy';
         if (role == 'free') {
           freeItems[itemName] = qty;
         } else {
@@ -2316,8 +2072,8 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       for (final item in _itemsInPromotion) {
         final itemName = (item['name'] ?? '').toString().trim();
         if (itemName.isEmpty) continue;
-        final qty = _safeSetRequiredQtyForItem(item);
-        final role = _setItemRoleByItemId[item['item_id']] ?? 'buy';
+        final qty = _viewModel.safeSetRequiredQtyForItem(item);
+        final role = _viewModel.setItemRoleByItemId[item['item_id']] ?? 'buy';
         if (role == 'free') {
           freeItems[itemName] = qty;
         }
@@ -2335,7 +2091,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
       for (final item in _itemsInPromotion) {
         final itemName = (item['name'] ?? '').toString().trim();
         if (itemName.isEmpty) continue;
-        final requiredQty = _safeSetRequiredQtyForItem(item);
+        final requiredQty = _viewModel.safeSetRequiredQtyForItem(item);
         requirements[itemName] = requiredQty;
       }
       if (requirements.isEmpty) return null;
@@ -2736,7 +2492,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.help_outline),
-                          color: Colors.grey[600],
+                          color: ListmatePalette.primary,
                           onPressed: () => _showPromoTypeInfo(context),
                         ),
                       ],
@@ -2855,7 +2611,7 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           ),
                           IconButton(
                             icon: const Icon(Icons.help_outline),
-                            color: Colors.grey[600],
+                            color: ListmatePalette.primary,
                             onPressed: _availablePromotions.isEmpty ? null : () => _showPromoInfo(context),
                           ),
                         ],
