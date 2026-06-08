@@ -51,17 +51,20 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> with TickerProviderStateMixin {
   late TabController _tabController;
   late final ValueNotifier<int> _historyRefreshTick;
+  late final ValueNotifier<int?> _loadFromHistoryNotifier;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _historyRefreshTick = ValueNotifier<int>(0);
+    _loadFromHistoryNotifier = ValueNotifier<int?>(null);
   }
 
   @override
   void dispose() {
     _historyRefreshTick.dispose();
+    _loadFromHistoryNotifier.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -133,8 +136,15 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
           MainPage(
             tabController: _tabController,
             onHistoryDataChanged: () => _historyRefreshTick.value++,
+            loadFromHistoryNotifier: _loadFromHistoryNotifier,
           ),
-          HistoryPage(historyRefreshTick: _historyRefreshTick),
+          HistoryPage(
+            historyRefreshTick: _historyRefreshTick,
+            onLoadToMain: (historyId) {
+              _loadFromHistoryNotifier.value = historyId;
+              _tabController.animateTo(0);
+            },
+          ),
         ],
       ),
     );

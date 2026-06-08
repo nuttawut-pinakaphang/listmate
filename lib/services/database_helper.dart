@@ -1188,6 +1188,29 @@ class DBHelper {
     );
   }
 
+  Future<void> discardActiveTitleState(int titleId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final pendingRows = await txn.query(
+        'History',
+        columns: ['history_id'],
+        where: 'title_id = ? AND is_pending = 1',
+        whereArgs: [titleId],
+        limit: 1,
+      );
+      if (pendingRows.isNotEmpty) {
+        final pendingId = pendingRows.first['history_id'] as int;
+        await txn.delete('Items', where: 'history_id = ?', whereArgs: [pendingId]);
+        await txn.delete('History', where: 'history_id = ?', whereArgs: [pendingId]);
+      }
+      await txn.delete(
+        'Items',
+        where: 'title_id = ? AND history_id IS NULL',
+        whereArgs: [titleId],
+      );
+    });
+  }
+
   Future<Map<String, dynamic>?> getTitleById(int titleId) async {
     final db = await database;
     final rows = await db.query(
@@ -1974,6 +1997,64 @@ WHERE i.name = ? AND i.history_id = ?
         });
       }
     });
+  }
+
+  Future<Map<String, dynamic>> loadHistoryToActiveTitle(int historyId) async {
+    final db = await database;
+    final histRows = await db.query(
+      'History',
+      where: 'history_id = ?',
+      whereArgs: [historyId],
+      limit: 1,
+    );
+    if (histRows.isEmpty) throw Exception('History not found');
+    final orig = histRows.first;
+
+    final titleId = orig['title_id'] as int;
+    final title = orig['title'] as String;
+    final items = await getItemsForHistory(historyId);
+
+    await db.transaction((txn) async {
+      final pendingRows = await txn.query(
+        'History',
+        columns: ['history_id'],
+        where: 'title_id = ? AND is_pending = 1',
+        whereArgs: [titleId],
+        limit: 1,
+      );
+      if (pendingRows.isNotEmpty) {
+        final pendingId = pendingRows.first['history_id'] as int;
+        await txn.delete('Items', where: 'history_id = ?', whereArgs: [pendingId]);
+        await txn.delete('History', where: 'history_id = ?', whereArgs: [pendingId]);
+      }
+      await txn.delete(
+        'Items',
+        where: 'title_id = ? AND history_id IS NULL',
+        whereArgs: [titleId],
+      );
+      for (final item in items) {
+        final ins = _stripItemToBaseColumns(item);
+        ins['title_id'] = titleId;
+        ins['history_id'] = null;
+        final newItemId = await txn.insert('Items', ins);
+        final gid = item['promotion_id'] as String?;
+        if (_intFromDb(item['promotion']) == 1 && gid != null && gid.isNotEmpty) {
+          await txn.insert(
+            'Item_Promotion_Mapping',
+            {'item_id': newItemId, 'promotion_id': gid},
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
+      await txn.update(
+        'History',
+        {'is_pending': 1},
+        where: 'history_id = ?',
+        whereArgs: [historyId],
+      );
+    });
+
+    return {'title_id': titleId, 'title': title};
   }
 
   Future<bool> itemExistsWithBarcodeInTitle(String barcode, int titleId) async {

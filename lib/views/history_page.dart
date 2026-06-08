@@ -9,8 +9,9 @@ import 'package:listmate/widget/date_range_picker_sheet.dart';
 
 class HistoryPage extends StatefulWidget {
   final ValueNotifier<int>? historyRefreshTick;
+  final void Function(int titleId)? onLoadToMain;
 
-  const HistoryPage({super.key, this.historyRefreshTick});
+  const HistoryPage({super.key, this.historyRefreshTick, this.onLoadToMain});
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -96,6 +97,10 @@ class _HistoryPageState extends State<HistoryPage> {
 
   void _duplicateHistory(int historyId) async {
     await _viewModel.duplicateHistory(historyId);
+  }
+
+  void _loadToMain(int historyId) {
+    widget.onLoadToMain?.call(historyId);
   }
 
   void _deleteHistory(int historyId, String title) async {
@@ -508,6 +513,8 @@ class _HistoryPageState extends State<HistoryPage> {
                                                   );
                                                 } else if (value == 'duplicate') {
                                                   _duplicateHistory(item['history_id']);
+                                                } else if (value == 'load') {
+                                                  _loadToMain(item['history_id']);
                                                 } else if (value == 'delete') {
                                                   _deleteHistory(
                                                     item['history_id'],
@@ -533,6 +540,17 @@ class _HistoryPageState extends State<HistoryPage> {
                                                       const Icon(Icons.copy_outlined, size: 18),
                                                       const SizedBox(width: 8),
                                                       Text('ทำซ้ำ', style: GoogleFonts.kanit()),
+                                                    ],
+                                                  ),
+                                                ),
+                                                if (!isPending)
+                                                PopupMenuItem(
+                                                  value: 'load',
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(Icons.upload_outlined, size: 18),
+                                                      const SizedBox(width: 8),
+                                                      Text('โหลดไปยัง Scan to Add', style: GoogleFonts.kanit()),
                                                     ],
                                                   ),
                                                 ),

@@ -22,11 +22,13 @@ import 'package:listmate/theme/listmate_palette.dart';
 class MainPage extends StatefulWidget {
   final TabController tabController;
   final VoidCallback? onHistoryDataChanged;
+  final ValueNotifier<int?>? loadFromHistoryNotifier;
 
   const MainPage({
     super.key,
     required this.tabController,
     this.onHistoryDataChanged,
+    this.loadFromHistoryNotifier,
   });
 
   @override
@@ -80,6 +82,7 @@ class _MainPageState extends State<MainPage>
       }
     });
     widget.tabController.addListener(_onMainTabVisibilityChanged);
+    widget.loadFromHistoryNotifier?.addListener(_onLoadFromHistory);
   }
 
   void _onMainTabVisibilityChanged() {
@@ -132,8 +135,71 @@ class _MainPageState extends State<MainPage>
     await _refreshItems();
   }
 
+  void _onLoadFromHistory() async {
+    final historyId = widget.loadFromHistoryNotifier?.value;
+    if (historyId == null) return;
+    widget.loadFromHistoryNotifier?.value = null;
+
+    if (_currentListId != null) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: ListmatePalette.dialogSurface,
+          title: Center(
+            child: Text(
+              'โหลดรายการ',
+              style: GoogleFonts.kanit(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+          ),
+          content: Text(
+            'มีรายการปัจจุบันอยู่แล้ว ต้องการโหลดรายการนี้แทนที่หรือไม่?\nรายการเดิมจะยังคงอยู่ในประวัติ',
+            style: GoogleFonts.kanit(fontSize: 16),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('ยกเลิก', style: GoogleFonts.kanit(fontSize: 18)),
+            ),
+            TextButton(
+              style: ElevatedButton.styleFrom(backgroundColor: ListmatePalette.primary),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('โหลด', style: GoogleFonts.kanit(fontSize: 18, color: Colors.white)),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      _pendingHistorySyncTimer?.cancel();
+      await _viewModel.syncPendingHistorySnapshot(
+        titleId: _currentListId!,
+        titleText: _listNameController.text,
+        totalBefore: _totalBefore,
+        totalDiscount: _totalDiscount,
+        promoItemDetails: _promoItemDetails,
+      );
+      await _viewModel.finalizePendingHistory(_currentListId!);
+      await _activeListPrefs.setActiveTitleId(null);
+      setState(() {
+        _currentListId = null;
+      });
+    }
+
+    final result = await _viewModel.loadHistoryToActiveTitle(historyId);
+    if (!mounted) return;
+    final newTitleId = result['title_id'] as int;
+    final newTitle = result['title'] as String;
+    await _activeListPrefs.setActiveTitleId(newTitleId);
+    setState(() {
+      _currentListId = newTitleId;
+      _isTitleManuallyEdited = true;
+      _listNameController.text = newTitle;
+    });
+    await _refreshItems();
+  }
+
   @override
   void dispose() {
+    widget.loadFromHistoryNotifier?.removeListener(_onLoadFromHistory);
     widget.tabController.removeListener(_onMainTabVisibilityChanged);
     _listNameController.removeListener(_onTitleChanged);
     _listNameController.dispose();

@@ -59,6 +59,12 @@ class HistoryRepository {
   Future<void> duplicateHistory(int historyId) =>
       _dbHelper.duplicateHistory(historyId);
 
+  Future<Map<String, dynamic>> loadHistoryToActiveTitle(int historyId) =>
+      _dbHelper.loadHistoryToActiveTitle(historyId);
+
+  Future<void> discardActiveTitleState(int titleId) =>
+      _dbHelper.discardActiveTitleState(titleId);
+
   Future<void> updateHistoryAndDiscounts({
     required int historyId,
     required double totalBefore,

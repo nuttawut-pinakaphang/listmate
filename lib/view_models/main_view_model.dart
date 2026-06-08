@@ -25,6 +25,15 @@ class MainViewModel extends ChangeNotifier {
 
   bool canSaveList(int? currentListId) => currentListId != null;
 
+  Future<Map<String, dynamic>> loadHistoryToActiveTitle(int historyId) =>
+      _historyRepository.loadHistoryToActiveTitle(historyId);
+
+  Future<void> discardActiveTitleState(int titleId) =>
+      _historyRepository.discardActiveTitleState(titleId);
+
+  Future<void> finalizePendingHistory(int titleId) =>
+      _historyRepository.finalizePendingHistory(titleId);
+
   String generateDefaultListTitle() {
     final now = DateTime.now();
     final thaiDate = DateFormat("d/M/yyyy - HH:mm", "th_TH").format(now);
