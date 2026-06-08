@@ -1280,7 +1280,7 @@ class _MainPageState extends State<MainPage>
                   ),
                 ),
                 ElevatedButton.icon(
-                  onPressed: (_items.isEmpty && _currentListId == null) ? null : _saveList,
+                  onPressed: _items.isEmpty ? null : _saveList,
                   icon: const Icon(Icons.save, color: Colors.white),
                   label: Text(
                     "เสร็จสิ้น",
