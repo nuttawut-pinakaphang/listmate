@@ -916,11 +916,9 @@ class _AddItemPageState extends State<AddItemPage> {
                 value: 'remove_from_promo',
                 child: Row(
                   children: [
+                    const Icon(Icons.remove_circle_outline, size: 18),
                     const SizedBox(width: 8),
-                    Text(
-                      'นำออก',
-                      style: GoogleFonts.kanit(fontSize: 14),
-                    ),
+                    Text('นำออก', style: GoogleFonts.kanit(fontSize: 14)),
                   ],
                 ),
               ),

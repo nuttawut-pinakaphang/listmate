@@ -280,7 +280,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
       itemBuilder: (context, index) {
         final promotion = display[index];
         final String promotionName = promotion['name'] ?? 'ไม่มีชื่อโปรโมชัน';
-        final String promotionType = promotion['promo_name'] ?? 'N/A';
+        final String promotionDisplayName = (promotion['display_name'] as String?)?.trim() ?? '';
         final int itemCount = (promotion['item_count'] as num?)?.toInt() ?? 0;
         final int? promoId = (promotion['promo_id'] as num?)?.toInt();
         final bool isCategoryFive =
@@ -325,7 +325,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                 ),
               ),
               subtitle: Text(
-                'ประเภท: $promotionType',
+                'โปรโมชัน: $promotionDisplayName',
                 style: GoogleFonts.kanit(
                   fontSize: 13,
                   color: ListmatePalette.primaryDark.withValues(alpha: 0.72),
@@ -346,8 +346,26 @@ class _PromotionListPageState extends State<PromotionListPage> {
                   }
                 },
                 itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'edit', child: Text('แก้ไข')),
-                  const PopupMenuItem(value: 'delete', child: Text('ลบ')),
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.edit_outlined, size: 18),
+                        const SizedBox(width: 8),
+                        Text('แก้ไข', style: GoogleFonts.kanit()),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                        const SizedBox(width: 8),
+                        Text('ลบ', style: GoogleFonts.kanit(color: Colors.red)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
                 ),

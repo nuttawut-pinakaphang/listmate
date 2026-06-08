@@ -497,14 +497,26 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                           _deleteItem(itemId, item['name'] as String);
                         }
                       },
-                      itemBuilder: (context) => const [
+                      itemBuilder: (context) => [
                         PopupMenuItem(
                           value: 'edit',
-                          child: Text('แก้ไขสินค้า'),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.edit_outlined, size: 18),
+                              const SizedBox(width: 8),
+                              Text('แก้ไขสินค้า', style: GoogleFonts.kanit()),
+                            ],
+                          ),
                         ),
                         PopupMenuItem(
                           value: 'delete',
-                          child: Text('ลบสินค้า'),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                              const SizedBox(width: 8),
+                              Text('ลบสินค้า', style: GoogleFonts.kanit(color: Colors.red)),
+                            ],
+                          ),
                         ),
                       ],
                     ),

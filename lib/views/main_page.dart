@@ -798,7 +798,9 @@ class _MainPageState extends State<MainPage>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        item['name'] as String,
+                        //item['name'] as String,
+                        (item['name'] as String).length > 10 ? '${(item['name'] as String).substring(0, 10)}...': item['name'] as String,
+
                         style: GoogleFonts.kanit(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -846,6 +848,7 @@ class _MainPageState extends State<MainPage>
                               ),
                             ),
                             child: Text(
+                              //'${promoLabel.length > 15 ? '${promoLabel.substring(0, 15)}...' : promoLabel} (${promotionName.length > 15 ? '${promotionName.substring(0, 15)}...' : promotionName})',
                               '$promoLabel ($promotionName)',
                               style: GoogleFonts.kanit(
                                 fontSize: 12,
@@ -979,13 +982,25 @@ class _MainPageState extends State<MainPage>
                     }
                   },
                   itemBuilder: (context) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'edit',
-                      child: Text('แก้ไขสินค้า'),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 18),
+                          const SizedBox(width: 8),
+                          Text('แก้ไขสินค้า', style: GoogleFonts.kanit()),
+                        ],
+                      ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
-                      child: Text('ลบสินค้า'),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                          const SizedBox(width: 8),
+                          Text('ลบสินค้า', style: GoogleFonts.kanit(color: Colors.red)),
+                        ],
+                      ),
                     ),
                   ],
                 ),

@@ -2750,8 +2750,6 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                           itemBuilder: (context, index) {
                             final item = _itemsInPromotion[index];
                             final String name = item['name'] ?? 'ไม่มีชื่อ';
-                            final String quantity = (item['quantity'] ?? 1)
-                                .toString();
                             final String price = (item['price'] ?? 0.0)
                                 .toStringAsFixed(2);
 
@@ -2771,78 +2769,89 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                                 clipBehavior: Clip.antiAlias,
                                 child: Stack(
                                   children: [
-                                    ListTile(
-                                      contentPadding: const EdgeInsets.only(
-                                        left: 24,
-                                        right: 4,
-                                      ),
-                                      title: Text(
-                                        name,
-                                        style: GoogleFonts.kanit(
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.black87,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        'x$quantity ฿$price',
-                                        style: GoogleFonts.kanit(
-                                          fontSize: 13,
-                                          color: ListmatePalette.primaryDark.withValues(alpha: 0.72),
-                                        ),
-                                      ),
-                                      trailing: PopupMenuButton<String>(
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.more_vert,
-                                          size: 22,
-                                          color: ListmatePalette.primary,
-                                        ),
-                                  tooltip: 'ตัวเลือก',
-                                  onSelected: (value) {
-                                    if (value == 'edit') {
-                                      if (item['barcode'] != null &&
-                                          item['barcode']
-                                              .toString()
-                                              .isNotEmpty) {
-                                        _showAddItemDialog(itemToEdit: item);
-                                      } else {
-                                        _showNoBarcodeDialog(itemToEdit: item);
-                                      }
-                                    } else if (value == 'remove') {
-                                      _removeItemFromPromotion(
-                                        item['item_id'],
-                                        name,
-                                      );
-                                    } else if (value == 'delete') {
-                                      _deleteItem(item['item_id'], name);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text(
-                                        'แก้ไข',
-                                        style: GoogleFonts.kanit(),
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'remove',
-                                      child: Text(
-                                        'นำออก',
-                                        style: GoogleFonts.kanit(),
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text(
-                                        'ลบ',
-                                        style: GoogleFonts.kanit(
-                                          color: Colors.red,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 24, right: 4, top: 8, bottom: 8),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  name,
+                                                  style: GoogleFonts.kanit(
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.black87,
+                                                    fontSize: 16,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  '$price บาท/ชิ้น',
+                                                  style: GoogleFonts.kanit(
+                                                    fontSize: 13,
+                                                    color: ListmatePalette.primaryDark.withValues(alpha: 0.72),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuButton<String>(
+                                            padding: EdgeInsets.zero,
+                                            icon: const Icon(
+                                              Icons.more_vert,
+                                              size: 22,
+                                              color: ListmatePalette.primary,
+                                            ),
+                                            tooltip: 'ตัวเลือก',
+                                            onSelected: (value) {
+                                              if (value == 'edit') {
+                                                if (item['barcode'] != null &&
+                                                    item['barcode'].toString().isNotEmpty) {
+                                                  _showAddItemDialog(itemToEdit: item);
+                                                } else {
+                                                  _showNoBarcodeDialog(itemToEdit: item);
+                                                }
+                                              } else if (value == 'remove') {
+                                                _removeItemFromPromotion(item['item_id'], name);
+                                              } else if (value == 'delete') {
+                                                _deleteItem(item['item_id'], name);
+                                              }
+                                            },
+                                            itemBuilder: (context) => [
+                                              PopupMenuItem(
+                                                value: 'edit',
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.edit_outlined, size: 18),
+                                                    const SizedBox(width: 8),
+                                                    Text('แก้ไข', style: GoogleFonts.kanit()),
+                                                  ],
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'remove',
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.remove_circle_outline, size: 18),
+                                                    const SizedBox(width: 8),
+                                                    Text('นำออก', style: GoogleFonts.kanit()),
+                                                  ],
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'delete',
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                                    const SizedBox(width: 8),
+                                                    Text('ลบ', style: GoogleFonts.kanit(color: Colors.red)),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     Positioned(
