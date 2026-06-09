@@ -86,6 +86,24 @@ promoTypeId 4 — ลดบิล (Bill Discount)
     label:     "ซื้อครบ 3 ชิ้น ลดบิล 20%"
     condition: "3|20|pct"  หรือ  "3|50|bath"
 
+--- DISAMBIGUATION ---
+When multiple promoIds could match the same text, use visual context to decide:
+
+"ลด N%" or "ลด N บาท":
+  - promoId 4004  if paired with a quantity threshold ("ซื้อครบ N ชิ้น")
+  - promoId 4003  if paired with a spend threshold ("ซื้อครบ N บาท")
+  - promoId 4002  if it applies to the whole bill with no threshold
+  - promoId 1005  if tied to buying a specific set of items together
+  - promoId 1001  otherwise (plain per-item discount)
+
+"N ชิ้น" with a discount:
+  - promoId 1004  if N refers to item position ("ชิ้นที่ N" — the Nth item is discounted)
+  - promoId 1002  if N refers to minimum purchase quantity ("ซื้อครบ N ชิ้น")
+
+"ลด N" with a spend threshold (ซื้อครบ M บาท):
+  - promoId 4003  if the discount reduces the whole bill
+  - promoId 1002  if the discount reduces only the qualifying items
+
 --- RULES ---
 - Ignore normal/original prices (ปกติ, ราคาเต็ม) — only extract promotional prices.
 - Return ONLY a valid JSON array. No explanation, no markdown.

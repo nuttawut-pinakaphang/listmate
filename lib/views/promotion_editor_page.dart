@@ -2353,12 +2353,19 @@ class _PromotionEditorPageState extends State<PromotionEditorPage> {
                             border: Border.all(color: ListmatePalette.primaryDark.withValues(alpha: 0.2)),
                           ),
                           child: Column(
-                            children: _searchResults.map((r) => ListTile(
-                              dense: true,
-                              title: Text(r.displayLabel, style: GoogleFonts.kanit(color: ListmatePalette.primaryDark)),
-                              trailing: const Icon(Icons.chevron_right, size: 18),
-                              onTap: () => _selectPromoFromSearch(r),
-                            )).toList(),
+                            children: _searchResults.map((r) {
+                              const typeNames = {1: 'ส่วนลด', 2: 'ราคาพิเศษ', 3: 'แถม', 4: 'ลดบิล'};
+                              final typeName = typeNames[r.promoTypeId] ?? '';
+                              return ListTile(
+                                dense: true,
+                                title: Text(r.displayLabel, style: GoogleFonts.kanit(color: ListmatePalette.primaryDark)),
+                                subtitle: typeName.isNotEmpty
+                                    ? Text(typeName, style: GoogleFonts.kanit(fontSize: 11, color: ListmatePalette.primaryDark.withValues(alpha: 0.5)))
+                                    : null,
+                                trailing: const Icon(Icons.chevron_right, size: 18),
+                                onTap: () => _selectPromoFromSearch(r),
+                              );
+                            }).toList(),
                           ),
                         ),
                       ],

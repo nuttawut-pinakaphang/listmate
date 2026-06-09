@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:listmate/widget/place_selection_dialog.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -475,6 +476,7 @@ class _MainPageState extends State<MainPage>
               controller: quantityController,
               enabled: enabled,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textAlign: TextAlign.center,
               style: GoogleFonts.kanit(
                 fontSize: 13,
@@ -820,7 +822,7 @@ class _MainPageState extends State<MainPage>
                     children: [
                       Text(
                         //item['name'] as String,
-                        (item['name'] as String).length > 10 ? '${(item['name'] as String).substring(0, 10)}...': item['name'] as String,
+                        (item['name'] as String).length > 15 ? '${(item['name'] as String).substring(0, 15)}...': item['name'] as String,
 
                         style: GoogleFonts.kanit(
                           fontSize: 18,

@@ -280,17 +280,22 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                       delta: -1,
                     ),
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 24),
-            child: Text(
-              '$qty',
+          SizedBox(
+            width: 24,
+            child: TextField(
+              controller: TextEditingController(text: '$qty'),
+              enabled: enabled,
+              keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
               style: GoogleFonts.kanit(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: enabled
-                    ? ListmatePalette.primaryDark
-                    : Colors.grey.shade600,
+                color: enabled ? ListmatePalette.primaryDark : Colors.grey.shade600,
+              ),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
               ),
             ),
           ),
@@ -377,7 +382,11 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        item['name']?.toString() ?? 'ไม่มีชื่อสินค้า',
+                        // () {
+                        //   final name = item['name']?.toString() ?? 'ไม่มีชื่อสินค้า';
+                        //   return name.length > 15 ? '${name.substring(0, 15)}...' : name;
+                        // }(),
+                        (item['name'] as String).length > 15 ? '${(item['name'] as String).substring(0, 15)}...': item['name'] as String,
                         style: GoogleFonts.kanit(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -545,14 +554,14 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                       );
                     }
 
-                    if (snapshot.hasError ||
-                        !snapshot.hasData ||
-                        snapshot.data!.isEmpty) {
-                      return Text(
-                        '(สินค้าบาร์โค้ดเดียวกัน)',
-                        style: GoogleFonts.kanit(color: Colors.grey),
-                      );
-                    }
+                    // if (snapshot.hasError ||
+                    //     !snapshot.hasData ||
+                    //     snapshot.data!.isEmpty) {
+                    //   return Text(
+                    //     '(สินค้าบาร์โค้ดเดียวกัน)',
+                    //     style: GoogleFonts.kanit(color: Colors.grey),
+                    //   );
+                    // }
 
                     final freeItems = snapshot.data!;
 

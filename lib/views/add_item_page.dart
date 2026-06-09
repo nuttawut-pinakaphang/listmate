@@ -7,6 +7,7 @@ import 'dart:developer';
 import 'package:uuid/uuid.dart';
 import 'package:listmate/views/barcode_scanner_page.dart';
 import 'package:listmate/theme/listmate_palette.dart';
+import 'package:flutter/services.dart';
 
 // หน้าเพิ่มสินค้า (ปกติ)
 class AddItemPage extends StatefulWidget {
@@ -702,6 +703,7 @@ class _AddItemPageState extends State<AddItemPage> {
               child: TextFormField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 style: const TextStyle(color: ListmatePalette.primaryDark),
                 decoration: _productFieldDecoration(labelText: 'จำนวน'),
               ),
