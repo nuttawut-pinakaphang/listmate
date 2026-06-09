@@ -55,7 +55,7 @@ class DuplicateTitleHandler {
           _buildActionButton(
             context: context,
             text: 'ยกเลิก',
-            color: Colors.red, // Dialog นี้ยังใช้สีแดงได้
+            color: Colors.red, 
             onPressed: () => Navigator.of(context).pop(false),
           ),
         ],

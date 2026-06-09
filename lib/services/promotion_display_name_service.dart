@@ -123,16 +123,16 @@ class PromotionDisplayNameService {
         break;
       case 4001:
         if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
-          return 'ลดราคา ${decoded.discount} บาท';
+          return 'ลดทั้งบิล ${decoded.discount} บาท';
         }
         break;
       case 4002:
         if (decoded != null && (decoded.discount ?? '').isNotEmpty) {
           final cap = (decoded.maxCap ?? '').trim();
           if (cap.isNotEmpty) {
-            return 'ลดราคา ${decoded.discount}% สูงสุด $cap บาท';
+            return 'ลดทั้งบิล ${decoded.discount}% สูงสุด $cap บาท';
           }
-          return 'ลดราคา ${decoded.discount}%';
+          return 'ลดทั้งบิล ${decoded.discount}%';
         }
         break;
       case 4003:
@@ -145,10 +145,10 @@ class PromotionDisplayNameService {
           if (unit == '%') {
             final cap = (decoded.maxCap ?? '').trim();
             if (cap.isNotEmpty) {
-              return 'ซื้อครบ ${decoded.condition} $thresholdUnit ลด ${decoded.discount}% สูงสุด $cap บาท';
+              return 'ซื้อครบ ${decoded.condition} $thresholdUnit ลดทั้งบิล ${decoded.discount}% สูงสุด $cap บาท';
             }
           }
-          return 'ซื้อครบ ${decoded.condition} $thresholdUnit ลด ${decoded.discount}$unit';
+          return 'ซื้อครบ ${decoded.condition} $thresholdUnit ลดทั้งบิล ${decoded.discount}$unit';
         }
         break;
     }

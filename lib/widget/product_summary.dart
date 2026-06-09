@@ -82,6 +82,10 @@ class PromotionSummaryCard extends StatelessWidget {
                       final promoLabel = displayName.isNotEmpty && promotionName.isNotEmpty
                           ? '$displayName ($promotionName)'
                           : displayName.isNotEmpty ? displayName : promotionName;
+                      final showInHeader = items.isNotEmpty && items.first['show_in_header'] == true;
+                      final headerDiscount = showInHeader
+                          ? items.fold<double>(0.0, (sum, d) => sum + ((d['discount'] as num?)?.toDouble() ?? 0.0))
+                          : 0.0;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -89,62 +93,29 @@ class PromotionSummaryCard extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(top: 4, bottom: 2),
                               child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.discount_outlined,
-                                    size: 13,
-                                    color: ListmatePalette.accent,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    promoLabel,
-                                    style: GoogleFonts.kanit(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: ListmatePalette.primary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ...items.map((detail) {
-                            final name = detail['name'] ?? 'N/A';
-                            final discount = (detail['discount'] as num?)?.toDouble() ?? 0.0;
-                            final noBullet = detail['no_bullet'] == true;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 2, left: 16),
-                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Expanded(
-                                    child: Row(
-                                      children: [
-                                        if (!noBullet) ...[
-                                          Text(
-                                            '-',
-                                            style: GoogleFonts.kanit(
-                                              fontSize: 13,
-                                              color: const Color(0xFF555555),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                        ],
-                                        Expanded(
-                                          child: Text(
-                                            name,
-                                            style: GoogleFonts.kanit(
-                                              fontSize: 13,
-                                              color: const Color(0xFF555555),
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.discount_outlined,
+                                        size: 13,
+                                        color: ListmatePalette.accent,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        promoLabel,
+                                        style: GoogleFonts.kanit(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: ListmatePalette.primary,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                  if (discount > 0)
+                                  if (showInHeader && headerDiscount > 0)
                                     Text(
-                                      '-${discount.toStringAsFixed(2)}',
+                                      '-${headerDiscount.toStringAsFixed(2)}',
                                       style: GoogleFonts.kanit(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -153,8 +124,56 @@ class PromotionSummaryCard extends StatelessWidget {
                                     ),
                                 ],
                               ),
-                            );
-                          }),
+                            ),
+                          if (!showInHeader)
+                            ...items.map((detail) {
+                              final name = detail['name'] ?? 'N/A';
+                              final discount = (detail['discount'] as num?)?.toDouble() ?? 0.0;
+                              final noBullet = detail['no_bullet'] == true;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 2, left: 16),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          if (!noBullet) ...[
+                                            Text(
+                                              '-',
+                                              style: GoogleFonts.kanit(
+                                                fontSize: 13,
+                                                color: const Color(0xFF555555),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                          ],
+                                          Expanded(
+                                            child: Text(
+                                              name,
+                                              style: GoogleFonts.kanit(
+                                                fontSize: 13,
+                                                color: const Color(0xFF555555),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (discount > 0)
+                                      Text(
+                                        '-${discount.toStringAsFixed(2)}',
+                                        style: GoogleFonts.kanit(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFFE05A7A),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            }),
                         ],
                       );
                     }).toList();

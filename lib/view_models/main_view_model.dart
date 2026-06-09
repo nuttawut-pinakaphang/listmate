@@ -75,6 +75,7 @@ class MainViewModel extends ChangeNotifier {
                 'promotion_name': d['promotion_name'] ?? '',
                 'discount': d['discount'],
                 'no_bullet': d['no_bullet'] ?? false,
+                'show_in_header': d['show_in_header'] ?? false,
               },
             )
             .toList();
