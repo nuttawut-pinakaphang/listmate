@@ -255,6 +255,22 @@ class PromotionSearchService {
           buildLabel: (m) => 'ซื้อครบเซต ลด ${m.group(1)} บาท',
           buildCondition: (m) => '${m.group(1)}|bath',
         ),
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)\s*%',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ชิ้นที่') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ'),
+          buildLabel: (m) => 'ซื้อครบเซต ลด ${m.group(1)}%',
+          buildCondition: (m) => '${m.group(1)}|pct',
+        ),
+        _PatternSpec(
+          regex: r'ลด\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)',
+          excludeIf: (q) =>
+              q.contains('ลดเหลือ') || q.contains('ลดบิล') || q.contains('ชิ้นที่') ||
+              q.contains('ซื้อครบ') || q.contains('ยอดครบ') || q.contains('ช้อปครบ'),
+          buildLabel: (m) => 'ซื้อครบเซต ลด ${m.group(1)} บาท',
+          buildCondition: (m) => '${m.group(1)}|bath',
+        ),
       ],
     ),
 
