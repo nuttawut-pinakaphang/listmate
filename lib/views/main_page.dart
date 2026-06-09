@@ -469,18 +469,39 @@ class _MainPageState extends State<MainPage>
                       delta: -1,
                     ),
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 24),
-            child: Text(
-              '$qty',
+          SizedBox(
+            width: 24,
+            child: TextField(
+              controller: quantityController,
+              enabled: enabled,
+              keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
               style: GoogleFonts.kanit(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: enabled
-                    ? ListmatePalette.primaryDark
-                    : Colors.grey.shade600,
+                color: enabled ? ListmatePalette.primaryDark : Colors.grey.shade600,
               ),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+              ),
+              onSubmitted: (value) {
+                final parsed = int.tryParse(value);
+                if (parsed == null || parsed < 1) {
+                  quantityController.text = qty.toString();
+                  return;
+                }
+                if (parsed > _maxItemQuantity) {
+                  quantityController.text = _maxItemQuantity.toString();
+                  return;
+                }
+                _adjustItemQuantity(
+                  itemId: itemId,
+                  quantityController: quantityController,
+                  delta: parsed - qty,
+                );
+              },
             ),
           ),
           IconButton(
