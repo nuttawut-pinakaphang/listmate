@@ -23,6 +23,15 @@ class DBHelper {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _createTables,
+      
+      // onUpgrade: (db, oldVersion, newVersion) async {
+      //   if (oldVersion < 2) {
+      //  
+      //     await db.execute('DELETE FROM Promotion_Catalog WHERE promo_id = ?', [xxxx]);
+      //    
+      //     await db.rawUpdate('UPDATE Promotion_Catalog SET promo_name = ?, description = ? WHERE promo_id = ?', ['ชื่อใหม่', 'คำอธิบายใหม่', xxxx]);
+      //   }
+      // },
     );
   }
 
