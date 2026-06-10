@@ -491,8 +491,6 @@ class DBHelper {
       );
       final promoId = selectedCatalogPromoId;
 
-      // Keep legacy flow: moving item to promo can happen before promo selection.
-      // In that case, defer group row creation until Save passes selected promo.
       if (promoId == null) {
         return;
       }

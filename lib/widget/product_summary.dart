@@ -72,12 +72,14 @@ class PromotionSummaryCard extends StatelessWidget {
                   children: () {
                     final Map<String, List<Map<String, dynamic>>> grouped = {};
                     for (final detail in promoItemDetails) {
-                      final key = (detail['display_name'] as String?)?.trim() ?? '';
+                      final displayName = (detail['display_name'] as String?)?.trim() ?? '';
+                      final promotionName = (detail['promotion_name'] as String?)?.trim() ?? '';
+                      final key = '$displayName|$promotionName';
                       grouped.putIfAbsent(key, () => []).add(detail);
                     }
                     return grouped.entries.map((entry) {
-                      final displayName = entry.key;
                       final items = entry.value;
+                      final displayName = (items.first['display_name'] as String?)?.trim() ?? '';
                       final promotionName = (items.first['promotion_name'] as String?)?.trim() ?? '';
                       final promoLabel = displayName.isNotEmpty && promotionName.isNotEmpty
                           ? '$displayName ($promotionName)'
