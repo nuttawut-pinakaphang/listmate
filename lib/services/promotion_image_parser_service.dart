@@ -8,7 +8,7 @@ class PromotionImageParserService {
   static const _prompt = '''You are a Thai supermarket promotion image parser.
 
 Analyze the promotion image and return a JSON array of ALL promotions found.
-If the same deal has multiple prices (e.g. regular price and ALL/member price), return each as a separate entry.
+If the same deal has multiple prices , return each as a separate entry.
 
 Each item must have exactly these fields:
 - "promoId": integer (see table below)

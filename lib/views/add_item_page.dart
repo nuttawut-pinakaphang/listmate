@@ -47,6 +47,8 @@ class _AddItemPageState extends State<AddItemPage> {
   late TextEditingController _priceController;
   late TextEditingController _quantityController;
 
+  //static const Duration _micTimeout = Duration(seconds: 10);
+
   final SpeechWrapper _speechMain = SpeechWrapper();
   bool _isListening = false;
   bool get _isHistoryMode => _viewModel.isHistoryMode;
@@ -224,6 +226,7 @@ class _AddItemPageState extends State<AddItemPage> {
       }
 
       await _speechMain.startListening(
+        //listenFor: _micTimeout,
         onListeningStatusChange: () => setState(() => _isListening = true),
         onResult: (parsedResult) {
           setState(() {

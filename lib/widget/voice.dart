@@ -63,6 +63,7 @@ class SpeechWrapper {
     required void Function() onListeningStatusChange,
     required void Function(Map<String, String>) onResult,
     void Function(String)? onRawText,
+    //Duration listenFor = const Duration(seconds: 10),//
   }) async {
     if (_isListening || !_isInitialized) return;
 
@@ -70,7 +71,8 @@ class SpeechWrapper {
     onListeningStatusChange();
 
     await _speech.listen(
-      listenFor: const Duration(minutes: 5),
+      listenFor: const Duration(seconds: 10),
+      //listenFor: listenFor,
       localeId: 'th_TH',
       listenOptions: stt.SpeechListenOptions(
         partialResults: false,
